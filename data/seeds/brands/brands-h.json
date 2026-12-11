@@ -1,0 +1,1049 @@
+[
+  {
+    "slug": "old-forester-100-bourbon",
+    "nameZh": "老福雷斯特 100 烈度波本",
+    "nameEn": "Old Forester 100 Proof Signature Bourbon",
+    "category": "spirit",
+    "abv": 50,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "经典高酒精度高性价比波本，浓郁焦糖枫糖、烘烤橡木、丁香肉桂与黑樱桃在调酒中极具穿透力。",
+    "tastingNotesEn": "High-proof cocktail workhorse; rich caramel, toasted oak, clove-cinnamon spice, and dark cherry cut right through ice.",
+    "aromaTags": [
+      "caramel",
+      "vanillin",
+      "oak_lactone",
+      "eugenol",
+      "cinnamaldehyde",
+      "stone_fruit"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 50% (100 Proof) 为官方标示值。"
+  },
+  {
+    "slug": "old-forester-1920-bourbon",
+    "nameZh": "老福雷斯特 1920 禁酒令风味波本",
+    "nameEn": "Old Forester 1920 Prohibition Style",
+    "category": "spirit",
+    "abv": 57.5,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "57.5% 桶强质感，黑巧克力甘纳许、全麦饼干、糖渍樱桃与炙烤木香浓缩饱满，适合古典风味强化。",
+    "tastingNotesEn": "115-proof richness brimming with dark chocolate ganache, graham cracker, macerated cherry, and charred oak.",
+    "aromaTags": [
+      "cocoa",
+      "caramel",
+      "oak_lactone",
+      "vanillin",
+      "stone_fruit",
+      "4_methylguaiacol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 57.5% (115 Proof) 为官方标示值。"
+  },
+  {
+    "slug": "evan-williams-bib-bourbon",
+    "nameZh": "埃文威廉姆斯保税波本",
+    "nameEn": "Evan Williams Bottled-in-Bond",
+    "category": "spirit",
+    "abv": 50,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "严格遵守保税法案酿造，香草奶油糖、烤玉米甜香、肉豆蔻与干净橡木单宁非常扎实。",
+    "tastingNotesEn": "Bottled-in-Bond 100 proof: vanilla butterscotch, sweet corn, nutmeg spice, and firm charred-oak grip.",
+    "aromaTags": [
+      "vanillin",
+      "caramel",
+      "diacetyl",
+      "myristicin",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 50% 为法定保税标准。"
+  },
+  {
+    "slug": "eagle-rare-10-bourbon",
+    "nameZh": "鹰牌 10 年波本威士忌",
+    "nameEn": "Eagle Rare 10 Year Old Bourbon",
+    "category": "spirit",
+    "abv": 45,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "十年陈年带来甜橙皮、杏仁糖、蜂蜜与细腻可可皮革香气，结构优雅平衡。",
+    "tastingNotesEn": "Ten-year maturation brings candied orange peel, almond marzipan, wildflower honey, and dry cocoa-oak elegance.",
+    "aromaTags": [
+      "sinensal",
+      "honey",
+      "vanillin",
+      "oak_lactone",
+      "cocoa",
+      "benzaldehyde"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 45% 为官方标示值。"
+  },
+  {
+    "slug": "russells-reserve-10-bourbon",
+    "nameZh": "罗素珍藏 10 年波本",
+    "nameEn": "Russell's Reserve 10 Year Old Bourbon",
+    "category": "spirit",
+    "abv": 45,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "野火鸡首席酿酒师手笔，焦糖苹果、香草豆荚、烘烤核桃与温和辛香交织。",
+    "tastingNotesEn": "Crafted by Wild Turkey master distillers: caramel apple, vanilla bean, toasted pecan, and gentle baking spice.",
+    "aromaTags": [
+      "caramel",
+      "vanillin",
+      "oak_lactone",
+      "furfural",
+      "cinnamaldehyde"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 45% 为官方标示值。"
+  },
+  {
+    "slug": "michters-us1-bourbon",
+    "nameZh": "酩帝诗 US*1 小批量波本",
+    "nameEn": "Michter's US*1 Small Batch Bourbon",
+    "category": "spirit",
+    "abv": 45.7,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "轻烤重炙木桶孕育出丝滑太妃糖、焦糖核果、浓郁香草与淡淡炭烤烟香。",
+    "tastingNotesEn": "Toasted-and-charred barrels yield silky butterscotch caramel, stone fruit, lush vanilla, and soft smoky oak.",
+    "aromaTags": [
+      "caramel",
+      "vanillin",
+      "stone_fruit",
+      "oak_lactone",
+      "4_methylguaiacol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 45.7% 为官方标示值。"
+  },
+  {
+    "slug": "michters-us1-rye",
+    "nameZh": "酩帝诗 US*1 单桶黑麦",
+    "nameEn": "Michter's US*1 Single Barrel Rye",
+    "category": "spirit",
+    "abv": 42.4,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "辛辣与甜美并存的肯塔基黑麦风格，白胡椒、薄荷叶、橘皮与焦糖杏仁尾韵悠长。",
+    "tastingNotesEn": "Balanced Kentucky-style rye with cracked white pepper, garden mint, candied citrus peel, and warm caramel.",
+    "aromaTags": [
+      "piperine",
+      "menthone",
+      "limonene",
+      "caramel",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 42.4% 为官方标示值。"
+  },
+  {
+    "slug": "high-west-double-rye",
+    "nameZh": "高西双黑麦威士忌",
+    "nameEn": "High West Double Rye!",
+    "category": "spirit",
+    "abv": 46,
+    "origin": "USA, Utah",
+    "tastingNotesZh": "高比例黑麦混合年轻与陈年原酒，薄荷、松针、丁香、肉桂与莳萝草本爆发力极强，曼哈顿绝配。",
+    "tastingNotesEn": "Blend of high-rye distillates exploding with mint, pine, clove, cinnamon, and crisp dill spice—superb in a Manhattan.",
+    "aromaTags": [
+      "menthol",
+      "eugenol",
+      "cinnamaldehyde",
+      "estragole",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 46% 为官方标示值。"
+  },
+  {
+    "slug": "whistlepig-10-rye",
+    "nameZh": "哨猪 10 年黑麦威士忌",
+    "nameEn": "WhistlePig 10 Year Straight Rye",
+    "category": "spirit",
+    "abv": 50,
+    "origin": "USA / Canada",
+    "tastingNotesZh": "100% 黑麦 50% 酒精度陈酿十年，焦糖橙皮、多香果、烤香草与薄荷奶油交织出豪华层次。",
+    "tastingNotesEn": "100% rye aged 10 years at 100 proof; burnt orange peel, allspice, toasted vanilla, and minty butterscotch.",
+    "aromaTags": [
+      "eugenol",
+      "sinensal",
+      "vanillin",
+      "menthol",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 50% 为官方标示值。"
+  },
+  {
+    "slug": "pikesville-rye-110",
+    "nameZh": "派克斯维尔 110 黑麦威士忌",
+    "nameEn": "Pikesville Straight Rye 110 Proof",
+    "category": "spirit",
+    "abv": 55,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "马里兰传统风格，6 年陈 55% 高烈度，黑可可、丁香、蜂蜡与焦糖蜂蜜收口厚重醇美。",
+    "tastingNotesEn": "Rich Maryland-heritage rye at 110 proof; dark cocoa, clove, beeswax honey, and dry oak spice.",
+    "aromaTags": [
+      "cocoa",
+      "eugenol",
+      "honey",
+      "oak_lactone",
+      "piperine"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 55% 为官方标示值。"
+  },
+  {
+    "slug": "old-overholt-rye",
+    "nameZh": "老欧弗霍特黑麦威士忌",
+    "nameEn": "Old Overholt Straight Rye",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "美国历史最悠久的黑麦品牌之一，轻盈干净的谷物甜感配肉桂与青苹果香，适合日常古典调酒。",
+    "tastingNotesEn": "Historic American rye with light grain sweetness, gentle cinnamon, green apple, and clean dry oak finish.",
+    "aromaTags": [
+      "cinnamaldehyde",
+      "hexyl_acetate",
+      "vanillin",
+      "furfural"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 40% 为标准版本。"
+  },
+  {
+    "slug": "jack-daniels-old-no7",
+    "nameZh": "杰克丹尼老 7 号田纳西威士忌",
+    "nameEn": "Jack Daniel's Old No. 7",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "USA, Tennessee",
+    "tastingNotesZh": "糖枫木炭过滤造就标志性的香蕉酯香、焦糖布丁、甜香草与轻烟熏烤木风味。",
+    "tastingNotesEn": "Lincoln County charcoal-mellowing yields signature banana ester, caramel, sweet vanilla, and toasted maple wood.",
+    "aromaTags": [
+      "isoamyl_acetate",
+      "caramel",
+      "vanillin",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "lot-no-40-rye",
+    "nameZh": "40 号批次加拿大单一黑麦",
+    "nameEn": "Lot No. 40 Canadian Whisky",
+    "category": "spirit",
+    "abv": 43,
+    "origin": "Canada, Ontario",
+    "tastingNotesZh": "铜壶蒸馏 100% 黑麦，散发黑麦面包、黑加仑果酱、八角与干爽丁香胡椒气息。",
+    "tastingNotesEn": "Pot-distilled 100% Canadian rye offering pumpernickel bread, dark berry jam, star anise, and dry clove spice.",
+    "aromaTags": [
+      "furfural",
+      "berry",
+      "anethole",
+      "eugenol",
+      "piperine"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 43% 为官方标示值。"
+  },
+  {
+    "slug": "monkey-shoulder-smokey",
+    "nameZh": "三只猴子烟熏调和麦芽",
+    "nameEn": "Smokey Monkey Blended Malt",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Scotland, Speyside",
+    "tastingNotesZh": "在三只猴子奶油香草蜂蜜调性上融入泥煤烟熏麦芽，专为威士忌酸与盘尼西林等烟熏调酒设计。",
+    "tastingNotesEn": "Creamy vanilla-honey Speyside malt layered with dry peat smoke; tailored for Penicillin and smoky sours.",
+    "aromaTags": [
+      "smoke",
+      "guaiacol",
+      "vanillin",
+      "honey",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "famous-grouse-scotch",
+    "nameZh": "威雀苏格兰威士忌",
+    "nameEn": "The Famous Grouse",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Scotland",
+    "tastingNotesZh": "雪莉桶与波本桶调和，柑橘皮、糖渍果干、焦糖饼干与柔和木香兼备，高性价比苏格兰基酒。",
+    "tastingNotesEn": "Sherry and bourbon cask blend showing candied citrus peel, dried stone fruit, shortbread caramel, and soft oak.",
+    "aromaTags": [
+      "sinensal",
+      "stone_fruit",
+      "caramel",
+      "oak_lactone"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 40% 为标准版本。"
+  },
+  {
+    "slug": "chivas-regal-12",
+    "nameZh": "芝华士 12 年苏格兰威士忌",
+    "nameEn": "Chivas Regal 12 Year Old",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Scotland, Speyside",
+    "tastingNotesZh": "斯佩塞风格核心，熟苹果、野蜂蜜、奶油太妃糖与柔和榛果香顺滑平衡。",
+    "tastingNotesEn": "Speyside-driven blend with ripe orchard apple, wildflower honey, butterscotch, and gentle roasted hazelnut.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "honey",
+      "caramel",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "balvenie-12-doublewood",
+    "nameZh": "百富 12 年双桶单一麦芽",
+    "nameEn": "The Balvenie 12 Year DoubleWood",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Scotland, Speyside",
+    "tastingNotesZh": "先波本桶后 Oloroso 雪莉桶过桶，兼具蜂蜜香草柔和甜润与雪莉葡萄干、肉桂坚果温润香。",
+    "tastingNotesEn": "Bourbon-aged then finished in Oloroso sherry casks; silky honeyed vanilla meets nutty dried fruit and gentle cinnamon.",
+    "aromaTags": [
+      "honey",
+      "vanillin",
+      "stone_fruit",
+      "cinnamaldehyde",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "macallan-12-double-cask",
+    "nameZh": "麦卡伦 12 年双雪莉桶",
+    "nameEn": "The Macallan 12 Year Double Cask",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Scotland, Speyside",
+    "tastingNotesZh": "美国与欧洲雪莉橡木桶联袂熟成，奶油糖、糖渍橙皮、葡萄干无花果与暖木辛香平衡饱满。",
+    "tastingNotesEn": "American and European sherry-seasoned oak; butterscotch, candied orange, dried figs, and warm wood spice.",
+    "aromaTags": [
+      "caramel",
+      "sinensal",
+      "vanillin",
+      "stone_fruit",
+      "oak_lactone",
+      "eugenol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "highland-park-12",
+    "nameZh": "高原骑士 12 年单一麦芽",
+    "nameEn": "Highland Park 12 Year Viking Honour",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Scotland, Orkney",
+    "tastingNotesZh": "奥克尼群岛石楠花泥煤搭配雪莉桶，呈现柑橘果酱、石楠蜂蜜与轻柔花香烟熏感。",
+    "tastingNotesEn": "Orkney heather peat meets sherry oak: Seville marmalade, heather honey, warm nutmeg, and aromatic floral smoke.",
+    "aromaTags": [
+      "honey",
+      "smoke",
+      "sinensal",
+      "guaiacol",
+      "myristicin"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "talisker-10-scotch",
+    "nameZh": "泰斯卡 10 年单一麦芽",
+    "nameEn": "Talisker 10 Year Old",
+    "category": "spirit",
+    "abv": 45.8,
+    "origin": "Scotland, Isle of Skye",
+    "tastingNotesZh": "标志性海风咸鲜、强烈黑胡椒辛辣感、篝火泥煤烟熏与烤干果甜味。",
+    "tastingNotesEn": "Signature sea-spray brine, bold cracked black pepper, campfire peat smoke, and warm dried-orchard sweetness.",
+    "aromaTags": [
+      "saline",
+      "piperine",
+      "smoke",
+      "guaiacol",
+      "p_cresol",
+      "stone_fruit"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 45.8% 为官方标示值。"
+  },
+  {
+    "slug": "oban-14-scotch",
+    "nameZh": "欧本 14 年单一麦芽",
+    "nameEn": "Oban 14 Year Old",
+    "category": "spirit",
+    "abv": 43,
+    "origin": "Scotland, West Highlands",
+    "tastingNotesZh": "连接高地花果与海岛轻泥煤的经典桥梁，呈现无花果干、橙皮蜂蜜与淡淡海盐烟草气息。",
+    "tastingNotesEn": "Classic West Highland bridge between sweet orchard fig, orange-honey, sea salt, and faint coastal smoke.",
+    "aromaTags": [
+      "stone_fruit",
+      "honey",
+      "sinensal",
+      "saline",
+      "smoke"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 43% 为官方标示值。"
+  },
+  {
+    "slug": "bruichladdich-classic-laddie",
+    "nameZh": "布莱迪经典莱迪无泥煤艾雷",
+    "nameEn": "Bruichladdich The Classic Laddie",
+    "category": "spirit",
+    "abv": 50,
+    "origin": "Scotland, Islay",
+    "tastingNotesZh": "罕见的无泥煤艾雷岛麦芽，大麦花蜜、青苹果、柠檬蛋糕与海风矿物咸鲜十分亮眼。",
+    "tastingNotesEn": "Unpeated Islay single malt showcasing sweet barley, green apple, lemon pastry, and Atlantic sea-air minerality.",
+    "aromaTags": [
+      "floral",
+      "hexyl_acetate",
+      "citral",
+      "saline",
+      "honey"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 50% 为官方标示值。"
+  },
+  {
+    "slug": "port-charlotte-10",
+    "nameZh": "波夏 10 年重泥煤单一麦芽",
+    "nameEn": "Port Charlotte 10 Year Old",
+    "category": "spirit",
+    "abv": 50,
+    "origin": "Scotland, Islay",
+    "tastingNotesZh": "40 ppm 重泥煤遇上 50% 装瓶强度，烤焦木炭、烧烤培根之上浮现热带柑橘与香草奶油。",
+    "tastingNotesEn": "Heavily peated at 50% ABV; barbecued oak smoke and charred bacon balanced by bright lemon custard and vanilla.",
+    "aromaTags": [
+      "smoke",
+      "p_cresol",
+      "syringol",
+      "vanillin",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 50% 为官方标示值。"
+  },
+  {
+    "slug": "bushmills-black-bush",
+    "nameZh": "布什米尔黑标爱尔兰威士忌",
+    "nameEn": "Bushmills Black Bush",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Northern Ireland, Antrim",
+    "tastingNotesZh": "高比例 Oloroso 雪莉桶熟成麦芽威士忌，无花果干、烤榛果、黑樱桃与顺滑蜂蜜甜香突出。",
+    "tastingNotesEn": "High-malt blend matured in Oloroso sherry casks; rich dried fig, toasted hazelnut, dark cherry, and silky honey.",
+    "aromaTags": [
+      "stone_fruit",
+      "caramel",
+      "honey",
+      "cocoa",
+      "furfural"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "powers-gold-label",
+    "nameZh": "鲍尔斯金标爱尔兰威士忌",
+    "nameEn": "Powers Gold Label Irish Whiskey",
+    "category": "spirit",
+    "abv": 43.2,
+    "origin": "Ireland, Cork",
+    "tastingNotesZh": "传统单壶蒸馏比重极高，呈现肉桂、白胡椒、青苹果与蜂蜜谷物的干爽辛香结构。",
+    "tastingNotesEn": "Pot-still heavy Irish classic delivering cinnamon, white pepper, crisp green apple, and honeyed barley spice.",
+    "aromaTags": [
+      "cinnamaldehyde",
+      "piperine",
+      "hexyl_acetate",
+      "honey",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 43.2% 为官方标示值。"
+  },
+  {
+    "slug": "green-spot-irish-whiskey",
+    "nameZh": "绿点单壶蒸馏爱尔兰威士忌",
+    "nameEn": "Green Spot Single Pot Still",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Ireland, Midleton",
+    "tastingNotesZh": "波本与雪莉桶交融，鲜活青苹果、丁香薄荷茶、烤面包与大麦奶油感极为优雅。",
+    "tastingNotesEn": "Crisp green apple, fresh mint-clove spice, toasted barley shortbread, and creamy pot-still texture.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "eugenol",
+      "menthone",
+      "vanillin",
+      "diacetyl"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "connemara-peated-irish",
+    "nameZh": "康尼马拉泥煤爱尔兰威士忌",
+    "nameEn": "Connemara Peated Single Malt",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Ireland, Cooley",
+    "tastingNotesZh": "难得的爱尔兰泥煤单麦，泥煤篝火烟熏下是梨子、白蜂蜜与麦芽饼干的柔和甜味。",
+    "tastingNotesEn": "Distinctive peated Irish single malt uniting smooth orchard pear and heather honey with earthy campfire smoke.",
+    "aromaTags": [
+      "smoke",
+      "guaiacol",
+      "hexyl_acetate",
+      "honey",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "yamazaki-12-japanese",
+    "nameZh": "山崎 12 年单一麦芽威士忌",
+    "nameEn": "Yamazaki 12 Year Old",
+    "category": "spirit",
+    "abv": 43,
+    "origin": "Japan, Osaka",
+    "tastingNotesZh": "水楢桶赋予独特的檀香线香与椰奶气息，混合蜜桃、柿子干、橙花蜜与细腻生姜辛香。",
+    "tastingNotesEn": "Mizunara oak imparts sandalwood incense and coconut lactone around ripe peach, persimmon, orange blossom honey, and ginger.",
+    "aromaTags": [
+      "gamma_decalactone",
+      "oak_lactone",
+      "honey",
+      "gingerol",
+      "floral",
+      "coconut_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 43% 为官方标示值。"
+  },
+  {
+    "slug": "hakushu-12-japanese",
+    "nameZh": "白州 12 年单一麦芽威士忌",
+    "nameEn": "Hakushu 12 Year Old",
+    "category": "spirit",
+    "abv": 43,
+    "origin": "Japan, Yamanashi",
+    "tastingNotesZh": "森林系清爽代表：青苹果、猕猴桃、新鲜薄荷与罗勒青草香之上飘着一丝极轻的烟熏山岚。",
+    "tastingNotesEn": "Forest-fresh Japanese malt: crisp green apple, kiwi, fresh mint and basil leaves lifted by a whisper of mountain smoke.",
+    "aromaTags": [
+      "cis3hexenol",
+      "hexyl_acetate",
+      "menthol",
+      "estragole",
+      "smoke"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 43% 为官方标示值。"
+  },
+  {
+    "slug": "nikka-coffey-grain",
+    "nameZh": "日果科菲谷物威士忌",
+    "nameEn": "Nikka Coffey Grain Whisky",
+    "category": "spirit",
+    "abv": 45,
+    "origin": "Japan, Miyagikyo",
+    "tastingNotesZh": "玉米主料科菲蒸馏，散发香草卡士达、芒果菠萝热带果香、椰子糖与烤吐司甜蜜气息。",
+    "tastingNotesEn": "Corn-rich Coffey grain distillate offering vanilla custard, mango-pineapple esters, coconut candy, and toasted brioche.",
+    "aromaTags": [
+      "vanillin",
+      "tropical",
+      "ethyl_butyrate",
+      "coconut_lactone",
+      "diacetyl"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 45% 为官方标示值。"
+  },
+  {
+    "slug": "flor-de-cana-4-extra-seco",
+    "nameZh": "甘蔗之花 4 年干白朗姆",
+    "nameEn": "Flor de Caña 4 Extra Seco",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Nicaragua, Chichigalpa",
+    "tastingNotesZh": "轻盈干爽、不额外加糖的火山风土白朗姆，杏仁、白可可、青柠皮与干净香草平衡极佳。",
+    "tastingNotesEn": "Crisp, zero-added-sugar white rum showing sweet almond, white cocoa, fresh lime peel, and clean vanilla.",
+    "aromaTags": [
+      "benzaldehyde",
+      "vanillin",
+      "limonene",
+      "cocoa"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "flor-de-cana-12-rum",
+    "nameZh": "甘蔗之花 12 年陈朗姆",
+    "nameEn": "Flor de Caña 12 Year Centenario",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Nicaragua, Chichigalpa",
+    "tastingNotesZh": "干型陈年风味，烤苹果、蜂蜜、烘烤橡木与红糖黑胡椒收敛干净，不甜腻。",
+    "tastingNotesEn": "Dry, unsweetened aged rum with baked apple, honey, toasted oak, and peppery dark-sugar warmth.",
+    "aromaTags": [
+      "oak_lactone",
+      "honey",
+      "hexyl_acetate",
+      "caramel",
+      "piperine"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "bacardi-8-anejo-rum",
+    "nameZh": "百加得 8 年珍藏金朗姆",
+    "nameEn": "Bacardí Reserva Ocho",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Puerto Rico",
+    "tastingNotesZh": "至少 8 年陈酿，成熟杏子、西梅、肉豆蔻、焦糖太妃与细腻烟熏橡木构建经典 Old Cuban 基石。",
+    "tastingNotesEn": "Aged at least 8 years; ripe apricot, prune, nutmeg, caramel toffee, and gentle smoky oak—classic for Old Cuban.",
+    "aromaTags": [
+      "stone_fruit",
+      "myristicin",
+      "caramel",
+      "vanillin",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "mount-gay-eclipse-rum",
+    "nameZh": "奇峰日蚀巴巴多斯朗姆",
+    "nameEn": "Mount Gay Eclipse Rum",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Barbados",
+    "tastingNotesZh": "兼有壶式与柱式蒸馏，带来鲜明香蕉酯香、杏脯、香草焦糖与轻度烟熏橡木，极标准巴巴多斯风格。",
+    "tastingNotesEn": "Pot-and-column Barbados benchmark with ripe banana, dried apricot, vanilla caramel, and light smoky oak.",
+    "aromaTags": [
+      "isoamyl_acetate",
+      "stone_fruit",
+      "vanillin",
+      "caramel",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "mount-gay-xo-rum",
+    "nameZh": "奇峰 XO 巴巴多斯朗姆",
+    "nameEn": "Mount Gay XO Triple Cask Blend",
+    "category": "spirit",
+    "abv": 43,
+    "origin": "Barbados",
+    "tastingNotesZh": "陈年于波本、美国威士忌与干邑三种橡木桶，散发无花果、黑巧克力、海盐焦糖与暖辛香气。",
+    "tastingNotesEn": "Matured in bourbon, American whiskey, and cognac casks; rich fig, dark chocolate, salted caramel, and baking spice.",
+    "aromaTags": [
+      "cocoa",
+      "caramel",
+      "saline",
+      "stone_fruit",
+      "oak_lactone",
+      "eugenol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 43% 为官方标示值。"
+  },
+  {
+    "slug": "myerss-original-dark-rum",
+    "nameZh": "美雅士牙买加黑朗姆",
+    "nameEn": "Myers's Original Dark Rum",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Jamaica",
+    "tastingNotesZh": "浓烈黑糖蜜、咖啡烘焙、烟熏焦糖与成熟香蕉菠萝酯香，Hurricane 与 Jungle Bird 的标志性深色底层。",
+    "tastingNotesEn": "Thick blackstrap molasses, roasted coffee, smoky caramel, and ripe Jamaican banana-pineapple funk.",
+    "aromaTags": [
+      "caramel",
+      "coffee",
+      "smoke",
+      "isoamyl_acetate",
+      "ethyl_butyrate"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "cruzan-black-strap-rum",
+    "nameZh": "克鲁赞黑糖浆朗姆",
+    "nameEn": "Cruzan Black Strap Rum",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "US Virgin Islands, St. Croix",
+    "tastingNotesZh": "宛如浓缩枫糖浆、甘草、黑咖啡与烤糖蜜的强力风味炸弹，常作 Jungle Bird 灵魂修饰或少量提香。",
+    "tastingNotesEn": "Intense maple-molasses, black licorice, espresso, and burnt sugar depth; iconic modifier in modern Jungle Birds.",
+    "aromaTags": [
+      "sotolon",
+      "caramel",
+      "coffee",
+      "anethole",
+      "5_methylfurfural"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "doorlys-12-rum",
+    "nameZh": "杜尔利 12 年巴巴多斯朗姆",
+    "nameEn": "Doorly's 12 Year Old Rum",
+    "category": "spirit",
+    "abv": 43,
+    "origin": "Barbados, Foursquare",
+    "tastingNotesZh": "Foursquare 名厂出品，零添糖纯净陈年，展现烤椰子、热带凤梨、马德拉干果与可可香草。",
+    "tastingNotesEn": "Unsweetened Foursquare craft aged in bourbon and Madeira casks; toasted coconut, pineapple, dried fruit, and cocoa.",
+    "aromaTags": [
+      "coconut_lactone",
+      "tropical",
+      "cocoa",
+      "vanillin",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 43% 为官方标示值。"
+  },
+  {
+    "slug": "probitas-veritas-rum",
+    "nameZh": "真品巴巴多斯牙买加白朗姆",
+    "nameEn": "Probitas (Veritas) White Blended Rum",
+    "category": "spirit",
+    "abv": 47,
+    "origin": "Barbados & Jamaica",
+    "tastingNotesZh": "Foursquare 与 Hampden 两大名厂联手打造，47% 酒精度承载熟香蕉、青柠与奶香糖蜜，Daiquiri 梦幻基酒。",
+    "tastingNotesEn": "Foursquare + Hampden collaboration at 47% ABV; creamy banana ester, bright lime zest, and lively Jamaican hogo.",
+    "aromaTags": [
+      "isoamyl_acetate",
+      "ethyl_butyrate",
+      "limonene",
+      "acetoin",
+      "tropical"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 47% 为官方标示值。"
+  },
+  {
+    "slug": "rhum-neisson-blanc",
+    "nameZh": "内森白农业朗姆 50%",
+    "nameEn": "Rhum Neisson Blanc 50%",
+    "category": "spirit",
+    "abv": 50,
+    "origin": "France, Martinique",
+    "tastingNotesZh": "马提尼克顶级鲜甘蔗汁农业白朗姆，鲜甜甘蔗浆、青柠花、草本薄荷与湿泥矿石鲜活爆裂。",
+    "tastingNotesEn": "Benchmark Martinique Rhum Agricole Blanc: vibrant raw cane juice, lime blossom, grassy herb, and crisp minerality.",
+    "aromaTags": [
+      "cis3hexenol",
+      "vegetal",
+      "limonene",
+      "floral",
+      "mineral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 50% 为标准装瓶值。"
+  },
+  {
+    "slug": "kraken-black-spiced-rum",
+    "nameZh": "北海巨妖黑香料朗姆",
+    "nameEn": "The Kraken Black Spiced Rum",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Trinidad & Tobago",
+    "tastingNotesZh": "深邃焦糖色泽，融合肉桂、丁香、生姜、全香果与烘焙黑咖啡甜香，风味浓烈。",
+    "tastingNotesEn": "Rich spiced profile packed with cinnamon, clove, ginger, allspice, molasses caramel, and dark roasted coffee.",
+    "aromaTags": [
+      "cinnamaldehyde",
+      "eugenol",
+      "gingerol",
+      "caramel",
+      "coffee"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 40% 为标准市场版（部分市场为 47%）。"
+  },
+  {
+    "slug": "hennessy-vsop-cognac",
+    "nameZh": "轩尼诗 VSOP 干邑",
+    "nameEn": "Hennessy V.S.O.P Privilège",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Cognac",
+    "tastingNotesZh": "经典优雅干邑，糖渍李子、杏脯、烘焙杏仁、肉桂丁香与香草橡木平衡顺滑。",
+    "tastingNotesEn": "Harmonious cognac offering candied plum, dried apricot, toasted almond, gentle clove-cinnamon, and vanilla oak.",
+    "aromaTags": [
+      "stone_fruit",
+      "vanillin",
+      "cinnamaldehyde",
+      "eugenol",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "martell-vsop-cognac",
+    "nameZh": "马爹利 VSOP 干邑",
+    "nameEn": "Martell VSOP",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Cognac",
+    "tastingNotesZh": "边缘区葡萄为主力，呈现鲜明黄梅干、蜜桃果酱、微酸梨香与细腻轻木桶单宁。",
+    "tastingNotesEn": "Borderies-led cognac showcasing mirabelle plum, peach jam, crisp pear, and refined light-oak suppleness.",
+    "aromaTags": [
+      "stone_fruit",
+      "gamma_decalactone",
+      "hexyl_acetate",
+      "vanillin",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "hine-h-vsop-cognac",
+    "nameZh": "御鹿 H VSOP 干邑",
+    "nameEn": "Hine H by Hine VSOP",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Cognac",
+    "tastingNotesZh": "大小香槟区佳酿，专为调酒呈现的活力干邑，茉莉白花、白桃、杏子与清新香料亮丽持久。",
+    "tastingNotesEn": "Fine Champagne blend crafted for lively mixing; jasmine blossom, white peach, apricot, and crisp ginger spice.",
+    "aromaTags": [
+      "jasmone",
+      "gamma_decalactone",
+      "stone_fruit",
+      "gingerol",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "chateau-de-laubade-armagnac",
+    "nameZh": "劳巴德城堡雅文邑 VSOP",
+    "nameEn": "Château de Laubade Bas-Armagnac VSOP",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Gascony",
+    "tastingNotesZh": "单次柱式蒸馏保留浓郁风土，黑李干、烘焙核桃、橙皮酱与浓郁焦糖橡木感比干邑更深沉醇厚。",
+    "tastingNotesEn": "Single-column Armagnac bursting with dried prune, roasted walnut, orange marmalade, and deep toasted oak.",
+    "aromaTags": [
+      "stone_fruit",
+      "caramel",
+      "sinensal",
+      "oak_lactone",
+      "furfural"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "christian-drouin-calvados",
+    "nameZh": "杜兰园精选诺曼底苹果白兰地",
+    "nameEn": "Christian Drouin Calvados Sélection",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Normandy",
+    "tastingNotesZh": "新鲜苹果园果香奔放，青红苹果交织梨花与淡淡奶油蛋挞香，是 Jack Rose 与 Corpse Reviver 的优雅选择。",
+    "tastingNotesEn": "Vibrant Normandy orchard apple, crisp pear blossom, and delicate pastry cream; ideal for Jack Rose.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "isoamyl_acetate",
+      "floral",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "lairds-applejack-blended",
+    "nameZh": "莱尔德混酿苹果白兰地",
+    "nameEn": "Laird's Applejack Blended",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "USA, New Jersey",
+    "tastingNotesZh": "美国历史最悠久的苹果白兰地与中性谷物烈酒调和，柔和烤苹果派、肉桂与轻微焦糖甜香。",
+    "tastingNotesEn": "Historic American blend of apple brandy and neutral spirits; soft baked apple pie, gentle cinnamon, and caramel.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "cinnamaldehyde",
+      "caramel",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "nonino-il-moscato-grappa",
+    "nameZh": "诺尼诺麝香葡萄渣酿白兰地",
+    "nameEn": "Nonino Il Moscato Grappa",
+    "category": "spirit",
+    "abv": 41,
+    "origin": "Italy, Friuli",
+    "tastingNotesZh": "单品种莫斯卡托葡萄渣蒸馏，玫瑰花瓣、百里香柠檬与清甜葡萄皮香气细腻高扬，毫无刺鼻杂味。",
+    "tastingNotesEn": "Single-varietal Moscato grappa offering delicate rose petals, lemon thyme, and aromatic grape skin purity.",
+    "aromaTags": [
+      "geraniol",
+      "linalool",
+      "floral",
+      "limonene",
+      "thymol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 41% 为官方标示值。"
+  },
+  {
+    "slug": "metaxa-7-star",
+    "nameZh": "麦塔沙 7 星希腊白兰地",
+    "nameEn": "Metaxa 7 Star",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Greece, Athens",
+    "tastingNotesZh": "陈年葡萄蒸馏酒调和陈年麝香葡萄酒及地中海玫瑰草本萃取，蜜桃、葡萄干、无花果与甜润蜂蜜风味显著。",
+    "tastingNotesEn": "Aged wine spirits blended with aged Muscat wine and Mediterranean botanicals; peach, raisin, fig, and rich honey.",
+    "aromaTags": [
+      "honey",
+      "stone_fruit",
+      "gamma_decalactone",
+      "geraniol",
+      "caramel"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "torres-15-brandy",
+    "nameZh": "桃乐丝 15 年珍藏白兰地",
+    "nameEn": "Torres 15 Reserva Privada Brandy",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Spain, Penedès",
+    "tastingNotesZh": "索莱拉系统熟成，烘焙榛果、焦糖橙皮、可可太妃与温润肉桂香草交织，口感圆润醇厚。",
+    "tastingNotesEn": "Solera-aged Spanish brandy showing roasted hazelnut, caramelized orange peel, cocoa toffee, and warm cinnamon-vanilla.",
+    "aromaTags": [
+      "caramel",
+      "cocoa",
+      "sinensal",
+      "vanillin",
+      "cinnamaldehyde"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "glenmorangie-original-10",
+    "nameZh": "格兰杰 10 年经典单一麦芽",
+    "nameEn": "Glenmorangie The Original 10 Year",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Scotland, Highlands",
+    "tastingNotesZh": "高颈蒸馏器造就的极净花果体态，甜橘、香草奶油、白桃、蜂蜜与淡淡茉莉花香。",
+    "tastingNotesEn": "Tall-still elegance brimming with tangerine citrus, creamy vanilla, white peach, wild honey, and jasmine.",
+    "aromaTags": [
+      "sinensal",
+      "vanillin",
+      "gamma_decalactone",
+      "honey",
+      "jasmone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "aberlour-12-double-cask",
+    "nameZh": "亚伯乐 12 年双桶单一麦芽",
+    "nameEn": "Aberlour 12 Year Double Cask",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Scotland, Speyside",
+    "tastingNotesZh": "Oloroso 雪莉桶带来黑李酱、巧克力浆果、红苹果与温暖肉桂姜饼气息。",
+    "tastingNotesEn": "Rich Oloroso sherry influence delivering dark plum jam, chocolate berries, red apple, and warm ginger-cinnamon.",
+    "aromaTags": [
+      "berry",
+      "stone_fruit",
+      "cocoa",
+      "cinnamaldehyde",
+      "gingerol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "lagavulin-8-scotch",
+    "nameZh": "乐加维林 8 年艾雷岛单一麦芽",
+    "nameEn": "Lagavulin 8 Year Old",
+    "category": "spirit",
+    "abv": 48,
+    "origin": "Scotland, Islay",
+    "tastingNotesZh": "比 16 年更清冽锐利，48% 烈度携柠檬皮、碎黑胡椒、篝火余烬与盐渍海藻冲击味蕾。",
+    "tastingNotesEn": "Brighter and sharper than the 16YO: 48% ABV carrying fresh lemon zest, cracked black pepper, clean embers, and sea brine.",
+    "aromaTags": [
+      "smoke",
+      "guaiacol",
+      "p_cresol",
+      "limonene",
+      "piperine",
+      "saline"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 48% 为官方标示值。"
+  },
+  {
+    "slug": "blantons-single-barrel-bourbon",
+    "nameZh": "布兰顿单桶波本威士忌",
+    "nameEn": "Blanton's Single Barrel Bourbon",
+    "category": "spirit",
+    "abv": 46.5,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "经典高黑麦配比单桶，肉豆蔻、肉桂焦糖、香草布蕾与糖渍橙皮层层铺开。",
+    "tastingNotesEn": "Iconic single-barrel high-rye bourbon offering nutmeg, cinnamon caramel, crème brûlée vanilla, and candied orange.",
+    "aromaTags": [
+      "caramel",
+      "vanillin",
+      "myristicin",
+      "cinnamaldehyde",
+      "sinensal",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 46.5% 为官方标准版。"
+  },
+  {
+    "slug": "el-dorado-5-rum",
+    "nameZh": "黄金国 5 年圭亚那朗姆",
+    "nameEn": "El Dorado 5 Year Cask Aged",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Guyana, Demerara",
+    "tastingNotesZh": "德梅拉拉河畔名厂经典，烤焦糖蔗糖、干椰肉、橘皮干果与柔和烟草单宁兼备，极佳调酒基酒。",
+    "tastingNotesEn": "Demerara pot-and-column character showing burnt brown sugar, toasted coconut, dried fruit, and gentle oak tannin.",
+    "aromaTags": [
+      "caramel",
+      "coconut_lactone",
+      "stone_fruit",
+      "oak_lactone",
+      "5_methylfurfural"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  }
+]

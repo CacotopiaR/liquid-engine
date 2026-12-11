@@ -1,0 +1,64 @@
+[
+  {
+    "id": "recipe-sop-simple-syrup",
+    "categoryId": "cat-syrup",
+    "name": "SOP：简单糖浆 1:1（1 L）",
+    "technique": "built",
+    "customDilution": 0,
+    "isHomemadeComponent": true,
+    "lines": [],
+    "prepComponents": [
+      {
+        "ingredientId": "prep-sugar-white",
+        "massG": 500,
+        "note": "细砂糖"
+      },
+      {
+        "ingredientId": "prep-water",
+        "volumeMl": 500,
+        "note": "热水，加速溶解"
+      }
+    ],
+    "steps": [
+      "水烧至刚沸后离火（继续滚沸会蒸发失量，比例就不准了）。",
+      "倒入细砂糖，搅拌至完全溶解、液体澄清。",
+      "冷却至室温后装瓶，贴日期标签。",
+      "冷藏保存，21 天内用完。"
+    ],
+    "yieldMl": 1000,
+    "shelfLifeDays": 21,
+    "servings": 1,
+    "notes": "1:1 是默认比例。要更耐稀释（冰化水多）就改做 2:1 浓糖浆。"
+  },
+  {
+    "id": "recipe-sop-lemongrass-syrup",
+    "categoryId": "cat-syrup",
+    "name": "SOP：香茅糖浆（1 L）",
+    "technique": "built",
+    "customDilution": 0,
+    "isHomemadeComponent": true,
+    "lines": [],
+    "prepComponents": [
+      {
+        "ingredientId": "prep-sugar-white",
+        "massG": 800,
+        "note": "细砂糖"
+      },
+      {
+        "ingredientId": "prep-water",
+        "volumeMl": 600
+      }
+    ],
+    "steps": [
+      "香茅 60 g 拍碎出香（拍裂即可，别切太细，后面要滤）。",
+      "水 600 ml 加热到 85 ℃。",
+      "下香茅浸 25 min，保持 85 ℃，不要沸腾。",
+      "捞出香茅，加细砂糖 800 g 搅拌至全溶。",
+      "冷却后过滤装瓶，冷藏 30 天内用完。"
+    ],
+    "yieldMl": 1000,
+    "shelfLifeDays": 30,
+    "servings": 1,
+    "notes": "香茅不是库存原料，所以写进工序而不是成分表。要按重量称它，先在原料库建一条再回来加进成分。"
+  }
+]

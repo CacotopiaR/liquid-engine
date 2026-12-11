@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CacotopiaR/liquid-engine/data/schema/sop.schema.json",
+  "title": "Liquid Engine Homemade Component SOP List",
+  "description": "Modern mixology SOPs for homemade ingredients conforming to @liquid/types Recipe + SopStep contract.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "name",
+      "technique",
+      "lines",
+      "isHomemadeComponent",
+      "prepComponents",
+      "yieldMl"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "categoryId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "technique": {
+        "type": "string",
+        "enum": [
+          "shaken",
+          "stirred",
+          "built",
+          "carbonated",
+          "blended",
+          "custom"
+        ]
+      },
+      "customDilution": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "isHomemadeComponent": {
+        "type": "boolean",
+        "const": true
+      },
+      "lines": {
+        "type": "array",
+        "maxItems": 0
+      },
+      "prepComponents": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ingredientId"
+          ],
+          "properties": {
+            "ingredientId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "massG": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "volumeMl": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "steps": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "structuredSteps": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "stepOrder",
+            "title"
+          ],
+          "properties": {
+            "stepOrder": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "techniqueType": {
+              "type": "string",
+              "enum": [
+                "clarification_agar",
+                "clarification_milk",
+                "fat_wash",
+                "sous_vide",
+                "n2o_rapid_infusion",
+                "wood_smoke",
+                "centrifuge",
+                "infusion",
+                "syrup",
+                "other"
+              ]
+            },
+            "criticalParams": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "temperatureCelsius": {
+                  "type": "number"
+                },
+                "durationSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "pressureBar": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "rpm": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "filtrationSpec": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "yieldMl": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "shelfLifeDays": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "storageCondition": {
+        "type": "string"
+      },
+      "servings": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "aromaTags": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      },
+      "notes": {
+        "type": "string"
+      }
+    }
+  }
+}

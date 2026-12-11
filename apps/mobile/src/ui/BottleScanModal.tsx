@@ -1,0 +1,894 @@
+/**
+ * 拍照识酒与联网风味入库弹窗（模块 A × 模块 D 联动界面）
+ *
+ * 交互流程：
+ *   1. 拍照 / 从相册选酒瓶照，或直接输入酒款名称（支持条码 / 中英文酒名）。
+ *   2. 先比对本地 249+ 原料库：若本地已有，直接展示并支持一键「直接上架到我的酒架」。
+ *   3. 若为新酒款，调用多模态大模型（智谱 GLM-4V / 通义千问 Qwen-VL / OpenAI 等）或
+ *      免费公开库（Open Food Facts + Wikipedia）自动提取酒精度、推导糖酸密度，
+ *      并将风味物质按 10 大风味家族（柑橘 / 草本 / 辛香料 / 木质烟熏等）归类展示。
+ *   4. 用户可一键「保存并上架到我的酒架」，或「带入编辑表单微调」。
+ */
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  Modal,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { vars } from 'nativewind';
+import type { AromaTagDefinition, Ingredient } from '@liquid/types';
+import { AROMA_FAMILY_LABELS, CATEGORY_LABELS_ZH } from '@liquid/types';
+import { matchLocalIngredients, type EnrichedIngredientResult, type LocalIngredientMatch } from '@liquid/core';
+import { useLiquidStore } from '@liquid/state';
+import {
+  AI_PRESET_LIST,
+  AI_PRESETS,
+  applyAiPreset,
+  clearAiConfig,
+  DEFAULT_AI_CONFIG,
+  hasConfiguredLlm,
+  loadAiConfig,
+  saveAiConfig,
+  type AiConfig,
+  type AiProviderPreset,
+} from '../storage/aiConfig';
+import { lookupBottleOnline } from '../services/bottleLookup';
+import { useTheme, useThemeColors } from '../theme/ThemeProvider';
+import { cx, DashedLine, Eyebrow, Mono, Pill, PressableRow, useGlow } from './liquid';
+
+interface PickedImage {
+  uri: string;
+  base64: string;
+  mimeType: string;
+}
+
+export function BottleScanModal({
+  visible,
+  onClose,
+  onOpenInForm,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  /** 将识别出的原料草稿带入 IngredientForm 继续细调；shelfAfterSave=true 表示保存后自动上架 */
+  onOpenInForm?: (draft: Ingredient, shelfAfterSave: boolean) => void;
+}): React.JSX.Element {
+  const { theme } = useTheme();
+  const c = useThemeColors();
+  const glow = useGlow();
+
+  const ingredients = useLiquidStore((s) => s.ingredients);
+  const customTags = useLiquidStore((s) => s.aromaTags);
+  const shelfIds = useLiquidStore((s) => s.shelfIds);
+  const upsertIngredient = useLiquidStore((s) => s.upsertIngredient);
+  const addAromaTag = useLiquidStore((s) => s.addAromaTag);
+  const activateMany = useLiquidStore((s) => s.activateMany);
+
+  const shelfSet = useMemo(() => new Set(shelfIds), [shelfIds]);
+
+  const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
+  const [hintText, setHintText] = useState('');
+  const [lookingUp, setLookingUp] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [localMatches, setLocalMatches] = useState<LocalIngredientMatch[]>([]);
+  const [enriched, setEnriched] = useState<EnrichedIngredientResult | null>(null);
+  const [channelLabel, setChannelLabel] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [savedBanner, setSavedBanner] = useState<string | null>(null);
+
+  /** 用户勾选要一并采纳进自定义分子库的新风味标签 id */
+  const [adoptedNewTagIds, setAdoptedNewTagIds] = useState<ReadonlySet<string>>(() => new Set());
+
+  // —— AI 设置面板状态 ——
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [aiConfig, setAiConfig] = useState<AiConfig>(() => ({ ...DEFAULT_AI_CONFIG }));
+  const [configNote, setConfigNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    let alive = true;
+    void loadAiConfig().then((loaded) => {
+      if (alive) setAiConfig(loaded);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [visible]);
+
+  const busy = lookingUp || saving;
+
+  // 输入酒名时实时做本地 249+ 库预匹配，不等联网即可看到本地已有条目
+  const handleHintChange = useCallback(
+    (text: string): void => {
+      setHintText(text);
+      setError(null);
+      setSavedBanner(null);
+      const trimmed = text.trim();
+      if (trimmed.length >= 2) {
+        const matches = matchLocalIngredients(trimmed, ingredients, { customTags, limit: 4 });
+        setLocalMatches(matches);
+      } else if (!enriched) {
+        setLocalMatches([]);
+      }
+    },
+    [ingredients, customTags, enriched],
+  );
+
+  const runLookupWith = useCallback(
+    async (img: PickedImage | null, hint: string, cfg: AiConfig): Promise<void> => {
+      if (lookingUp || saving) return;
+      setLookingUp(true);
+      setError(null);
+      setNotice(null);
+      setSavedBanner(null);
+      try {
+        const res = await lookupBottleOnline({
+          ...(img ? { imageBase64: img.base64, mimeType: img.mimeType } : {}),
+          hintText: hint,
+          config: cfg,
+          ingredients,
+          customTags,
+        });
+        setLocalMatches(res.localMatches);
+        setEnriched(res.enriched);
+        setChannelLabel(res.channelLabel);
+        setNotice(res.notice);
+        setError(res.error);
+        if (res.enriched) {
+          setAdoptedNewTagIds(new Set(res.enriched.suggestedCustomTags.map((t) => t.id)));
+        }
+      } finally {
+        setLookingUp(false);
+      }
+    },
+    [lookingUp, saving, ingredients, customTags],
+  );
+
+  const pickFromCamera = async (): Promise<void> => {
+    if (busy) return;
+    setError(null);
+    setSavedBanner(null);
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        setError('需要相机权限才能拍照识酒。请在系统设置中开启相机权限，或改用从相册选图。');
+        return;
+      }
+      const res = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        base64: true,
+        quality: 0.65,
+        allowsEditing: false,
+      });
+      if (res.canceled || res.assets.length === 0) return;
+      const asset = res.assets[0]!;
+      if (!asset.base64) {
+        setError('未能读取照片数据，请重试一次。');
+        return;
+      }
+      const nextImg: PickedImage = {
+        uri: asset.uri,
+        base64: asset.base64,
+        mimeType: asset.mimeType ?? 'image/jpeg',
+      };
+      setPickedImage(nextImg);
+      if (hasConfiguredLlm(aiConfig) || hintText.trim().length > 0) {
+        await runLookupWith(nextImg, hintText, aiConfig);
+      } else {
+        setNotice(
+          '照片已就绪！填写下方酒瓶名称即可免 Key 检索，或在「⚙ AI 识图与联网设置」中填入视觉模型 Key 直接识标。',
+        );
+      }
+    } catch {
+      setError('唤起相机失败，请检查设备相机是否可用，或改用从相册选图。');
+    }
+  };
+
+  const pickFromLibrary = async (): Promise<void> => {
+    if (busy) return;
+    setError(null);
+    setSavedBanner(null);
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        setError('需要相册访问权限才能选择酒瓶照片。');
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        base64: true,
+        quality: 0.65,
+        allowsEditing: false,
+      });
+      if (res.canceled || res.assets.length === 0) return;
+      const asset = res.assets[0]!;
+      if (!asset.base64) {
+        setError('未能读取所选图片数据，请换一张图片试试。');
+        return;
+      }
+      const nextImg: PickedImage = {
+        uri: asset.uri,
+        base64: asset.base64,
+        mimeType: asset.mimeType ?? 'image/jpeg',
+      };
+      setPickedImage(nextImg);
+      if (hasConfiguredLlm(aiConfig) || hintText.trim().length > 0) {
+        await runLookupWith(nextImg, hintText, aiConfig);
+      } else {
+        setNotice(
+          '图片已就绪！填写下方酒瓶名称即可免 Key 检索，或在「⚙ AI 识图与联网设置」中填入视觉模型 Key 直接识标。',
+        );
+      }
+    } catch {
+      setError('读取相册图片失败，请重试。');
+    }
+  };
+
+  const toggleSuggestedTag = (id: string): void => {
+    setAdoptedNewTagIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  /** 构建最终要保存或带入表单的 Ingredient（剔除用户取消勾选的新建议标签） */
+  const buildFinalDraft = useCallback(
+    (source: EnrichedIngredientResult): Ingredient => {
+      const rejectedIds = new Set(
+        source.suggestedCustomTags
+          .filter((t) => !adoptedNewTagIds.has(t.id))
+          .map((t) => t.id),
+      );
+      return {
+        ...source.draft,
+        aromaTags: source.draft.aromaTags.filter((id) => !rejectedIds.has(id)),
+      };
+    },
+    [adoptedNewTagIds],
+  );
+
+  const persistAdoptedCustomTags = async (source: EnrichedIngredientResult): Promise<void> => {
+    for (const tag of source.suggestedCustomTags) {
+      if (!adoptedNewTagIds.has(tag.id)) continue;
+      await addAromaTag({
+        id: tag.id,
+        zh: tag.zh,
+        en: tag.en,
+        family: tag.family,
+        ...(tag.noteZh !== undefined ? { noteZh: tag.noteZh } : {}),
+      });
+    }
+  };
+
+  const handleSaveAndShelf = async (): Promise<void> => {
+    if (!enriched || busy) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await persistAdoptedCustomTags(enriched);
+      const finalDraft = buildFinalDraft(enriched);
+      await upsertIngredient(finalDraft);
+      await activateMany([finalDraft.id]);
+      setSavedBanner(`已将「${finalDraft.name}」存入原料库并上架到我的酒架！`);
+      setEnriched(null);
+      setPickedImage(null);
+      setHintText('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '保存入库失败，请重试。');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleOpenInForm = async (): Promise<void> => {
+    if (!enriched || busy || !onOpenInForm) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await persistAdoptedCustomTags(enriched);
+      const finalDraft = buildFinalDraft(enriched);
+      onOpenInForm(finalDraft, true);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleActivateExisting = async (ing: Ingredient): Promise<void> => {
+    if (busy) return;
+    setSaving(true);
+    try {
+      await activateMany([ing.id]);
+      setSavedBanner(`已将本地库中的「${ing.name}」上架到我的酒架！`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSelectPreset = (preset: AiProviderPreset): void => {
+    setAiConfig((prev) => applyAiPreset(preset, prev));
+    setConfigNote(null);
+  };
+
+  const handleSaveConfig = async (): Promise<void> => {
+    const saved = await saveAiConfig(aiConfig);
+    setAiConfig(saved);
+    setConfigNote('已保存在本机（独立私有存储，绝不随库导出）');
+    setSettingsOpen(false);
+  };
+
+  const handleClearConfig = async (): Promise<void> => {
+    const cleared = await clearAiConfig();
+    setAiConfig(cleared);
+    setConfigNote('已清除本机保存的 API Key');
+  };
+
+  const activePresetMeta = AI_PRESETS[aiConfig.preset];
+  const llmConfigured = hasConfiguredLlm(aiConfig);
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={() => {
+        if (!busy) onClose();
+      }}
+    >
+      <View className="flex-1 justify-end bg-black/75">
+        <View style={vars(theme.vars)} className="max-h-[92%] w-full">
+          <View className="max-h-full w-full rounded-t-3xl border-t border-veil/15 bg-bg px-5 pt-4 pb-6">
+            {/* 顶部标题条 */}
+            <View className="flex-row items-center justify-between gap-3 pb-3">
+              <View className="flex-1 gap-0.5">
+                <Eyebrow>Bottle Vision · Online Flavor Scan</Eyebrow>
+                <Text className="text-[20px] font-bold text-ink">拍照识酒与联网入库</Text>
+              </View>
+              <PressableRow
+                onPress={() => {
+                  if (!busy) onClose();
+                }}
+                disabled={busy}
+                accessibilityRole="button"
+                accessibilityLabel="关闭识酒面板"
+                className={cx(
+                  'h-10 rounded-xl border border-veil/10 bg-veil/[0.04] px-3.5 items-center justify-center',
+                  busy && 'opacity-40',
+                )}
+              >
+                <Text className="text-[12px] font-semibold text-muted">关闭</Text>
+              </PressableRow>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ gap: 14, paddingBottom: 28 }}
+            >
+              <Text className="text-[11px] leading-4 text-muted">
+                拍酒标或输入酒名 → 自动检索酒精度、推导糖酸密度、归类香气分子，并一键上架到「我的酒架」。
+              </Text>
+
+              {/* 1. 拍照与选图按钮 */}
+              <View className="flex-row gap-2.5">
+                <View className="flex-1" style={glow(c.accent, 14, 0.28)}>
+                  <PressableRow
+                    onPress={() => void pickFromCamera()}
+                    disabled={busy}
+                    testID="scan-take-photo"
+                    accessibilityRole="button"
+                    className={cx(
+                      'h-12 flex-row items-center justify-center gap-2 rounded-2xl bg-accent',
+                      busy && 'opacity-50',
+                    )}
+                  >
+                    <Text className="text-[15px] text-on-accent">📷</Text>
+                    <Text className="text-[14px] font-bold text-on-accent">拍照识酒</Text>
+                  </PressableRow>
+                </View>
+
+                <PressableRow
+                  onPress={() => void pickFromLibrary()}
+                  disabled={busy}
+                  testID="scan-pick-photo"
+                  accessibilityRole="button"
+                  className={cx(
+                    'h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-accent/45 bg-accent/[0.08]',
+                    busy && 'opacity-50',
+                  )}
+                >
+                  <Text className="text-[14px] text-accent">🖼</Text>
+                  <Text className="text-[14px] font-bold text-accent">相册选图</Text>
+                </PressableRow>
+              </View>
+
+              {/* 已选图片预览 */}
+              {pickedImage ? (
+                <View className="flex-row items-center gap-3 rounded-2xl border border-accent/30 bg-surface/80 p-3">
+                  <Image
+                    source={{ uri: pickedImage.uri }}
+                    style={{ width: 56, height: 56, borderRadius: 10 }}
+                    resizeMode="cover"
+                  />
+                  <View className="flex-1 gap-1">
+                    <Text className="text-[12px] font-semibold text-ink">已载入酒瓶照片</Text>
+                    <Text className="text-[10px] leading-4 text-muted">
+                      {llmConfigured && activePresetMeta.supportsVision
+                        ? `将使用 ${activePresetMeta.shortLabel} 视觉模型识别酒标`
+                        : '可补充下方酒名辅助检索，或在设置中开启视觉模型'}
+                    </Text>
+                  </View>
+                  <PressableRow
+                    onPress={() => setPickedImage(null)}
+                    disabled={busy}
+                    className="h-8 items-center justify-center rounded-lg border border-veil/10 px-2.5"
+                  >
+                    <Text className="text-[10px] text-muted">移除照片</Text>
+                  </PressableRow>
+                </View>
+              ) : null}
+
+              {/* 酒款名称输入 + 联网检索按钮 */}
+              <View className="gap-2 rounded-2xl border border-veil/10 bg-surface/80 p-3.5">
+                <Text className="text-[10px] font-semibold uppercase tracking-[1.4px] text-dim">
+                  酒名 / 品牌 / 线索检索（可与照片配合或单独使用）
+                </Text>
+                <View className="flex-row gap-2">
+                  <TextInput
+                    value={hintText}
+                    onChangeText={handleHintChange}
+                    onSubmitEditing={() => void runLookupWith(pickedImage, hintText, aiConfig)}
+                    placeholder="如：Chartreuse Green / 绿查特酒 / 猴王47"
+                    placeholderTextColor={c.faint}
+                    selectionColor={c.accent}
+                    editable={!busy}
+                    testID="scan-hint-input"
+                    className="h-11 flex-1 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[14px] text-ink"
+                  />
+                  <PressableRow
+                    onPress={() => void runLookupWith(pickedImage, hintText, aiConfig)}
+                    disabled={busy}
+                    testID="scan-lookup-submit"
+                    accessibilityRole="button"
+                    className={cx(
+                      'h-11 items-center justify-center rounded-xl border border-accent/55 bg-accent/15 px-4',
+                      busy && 'opacity-50',
+                    )}
+                  >
+                    <Text className="text-[12px] font-bold text-accent">
+                      {lookingUp ? '检索中…' : '🔍 联网识别'}
+                    </Text>
+                  </PressableRow>
+                </View>
+
+                {/* 模式状态条 + 展开 AI 设置 */}
+                <View className="mt-1 flex-row items-center justify-between">
+                  <Text className="flex-1 text-[10px] text-dim" numberOfLines={1}>
+                    {llmConfigured
+                      ? `当前通道：${activePresetMeta.shortLabel} (${aiConfig.model})`
+                      : '当前通道：免费公开库（Open Food Facts + Wikipedia + 本地词典）'}
+                  </Text>
+                  <PressableRow
+                    onPress={() => setSettingsOpen((v) => !v)}
+                    className="h-7 items-center justify-center rounded-lg border border-veil/10 bg-veil/[0.03] px-2.5"
+                  >
+                    <Text className="text-[10px] font-semibold text-accent">
+                      {settingsOpen ? '收起设置 ▴' : '⚙ AI 识图设置'}
+                    </Text>
+                  </PressableRow>
+                </View>
+
+                {/* 折叠的 AI 识图与联网设置面板 */}
+                {settingsOpen ? (
+                  <View className="mt-2 gap-3 rounded-xl border border-accent/25 bg-bg p-3">
+                    <Text className="text-[11px] font-bold text-ink">
+                      配置视觉大模型或公开库通道
+                    </Text>
+                    <Text className="text-[10px] leading-4 text-muted">
+                      API Key 仅保存在你手机本地的独立私有存储中，**绝不随配方库分享或上传**。
+                    </Text>
+
+                    <View className="flex-row flex-wrap gap-1.5">
+                      {AI_PRESET_LIST.map((p) => (
+                        <Pill
+                          key={p.id}
+                          label={p.shortLabel}
+                          active={aiConfig.preset === p.id}
+                          onPress={() => handleSelectPreset(p.id)}
+                        />
+                      ))}
+                    </View>
+
+                    <Text className="text-[10px] leading-4 text-dim">{activePresetMeta.hint}</Text>
+
+                    {activePresetMeta.requiresApiKey ? (
+                      <View className="gap-2.5">
+                        <View className="gap-1">
+                          <Text className="text-[10px] text-dim">API Key</Text>
+                          <TextInput
+                            value={aiConfig.apiKey}
+                            onChangeText={(apiKey) => setAiConfig((s) => ({ ...s, apiKey }))}
+                            placeholder="填入 API Key（如智谱 / 百炼 / OpenAI Key）"
+                            placeholderTextColor={c.faint}
+                            selectionColor={c.accent}
+                            secureTextEntry
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            className="h-10 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[13px] text-ink"
+                          />
+                        </View>
+
+                        <View className="flex-row gap-2">
+                          <View className="flex-1 gap-1">
+                            <Text className="text-[10px] text-dim">模型名称 (Model)</Text>
+                            <TextInput
+                              value={aiConfig.model}
+                              onChangeText={(model) => setAiConfig((s) => ({ ...s, model }))}
+                              placeholder={activePresetMeta.defaultModel || 'gpt-4o-mini'}
+                              placeholderTextColor={c.faint}
+                              selectionColor={c.accent}
+                              autoCapitalize="none"
+                              className="h-10 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[12px] text-ink"
+                            />
+                          </View>
+
+                          <View className="flex-1 gap-1">
+                            <Text className="text-[10px] text-dim">接口地址 (Base URL)</Text>
+                            <TextInput
+                              value={aiConfig.baseUrl}
+                              onChangeText={(baseUrl) => setAiConfig((s) => ({ ...s, baseUrl }))}
+                              placeholder={
+                                activePresetMeta.baseUrl || 'https://api.openai.com/v1'
+                              }
+                              placeholderTextColor={c.faint}
+                              selectionColor={c.accent}
+                              autoCapitalize="none"
+                              className="h-10 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[12px] text-ink"
+                            />
+                          </View>
+                        </View>
+                      </View>
+                    ) : null}
+
+                    <PressableRow
+                      onPress={() =>
+                        setAiConfig((s) => ({
+                          ...s,
+                          enablePublicFallback: !s.enablePublicFallback,
+                        }))
+                      }
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: aiConfig.enablePublicFallback }}
+                      className="flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3 py-2"
+                    >
+                      <Text className="flex-1 text-[11px] text-soft">
+                        AI 未配置或超时时自动用公开库（Open Food Facts + Wikipedia）兜底
+                      </Text>
+                      <Text
+                        className={cx(
+                          'ml-2 text-[11px] font-bold',
+                          aiConfig.enablePublicFallback ? 'text-balanced' : 'text-dim',
+                        )}
+                      >
+                        {aiConfig.enablePublicFallback ? '已开启' : '已关闭'}
+                      </Text>
+                    </PressableRow>
+
+                    <View className="flex-row gap-2 pt-1">
+                      <PressableRow
+                        onPress={() => void handleSaveConfig()}
+                        className="h-9 flex-1 items-center justify-center rounded-xl bg-accent"
+                      >
+                        <Text className="text-[12px] font-bold text-on-accent">保存配置</Text>
+                      </PressableRow>
+                      <PressableRow
+                        onPress={() => void handleClearConfig()}
+                        className="h-9 items-center justify-center rounded-xl border border-veil/10 px-3"
+                      >
+                        <Text className="text-[11px] text-muted">清空 Key</Text>
+                      </PressableRow>
+                    </View>
+                  </View>
+                ) : null}
+
+                {configNote ? (
+                  <Text className="text-[10px] text-balanced">{configNote}</Text>
+                ) : null}
+              </View>
+
+              {/* 加载中指示 */}
+              {lookingUp ? (
+                <View className="flex-row items-center justify-center gap-2.5 rounded-2xl border border-accent/30 bg-accent/[0.06] p-4">
+                  <ActivityIndicator color={c.accent} size="small" />
+                  <Text className="text-[12px] font-semibold text-accent">
+                    正在识别酒款并解构香气分子与理化参数…
+                  </Text>
+                </View>
+              ) : null}
+
+              {/* 成功横幅 */}
+              {savedBanner ? (
+                <View className="rounded-2xl border border-balanced/45 bg-balanced/[0.10] p-3.5">
+                  <Text className="text-[12px] font-semibold leading-5 text-balanced">
+                    ✓ {savedBanner}
+                  </Text>
+                </View>
+              ) : null}
+
+              {/* 提示与错误 */}
+              {notice ? (
+                <View className="rounded-2xl border border-too-sweet/35 bg-too-sweet/[0.08] p-3">
+                  <Text className="text-[11px] leading-4 text-too-sweet">{notice}</Text>
+                </View>
+              ) : null}
+
+              {error ? (
+                <View className="rounded-2xl border border-too-sour/40 bg-too-sour/[0.10] p-3">
+                  <Text className="text-[11px] leading-4 text-too-sour">{error}</Text>
+                </View>
+              ) : null}
+
+              {/* 2. 本地已有库命中（防重复建档，支持一键上架） */}
+              {localMatches.length > 0 ? (
+                <View className="gap-2.5 rounded-2xl border border-balanced/35 bg-surface/90 p-4">
+                  <View className="flex-row items-center justify-between">
+                    <Eyebrow>本地原料库已有匹配 · 无需重复建档</Eyebrow>
+                    <Mono className="text-[10px] text-balanced">{localMatches.length} 条</Mono>
+                  </View>
+                  <Text className="text-[10px] leading-4 text-muted">
+                    本地 249+ 酒款库中已包含以下酒款及完整风味分子参数，可直接上架到「我的酒架」：
+                  </Text>
+
+                  {localMatches.map((m) => {
+                    const onShelf = shelfSet.has(m.ingredient.id);
+                    return (
+                      <View
+                        key={m.ingredient.id}
+                        className="flex-row items-center justify-between gap-3 rounded-xl border border-veil/10 bg-veil/[0.03] p-3"
+                      >
+                        <View className="flex-1 gap-0.5">
+                          <View className="flex-row items-center gap-1.5">
+                            <Text className="text-[14px] font-bold text-ink">
+                              {m.ingredient.name}
+                            </Text>
+                            {m.exact ? (
+                              <View className="rounded-full border border-balanced/50 bg-balanced/15 px-1.5 py-0.5">
+                                <Text className="text-[9px] font-bold text-balanced">精确同名</Text>
+                              </View>
+                            ) : null}
+                          </View>
+                          {m.ingredient.nameEn ? (
+                            <Text className="text-[11px] text-dim">{m.ingredient.nameEn}</Text>
+                          ) : null}
+                          <Mono className="text-[10px] text-muted">
+                            {CATEGORY_LABELS_ZH[m.ingredient.category]} · {m.ingredient.abv}% ABV ·
+                            Brix {m.ingredient.brix} · {m.ingredient.aromaTags.length} 个风味分子
+                          </Mono>
+                        </View>
+
+                        <PressableRow
+                          onPress={() => void handleActivateExisting(m.ingredient)}
+                          disabled={onShelf || busy}
+                          className={cx(
+                            'h-9 items-center justify-center rounded-xl border px-3',
+                            onShelf
+                              ? 'border-balanced/45 bg-balanced/[0.10]'
+                              : 'border-accent/55 bg-accent/15',
+                          )}
+                        >
+                          <Text
+                            className={cx(
+                              'text-[11px] font-bold',
+                              onShelf ? 'text-balanced' : 'text-accent',
+                            )}
+                          >
+                            {onShelf ? '✓ 已在酒架' : '＋ 直接上架'}
+                          </Text>
+                        </PressableRow>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
+
+              {/* 3. 联网识别与风味物质分类预览卡片 */}
+              {enriched ? (
+                <View className="gap-4 rounded-2xl border border-accent/40 bg-surface/90 p-4">
+                  <View className="flex-row items-start justify-between gap-2">
+                    <View className="flex-1 gap-1">
+                      <Eyebrow>识别与风味解构结果</Eyebrow>
+                      <Text className="text-[20px] font-bold text-ink">{enriched.draft.name}</Text>
+                      {enriched.draft.nameEn ? (
+                        <Text className="text-[12px] text-dim">{enriched.draft.nameEn}</Text>
+                      ) : null}
+                    </View>
+                    <View className="rounded-full border border-accent/45 bg-accent/10 px-2.5 py-1">
+                      <Text className="text-[10px] font-bold text-accent">
+                        {CATEGORY_LABELS_ZH[enriched.draft.category]}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {channelLabel ? (
+                    <Text className="text-[10px] text-dim">
+                      数据来源：{channelLabel} · 置信度{' '}
+                      {Math.round((enriched.draft.provenance?.confidence ?? 0.75) * 100)}%
+                    </Text>
+                  ) : null}
+
+                  {/* 理化参数四格 */}
+                  <View className="flex-row flex-wrap gap-2 rounded-xl border border-veil/10 bg-veil/[0.02] p-3">
+                    <MetricCell label="ABV 酒精度" value={`${enriched.draft.abv}%`} accent />
+                    <MetricCell label="Brix 糖度" value={`${enriched.draft.brix}%`} />
+                    <MetricCell label="TA 总酸" value={`${enriched.draft.ta}%`} />
+                    <MetricCell label="ρ 密度" value={`${enriched.draft.density}`} />
+                    {enriched.draft.bitterness ? (
+                      <MetricCell label="苦度" value={`${enriched.draft.bitterness}`} />
+                    ) : null}
+                  </View>
+
+                  {/* 风味物质分类（按 10 大风味家族聚合） */}
+                  <View className="gap-2.5">
+                    <Eyebrow>风味物质分类（按香气家族归类）</Eyebrow>
+                    {enriched.familyGroups.length === 0 ? (
+                      <Text className="text-[11px] text-dim">
+                        未提取到特定香气分子，可点下方「带入编辑表单微调」手动勾选标签。
+                      </Text>
+                    ) : (
+                      enriched.familyGroups.map((group) => (
+                        <View
+                          key={group.family}
+                          className="gap-2 rounded-xl border border-veil/10 bg-veil/[0.02] p-3"
+                        >
+                          <View className="flex-row items-center gap-2">
+                            <View
+                              className="h-2.5 w-2.5 rounded-full"
+                              style={{ backgroundColor: group.color }}
+                            />
+                            <Text className="text-[12px] font-bold" style={{ color: group.color }}>
+                              {group.familyZh}
+                            </Text>
+                            <Text className="text-[10px] text-dim">{group.familyEn}</Text>
+                          </View>
+
+                          <View className="flex-row flex-wrap gap-1.5">
+                            {group.builtinTags.map((tag: AromaTagDefinition) => (
+                              <View
+                                key={tag.id}
+                                className="rounded-full border px-2.5 py-1"
+                                style={{
+                                  borderColor: `${group.color}55`,
+                                  backgroundColor: `${group.color}15`,
+                                }}
+                              >
+                                <Text
+                                  className="text-[11px] font-semibold"
+                                  style={{ color: group.color }}
+                                >
+                                  {tag.zh} <Text className="text-[10px] text-dim">{tag.en}</Text>
+                                </Text>
+                              </View>
+                            ))}
+                          </View>
+                        </View>
+                      ))
+                    )}
+
+                    {/* AI 建议新增的稀有风味标签（可点按勾选是否纳入自定义标签库） */}
+                    {enriched.suggestedCustomTags.length > 0 ? (
+                      <View className="gap-2 rounded-xl border border-spirit-forward/35 bg-spirit-forward/[0.07] p-3">
+                        <Text className="text-[11px] font-bold text-spirit-forward">
+                          ✨ 发现内置库未收录的特征风味分子（点按可选择是否一并建入标签库）：
+                        </Text>
+                        <View className="flex-row flex-wrap gap-1.5">
+                          {enriched.suggestedCustomTags.map((tag) => {
+                            const selected = adoptedNewTagIds.has(tag.id);
+                            const famColor = AROMA_FAMILY_LABELS[tag.family]?.color ?? c.accent;
+                            return (
+                              <PressableRow
+                                key={tag.id}
+                                onPress={() => toggleSuggestedTag(tag.id)}
+                                className={cx(
+                                  'rounded-full border px-2.5 py-1',
+                                  selected ? 'bg-spirit-forward/20' : 'opacity-45',
+                                )}
+                              >
+                                <Text className="text-[11px] font-semibold text-ink">
+                                  {selected ? '✓ ' : '+ '}
+                                  {tag.zh} ({tag.en}) ·{' '}
+                                  <Text style={{ color: famColor }}>
+                                    {AROMA_FAMILY_LABELS[tag.family]?.zh}
+                                  </Text>
+                                </Text>
+                              </PressableRow>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {/* 品鉴笔记与物理推导说明 */}
+                  {enriched.draft.notes ? (
+                    <View className="gap-1 rounded-xl border border-veil/10 bg-veil/[0.02] p-3">
+                      <Text className="text-[10px] font-semibold text-dim">品鉴与推导备注</Text>
+                      <Text className="text-[11px] leading-4 text-muted">
+                        {enriched.draft.notes}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  <DashedLine />
+
+                  {/* 入库动作按钮 */}
+                  <View className="gap-2.5">
+                    <View style={glow(c.accent, 16, 0.32)}>
+                      <PressableRow
+                        onPress={() => void handleSaveAndShelf()}
+                        disabled={busy}
+                        testID="scan-save-and-shelf"
+                        accessibilityRole="button"
+                        className={cx(
+                          'h-12 items-center justify-center rounded-2xl bg-accent',
+                          busy && 'opacity-50',
+                        )}
+                      >
+                        <Text className="text-[14px] font-bold text-on-accent">
+                          {saving ? '正在入库上架…' : '✓ 保存新原料并直接上架到我的酒架'}
+                        </Text>
+                      </PressableRow>
+                    </View>
+
+                    {onOpenInForm ? (
+                      <PressableRow
+                        onPress={() => void handleOpenInForm()}
+                        disabled={busy}
+                        testID="scan-open-in-form"
+                        accessibilityRole="button"
+                        className={cx(
+                          'h-11 items-center justify-center rounded-2xl border border-accent/45 bg-accent/[0.08]',
+                          busy && 'opacity-50',
+                        )}
+                      >
+                        <Text className="text-[12px] font-bold text-accent">
+                          ✎ 带入编辑表单微调参数后再存
+                        </Text>
+                      </PressableRow>
+                    ) : null}
+                  </View>
+                </View>
+              ) : null}
+            </ScrollView>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+function MetricCell({
+  label,
+  value,
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  accent?: boolean;
+}): React.JSX.Element {
+  return (
+    <View className="min-w-[68px] flex-1 gap-0.5">
+      <Text className="text-[10px] text-dim">{label}</Text>
+      <Mono className={cx('text-[14px] font-bold', accent ? 'text-accent' : 'text-ink')}>
+        {value}
+      </Mono>
+    </View>
+  );
+}

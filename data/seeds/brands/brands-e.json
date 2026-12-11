@@ -1,0 +1,1138 @@
+[
+  {
+    "slug": "beefeater-london-dry",
+    "nameZh": "必富达伦敦干金酒",
+    "nameEn": "Beefeater London Dry Gin",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "United Kingdom, London",
+    "tastingNotesZh": "经典伦敦干金，杜松子打头，苦橙皮与柠檬皮比例高，芫荽籽和当归根收尾，柑橘感比添加利更突出。",
+    "tastingNotesEn": "Classic London dry: juniper up front, generous Seville bitter orange and lemon peel, coriander seed and angelica root drying the finish.",
+    "aromaTags": [
+      "terpinene",
+      "limonene",
+      "sinensal",
+      "linalool",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.beefeatergin.com/",
+    "notes": "ABV 40%（现行国际主流装瓶）；部分市场仍有 44% 或 47% 版本，请以瓶标为准。"
+  },
+  {
+    "slug": "hendricks-gin",
+    "nameZh": "亨利爵士金酒",
+    "nameEn": "Hendrick's Gin",
+    "category": "spirit",
+    "abv": 41.4,
+    "origin": "United Kingdom, Scotland",
+    "tastingNotesZh": "保加利亚玫瑰与黄瓜蒸馏液注入，花香与清凉生青蔬菜感明显，杜松子退居次席，适合清爽型高球与酸酒。",
+    "tastingNotesEn": "Infused with Bulgarian rose and cucumber distillates; floral and cool green-vegetal notes lead while juniper steps back.",
+    "aromaTags": [
+      "geraniol",
+      "phenylethyl_alcohol",
+      "cis3hexenol",
+      "vegetal",
+      "floral",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.hendricksgin.com/",
+    "notes": "ABV 41.4% 为官方标示值（美版为 44%）。"
+  },
+  {
+    "slug": "monkey-47-schwarzwald-dry-gin",
+    "nameZh": "猴王 47 黑森林干金酒",
+    "nameEn": "Monkey 47 Schwarzwald Dry Gin",
+    "category": "spirit",
+    "abv": 47,
+    "origin": "Germany, Black Forest",
+    "tastingNotesZh": "47 种植物原料，云杉芽、越橘果香、薰衣草与小豆蔻层层交叠，香气密度极高，单喝或调马天尼都极具辨识度。",
+    "tastingNotesEn": "47 botanicals: spruce tips, lingonberry fruit, lavender and cardamom in dense layers; high aromatic intensity.",
+    "aromaTags": [
+      "terpinene",
+      "linalool",
+      "berry",
+      "cineole",
+      "limonene",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.monkey47.com/",
+    "notes": "ABV 47% 为官方标示值。"
+  },
+  {
+    "slug": "the-botanist-islay-dry-gin",
+    "nameZh": "植物学家艾雷岛干金酒",
+    "nameEn": "The Botanist Islay Dry Gin",
+    "category": "spirit",
+    "abv": 46,
+    "origin": "United Kingdom, Scotland, Islay",
+    "tastingNotesZh": "采集艾雷岛 22 种野生草本慢速蒸馏，洋甘菊、薄荷与石楠花香细腻，质地圆润且带微咸的海风矿物感。",
+    "tastingNotesEn": "Slow-distilled with 22 hand-foraged Islay botanicals; delicate chamomile, mint and heather florals over a rounded, faintly saline mineral core.",
+    "aromaTags": [
+      "floral",
+      "menthol",
+      "terpinene",
+      "saline",
+      "mineral",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.thebotanist.com/",
+    "notes": "ABV 46% 为官方标示值。"
+  },
+  {
+    "slug": "roku-japanese-craft-gin",
+    "nameZh": "六日本精酿金酒",
+    "nameEn": "Roku Japanese Craft Gin",
+    "category": "spirit",
+    "abv": 43,
+    "origin": "Japan, Osaka",
+    "tastingNotesZh": "六种日本风土植物：日本柚子皮最突出，中段是樱花、煎茶与玉露的茶感，尾段有山椒的微麻辛香。",
+    "tastingNotesEn": "Six Japanese botanicals: yuzu peel leads, cherry blossom and sencha/gyokuro green tea mid-palate, crisp sansho pepper tingle on the finish.",
+    "aromaTags": [
+      "nootkatone",
+      "limonene",
+      "floral",
+      "vegetal",
+      "piperine"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.suntory.com/",
+    "notes": "ABV 43% 为官方标示值。"
+  },
+  {
+    "slug": "sipsmith-london-dry-gin",
+    "nameZh": "希普史密斯伦敦干金酒",
+    "nameEn": "Sipsmith London Dry Gin",
+    "category": "spirit",
+    "abv": 41.6,
+    "origin": "United Kingdom, London",
+    "tastingNotesZh": "铜壶小批量一次蒸馏，杜松子与柠檬塔般的柑橘油香浓郁，鸢尾根与甘草让中后段显得干燥挺括。",
+    "tastingNotesEn": "One-shot copper-pot London dry: bold juniper and lemon-tart citrus oils, dried out cleanly through the finish by orris root and liquorice.",
+    "aromaTags": [
+      "terpinene",
+      "limonene",
+      "citral",
+      "alpha_ionone",
+      "anethole"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://sipsmith.com/",
+    "notes": "ABV 41.6% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "haymans-old-tom-gin",
+    "nameZh": "海曼老汤姆金酒",
+    "nameEn": "Hayman's Old Tom Gin",
+    "category": "spirit",
+    "abv": 41.4,
+    "brix": 3,
+    "ta": 0,
+    "origin": "United Kingdom, London",
+    "tastingNotesZh": "维多利亚时期风格，微量加糖让杜松子与柑橘皮变得圆润饱满，没有干金的尖锐感，是马丁内斯与汤姆柯林斯的原版基酒。",
+    "tastingNotesEn": "Victorian style: light sweetening rounds out the juniper and citrus peel, removing the sharp edge of London dry; essential for the Martinez and Tom Collins.",
+    "aromaTags": [
+      "terpinene",
+      "limonene",
+      "sinensal",
+      "linalool",
+      "vanillin"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.haymansgin.com/",
+    "notes": "ABV 41.4% 为现行装瓶度数。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "plymouth-navy-strength-gin",
+    "nameZh": "普利茅斯海军强度金酒",
+    "nameEn": "Plymouth Navy Strength Gin",
+    "category": "spirit",
+    "abv": 57,
+    "origin": "United Kingdom, Plymouth",
+    "tastingNotesZh": "57度高酒精度将杜松子、小豆蔻与橙皮精油牢牢锁住，穿透力极强，在重酸或重甜配方里也绝不散架。",
+    "tastingNotesEn": "At 57% ABV the juniper, cardamom and orange oils are amplified and tightly bound; cuts straight through heavy citrus or sugar.",
+    "aromaTags": [
+      "terpinene",
+      "cineole",
+      "limonene",
+      "linalool",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.plymouthgin.com/",
+    "notes": "ABV 57%（英国皇家海军 100 Imperial Proof 标准）。"
+  },
+  {
+    "slug": "bols-genever",
+    "nameZh": "波士荷式杜松子酒",
+    "nameEn": "Bols Genever",
+    "category": "spirit",
+    "abv": 42,
+    "origin": "Netherlands, Amsterdam",
+    "tastingNotesZh": "超过50%麦芽酒基底，既有威士忌般的烤麦芽与面包香，又有杜松子和柑橘草本，是金酒与威士忌之间的桥梁。",
+    "tastingNotesEn": "Over 50% maltwine base: toasted malt and bread crust alongside juniper and citrus botanicals, bridging whiskey and gin.",
+    "aromaTags": [
+      "maltol",
+      "furfural",
+      "terpinene",
+      "limonene",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.bols.com/",
+    "notes": "ABV 42% 为经典调酒师版标示值。"
+  },
+  {
+    "slug": "buffalo-trace-bourbon",
+    "nameZh": "水牛足迹波本威士忌",
+    "nameEn": "Buffalo Trace Kentucky Straight Bourbon",
+    "category": "spirit",
+    "abv": 45,
+    "origin": "United States, Kentucky",
+    "tastingNotesZh": "低黑麦配方波本，红糖、太妃糖与香草的甜润感突出，中段有熟苹果与肉桂暖意，橡木单宁柔和。",
+    "tastingNotesEn": "Low-rye mashbill bourbon: brown sugar, toffee and vanilla lead, ripe apple and warm cinnamon mid-palate, supple oak tannins.",
+    "aromaTags": [
+      "vanillin",
+      "caramel",
+      "oak_lactone",
+      "cinnamaldehyde",
+      "hexyl_acetate"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.buffalotracedistillery.com/",
+    "notes": "ABV 45%（美版 90 proof）；英欧市场部分装瓶为 40%，请以瓶标为准。"
+  },
+  {
+    "slug": "woodford-reserve-bourbon",
+    "nameZh": "伍德福德珍藏波本威士忌",
+    "nameEn": "Woodford Reserve Kentucky Straight Bourbon",
+    "category": "spirit",
+    "abv": 45.2,
+    "origin": "United States, Kentucky",
+    "tastingNotesZh": "铜壶三次蒸馏与石砌酒窖陈年，干果、可可、烤橡木与焦糖并重，酒体饱满圆润，古典鸡尾酒常用。",
+    "tastingNotesEn": "Pot-still component and stone-warehouse maturation give dried fruit, cocoa, toasted oak and caramel in a full, rounded body.",
+    "aromaTags": [
+      "vanillin",
+      "oak_lactone",
+      "cocoa",
+      "caramel",
+      "stone_fruit",
+      "eugenol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.woodfordreserve.com/",
+    "notes": "ABV 45.2%（90.4 proof）为官方标示值。"
+  },
+  {
+    "slug": "elijah-craig-small-batch",
+    "nameZh": "伊莱贾克雷格小批量波本",
+    "nameEn": "Elijah Craig Small Batch Bourbon",
+    "category": "spirit",
+    "abv": 47,
+    "origin": "United States, Kentucky",
+    "tastingNotesZh": "桶感相对重的一支波本，烤橡木、烟熏香草与肉豆蔻明显，47度撑起扎实的骨架，耐稀释能力强。",
+    "tastingNotesEn": "Oak-forward bourbon: toasted wood, smoky vanilla and nutmeg over caramel; 47% ABV holds its spine against ice and dilution.",
+    "aromaTags": [
+      "oak_lactone",
+      "vanillin",
+      "caramel",
+      "myristicin",
+      "4_methylguaiacol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://elijahcraig.com/",
+    "notes": "ABV 47%（94 proof）为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "four-roses-small-batch",
+    "nameZh": "四玫瑰小批量波本威士忌",
+    "nameEn": "Four Roses Small Batch Bourbon",
+    "category": "spirit",
+    "abv": 45,
+    "origin": "United States, Kentucky",
+    "tastingNotesZh": "高黑麦与果香酵母桶调配，覆盆子、熟桃与花香清晰，伴随柔和橡木与香草，比传统波本更轻灵。",
+    "tastingNotesEn": "Four recipes blending high-rye spice and fruity yeast strains: raspberry, ripe peach and florals over gentle oak and vanilla.",
+    "aromaTags": [
+      "vanillin",
+      "oak_lactone",
+      "berry",
+      "gamma_decalactone",
+      "eugenol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.fourrosesbourbon.com/",
+    "notes": "ABV 45%（90 proof）为官方标示值。"
+  },
+  {
+    "slug": "knob-creek-9-bourbon",
+    "nameZh": "诺布溪 9 年波本威士忌",
+    "nameEn": "Knob Creek 9 Year Old Bourbon",
+    "category": "spirit",
+    "abv": 50,
+    "origin": "United States, Kentucky",
+    "tastingNotesZh": "足年 9 年陈酿加 50度装瓶，焦糖、烤花生、深色橡木与香草极浓厚，油脂感强，适合重口味古典。",
+    "tastingNotesEn": "Full 9-year age statement at 100 proof: dense caramel, roasted peanut, char-oak and vanilla with a chewy, oily mouthfeel.",
+    "aromaTags": [
+      "oak_lactone",
+      "vanillin",
+      "caramel",
+      "furfural",
+      "4_methylguaiacol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.knobcreek.com/",
+    "notes": "ABV 50%（100 proof）为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "wild-turkey-101-rye",
+    "nameZh": "野火鸡 101 黑麦威士忌",
+    "nameEn": "Wild Turkey 101 Rye Whiskey",
+    "category": "spirit",
+    "abv": 50.5,
+    "origin": "United States, Kentucky",
+    "tastingNotesZh": "肯塔基风格黑麦，既有黑胡椒与丁香的辛辣，又保留了焦糖与香草的圆润底色，50.5度调曼哈顿与老广场极稳。",
+    "tastingNotesEn": "Kentucky-style rye: black pepper and clove bite backed by round caramel and vanilla; 101 proof anchors a Manhattan or Vieux Carré.",
+    "aromaTags": [
+      "piperine",
+      "eugenol",
+      "vanillin",
+      "caramel",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.wildturkeybourbon.com/",
+    "notes": "ABV 50.5%（101 proof）为官方标示值。"
+  },
+  {
+    "slug": "bulleit-95-rye",
+    "nameZh": "布雷特 95 黑麦威士忌",
+    "nameEn": "Bulleit 95 Rye Whiskey",
+    "category": "spirit",
+    "abv": 45,
+    "origin": "United States, Indiana",
+    "tastingNotesZh": "95%极高黑麦比例，青草、薄荷、莳萝与干香料气息锐利，甜感克制、收尾干爽利落。",
+    "tastingNotesEn": "95% rye mashbill: sharp green grass, mint, dill and dry baking spice with restrained sweetness and a crisp, dry finish.",
+    "aromaTags": [
+      "piperine",
+      "menthol",
+      "cis3hexenol",
+      "oak_lactone",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.bulleit.com/",
+    "notes": "ABV 45% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "sazerac-straight-rye",
+    "nameZh": "萨泽拉克黑麦威士忌",
+    "nameEn": "Sazerac Straight Rye Whiskey",
+    "category": "spirit",
+    "abv": 45,
+    "origin": "United States, Kentucky",
+    "tastingNotesZh": "新奥尔良同名鸡尾酒的标配黑麦，丁香、茴香与蜜饯橙皮香明显，辛辣度适中，与培乔苦精和苦艾酒天生契合。",
+    "tastingNotesEn": "New Orleans standard rye: clove, anise and candied citrus peel with moderate pepper heat, tailored to pair with Peychaud's and absinthe.",
+    "aromaTags": [
+      "eugenol",
+      "anethole",
+      "vanillin",
+      "limonene",
+      "piperine"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.buffalotracedistillery.com/",
+    "notes": "ABV 45%（90 proof）为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "johnnie-walker-black-label",
+    "nameZh": "尊尼获加黑牌苏格兰威士忌",
+    "nameEn": "Johnnie Walker Black Label 12 Year Old",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "United Kingdom, Scotland",
+    "tastingNotesZh": "12年调和苏格兰威士忌基准，香草、太妃糖与深色果干之上罩着一层轻柔烟熏，是盘尼西林的主基酒标配。",
+    "tastingNotesEn": "Benchmark 12-year blended Scotch: vanilla, toffee and dark dried fruit wrapped in gentle peat smoke; the standard base for a Penicillin.",
+    "aromaTags": [
+      "smoke",
+      "guaiacol",
+      "vanillin",
+      "caramel",
+      "stone_fruit"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.johnniewalker.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "laphroaig-10-islay-malt",
+    "nameZh": "拉弗格 10 年单一麦芽威士忌",
+    "nameEn": "Laphroaig 10 Year Old Single Malt",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "United Kingdom, Scotland, Islay",
+    "tastingNotesZh": "极具辨识度的药水、碘酒、海藻与重泥煤烟熏，底层有麦芽甜与香草，5毫升漂浮即可给整杯酒定调。",
+    "tastingNotesEn": "Unmistakable medicinal iodine, seaweed and heavy peat smoke over malty vanilla sweetness; a 5 ml float transforms any sour.",
+    "aromaTags": [
+      "p_cresol",
+      "guaiacol",
+      "smoke",
+      "saline",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.laphroaig.com/",
+    "notes": "ABV 40%（欧版）；美版为 43%，请以瓶标为准。"
+  },
+  {
+    "slug": "ardbeg-10-islay-malt",
+    "nameZh": "阿贝 10 年单一麦芽威士忌",
+    "nameEn": "Ardbeg Ten Years Old Single Malt",
+    "category": "spirit",
+    "abv": 46,
+    "origin": "United Kingdom, Scotland, Islay",
+    "tastingNotesZh": "非冷凝过滤的46度重泥煤，烟熏之外有极清晰的柠檬皮、青苹果与黑胡椒清亮感，泥煤干净不杂。",
+    "tastingNotesEn": "Non-chill-filtered at 46%: heavy peat smoke lifted by bright lemon peel, green apple and black pepper.",
+    "aromaTags": [
+      "smoke",
+      "guaiacol",
+      "p_cresol",
+      "limonene",
+      "hexyl_acetate",
+      "saline"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.ardbeg.com/",
+    "notes": "ABV 46% 为官方标示值。"
+  },
+  {
+    "slug": "redbreast-12-irish-whiskey",
+    "nameZh": "知更鸟 12 年单一壶式爱尔兰威士忌",
+    "nameEn": "Redbreast 12 Year Old Single Pot Still",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Ireland, Cork",
+    "tastingNotesZh": "发芽与未发芽大麦混合壶式蒸馏，雪莉桶带来浓郁无花果、烤杏仁与奶油酥饼质感，辛香与果香平衡。",
+    "tastingNotesEn": "Malted and unmalted barley pot-still mash matured in sherry casks: rich fig, toasted almond, shortbread creaminess and warm pot-still spice.",
+    "aromaTags": [
+      "stone_fruit",
+      "oak_lactone",
+      "vanillin",
+      "eugenol",
+      "diacetyl"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.redbreastwhiskey.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "plantation-oftd-overproof",
+    "nameZh": "普兰塔森 OFTD 高度陈年朗姆",
+    "nameEn": "Plantation O.F.T.D. Overproof Rum",
+    "category": "spirit",
+    "abv": 69,
+    "origin": "Blend (Guyana, Jamaica, Barbados)",
+    "tastingNotesZh": "圭亚那、牙买加与巴巴多斯高酯陈年朗姆调配，69度浓缩了黑糖、咖啡、烤香蕉与丁香烟熏，提基漂浮神器。",
+    "tastingNotesEn": "Guyana, Jamaica and Barbados blend at 69% ABV: concentrated molasses, coffee, roasted banana and clove smoke; the ultimate Tiki float.",
+    "aromaTags": [
+      "caramel",
+      "isoamyl_acetate",
+      "coffee",
+      "eugenol",
+      "4_methylguaiacol",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.planterayrum.com/",
+    "notes": "ABV 69% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "plantation-pineapple-stiggins",
+    "nameZh": "普兰塔森斯蒂金斯菠萝朗姆",
+    "nameEn": "Plantation Stiggins' Fancy Pineapple Rum",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Barbados / Jamaica",
+    "tastingNotesZh": "整颗维多利亚菠萝皮蒸馏、果肉浸渍于陈年朗姆，真实的烤菠萝、丁香与橡木香草，不甜腻。",
+    "tastingNotesEn": "Queen Victoria pineapple rinds redistilled and flesh macerated in aged rum: authentic roasted pineapple, clove and oak vanilla without syrupy sweetness.",
+    "aromaTags": [
+      "ethyl_butyrate",
+      "allyl_hexanoate",
+      "tropical",
+      "vanillin",
+      "eugenol",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.planterayrum.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "wray-and-nephew-white-overproof",
+    "nameZh": "雷与侄子高度白朗姆",
+    "nameEn": "Wray & Nephew White Overproof Rum",
+    "category": "spirit",
+    "abv": 63,
+    "origin": "Jamaica, Kingston",
+    "tastingNotesZh": "牙买加国民高度白朗姆，63度下满溢过熟香蕉、菠萝、青草与甘蔗糖蜜的狂野酯香，与西柚汽水是天作之合。",
+    "tastingNotesEn": "Jamaica's iconic 63% white overproof: explosive overripe banana, pineapple, grassy cane and molasses funk; classic with grapefruit soda.",
+    "aromaTags": [
+      "isoamyl_acetate",
+      "ethyl_butyrate",
+      "ethyl_hexanoate",
+      "butyric_acid",
+      "tropical",
+      "cis3hexenol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.wrayandnephew.com/",
+    "notes": "ABV 63% 为官方标示值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "goslings-black-seal-rum",
+    "nameZh": "高斯林黑海豹深色朗姆",
+    "nameEn": "Goslings Black Seal Bermuda Black Rum",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Bermuda",
+    "tastingNotesZh": "百慕大黑朗姆，深浓焦糖、黑糖蜜、香草与轻微甘草甜香，酒体厚实，是月黑风高（Dark 'n' Stormy）唯一指定基酒。",
+    "tastingNotesEn": "Bermuda black rum: deep burnt caramel, blackstrap molasses, vanilla and a touch of liquorice; the canonical Dark 'n' Stormy base.",
+    "aromaTags": [
+      "caramel",
+      "maltol",
+      "vanillin",
+      "anethole",
+      "5_methylfurfural"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.goslingsrum.com/",
+    "notes": "ABV 40%（标准版）；另有 75.5% 的 151 度版本，请以瓶标为准。中文名为音译 + 意译，非官方中文名。"
+  },
+  {
+    "slug": "el-dorado-12-demerara-rum",
+    "nameZh": "埃尔多拉多 12 年德梅拉拉朗姆",
+    "nameEn": "El Dorado 12 Year Old Demerara Rum",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Guyana, Demerara",
+    "tastingNotesZh": "圭亚那古老木制蒸馏器出品，浓郁德梅拉拉黑糖、咖啡、黑巧与热带熟果，质感深沉醇厚。",
+    "tastingNotesEn": "Distilled on heritage wooden stills in Guyana: rich Demerara brown sugar, coffee, dark chocolate and tropical dried fruit.",
+    "aromaTags": [
+      "caramel",
+      "vanillin",
+      "coffee",
+      "cocoa",
+      "tropical",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://theeldoradorum.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "havana-club-7-anejo",
+    "nameZh": "哈瓦那俱乐部 7 年陈酿朗姆",
+    "nameEn": "Havana Club Añejo 7 Años",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Cuba, Santa Cruz del Norte",
+    "tastingNotesZh": "古巴传统干型陈年朗姆，可可、雪茄烟叶、香草与熟热带果香平衡，不靠加糖讨巧，适合朗姆古典。",
+    "tastingNotesEn": "Dry-style Cuban aged rum: cocoa, cigar tobacco, vanilla and ripe tropical fruit without heavy dosage; built for a Rum Old Fashioned.",
+    "aromaTags": [
+      "vanillin",
+      "cocoa",
+      "oak_lactone",
+      "caramel",
+      "tropical"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://havana-club.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "clement-vsop-rhum-agricole",
+    "nameZh": "克莱门特 VSOP 农业朗姆",
+    "nameEn": "Rhum Clément V.S.O.P. Agricole",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Martinique",
+    "tastingNotesZh": "马提尼克 AOC 鲜甘蔗汁蒸馏并经橡木桶陈年4年，既有青草与橄榄的植物气息，又有烤椰子、香草与无花果干。",
+    "tastingNotesEn": "Martinique AOC aged cane-juice rum: grassy vegetal freshness and olive brininess mellowed by 4 years in oak with toasted coconut, vanilla and dried fig.",
+    "aromaTags": [
+      "cis3hexenol",
+      "vegetal",
+      "oak_lactone",
+      "vanillin",
+      "coconut_lactone",
+      "stone_fruit"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.rhumclement.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "rhum-jm-blanc-50",
+    "nameZh": "JM 50度白农业朗姆",
+    "nameEn": "Rhum J.M Blanc 50% Agricole",
+    "category": "spirit",
+    "abv": 50,
+    "origin": "France, Martinique",
+    "tastingNotesZh": "鲜榨甘蔗汁直接发酵蒸馏，青草、白花、青香蕉与湿泥土的植物气息极为鲜活，是蒂潘奇（Ti' Punch）的核心。",
+    "tastingNotesEn": "Fresh-pressed sugarcane juice distillate at 50% ABV: vibrant cut grass, white flowers, green banana and wet earth; the heart of a Ti' Punch.",
+    "aromaTags": [
+      "cis3hexenol",
+      "hexanal",
+      "vegetal",
+      "floral",
+      "geosmin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.rhum-jm.com/",
+    "notes": "ABV 50% 为官方标示值。"
+  },
+  {
+    "slug": "leblon-cachaca",
+    "nameZh": "勒布隆卡沙萨甘蔗酒",
+    "nameEn": "Leblon Cachaça",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Brazil, Minas Gerais",
+    "tastingNotesZh": "巴西鲜甘蔗汁铜壶蒸馏并在法国干邑桶短暂休息，新鲜青草、青柠皮与淡淡果香柔滑融合，凯匹林纳标配。",
+    "tastingNotesEn": "Copper-pot Brazilian cane-juice spirit rested briefly in French cognac casks: fresh cut grass, lime zest and soft fruity roundness for Caipirinhas.",
+    "aromaTags": [
+      "cis3hexenol",
+      "vegetal",
+      "terpinene",
+      "floral",
+      "vanillin"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.leblon.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "ocho-reposado-tequila",
+    "nameZh": "奥乔微陈龙舌兰",
+    "nameEn": "Tequila Ocho Reposado",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Mexico, Jalisco (Highlands)",
+    "tastingNotesZh": "单一田块高地龙舌兰，仅在旧波本桶休息8周零8天，最大化保留熟龙舌兰、白胡椒与柑橘，仅添一丝香草与焦糖。",
+    "tastingNotesEn": "Single-estate Highland agave aged 8 weeks and 8 days: cooked agave, white pepper and citrus remain front and centre with a whisper of vanilla and caramel.",
+    "aromaTags": [
+      "vegetal",
+      "piperine",
+      "limonene",
+      "vanillin",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://ochotequila.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "fortaleza-blanco-tequila",
+    "nameZh": "福塔雷萨银樽龙舌兰",
+    "nameEn": "Fortaleza Blanco Tequila",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Mexico, Jalisco (Tequila Valley)",
+    "tastingNotesZh": "砖炉慢烤与石磨压榨（Tahona）传统工艺，浓郁烤龙舌兰、青橄榄、黄油、黑胡椒与矿物质感，层次极深。",
+    "tastingNotesEn": "Brick-oven cooked and tahona-crushed lowland tequila: rich roasted agave, green olive, butter, black pepper and wet-stone minerality.",
+    "aromaTags": [
+      "vegetal",
+      "piperine",
+      "diacetyl",
+      "mineral",
+      "saline",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://tequilafortaleza.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "don-julio-anejo-tequila",
+    "nameZh": "唐胡里奥陈年龙舌兰",
+    "nameEn": "Don Julio Añejo Tequila",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Mexico, Jalisco",
+    "tastingNotesZh": "美国白橡木桶陈酿18个月，烤龙舌兰的植物香与奶油焦糖、蜂蜜、西柚皮和橡木辛香融为一体。",
+    "tastingNotesEn": "Aged 18 months in American white-oak barrels: cooked agave layered with butterscotch, wildflower honey, grapefruit peel and oak spice.",
+    "aromaTags": [
+      "vanillin",
+      "caramel",
+      "oak_lactone",
+      "vegetal",
+      "honey",
+      "nootkatone"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.donjulio.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "boulard-pays-dauge-calvados",
+    "nameZh": "布拉德奥日产区卡尔瓦多斯",
+    "nameEn": "Boulard Pays d'Auge Calvados V.S.O.P.",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Normandy",
+    "tastingNotesZh": "诺曼底奥日产区苹果白兰地，烤苹果、炖梨的饱满果香与橡木桶的香草、烤榛子交织，酸度与单宁平衡。",
+    "tastingNotesEn": "Normandy Pays d'Auge apple brandy: baked apple and poached pear woven with barrel vanilla and toasted hazelnut.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "ethyl_hexanoate",
+      "vanillin",
+      "oak_lactone",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.calvados-boulard.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "lairds-straight-apple-brandy-bib",
+    "nameZh": "莱尔德保税苹果白兰地",
+    "nameEn": "Laird's Straight Apple Brandy Bottled-in-Bond",
+    "category": "spirit",
+    "abv": 50,
+    "origin": "United States, Virginia / New Jersey",
+    "tastingNotesZh": "美国最古老蒸馏厂出品的100 proof纯苹果白兰地，爽脆红苹果、焦糖橡木与肉桂丁香，是杰克玫瑰（Jack Rose）的正统基酒。",
+    "tastingNotesEn": "100-proof bottled-in-bond American apple brandy: crisp red apple, charred oak, cinnamon and clove; the benchmark base for a Jack Rose.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "oak_lactone",
+      "vanillin",
+      "cinnamaldehyde",
+      "eugenol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://lairdandcompany.com/",
+    "notes": "ABV 50%（Bottled-in-Bond 100 proof）。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "barsol-quebranta-pisco",
+    "nameZh": "巴索尔克布兰塔皮斯科",
+    "nameEn": "BarSol Primero Quebranta Pisco",
+    "category": "spirit",
+    "abv": 41.3,
+    "origin": "Peru, Ica Valley",
+    "tastingNotesZh": "秘鲁单一品种克布兰塔葡萄壶式蒸馏，不经橡木桶、不加水稀释，熟香蕉、梨、白花与葡萄皮草本香鲜明，皮斯科酸酒标配。",
+    "tastingNotesEn": "Single-varietal Peruvian Quebranta pisco distilled to proof in pot stills: ripe banana, pear, white blossom and grape-skin herbaceousness.",
+    "aromaTags": [
+      "isoamyl_acetate",
+      "hexyl_acetate",
+      "floral",
+      "geraniol",
+      "vegetal"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.barsolpisco.com/",
+    "notes": "ABV 41.3% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "linie-aquavit",
+    "nameZh": "利尼阿夸维特",
+    "nameEn": "Linie Aquavit",
+    "category": "spirit",
+    "abv": 41.5,
+    "origin": "Norway",
+    "tastingNotesZh": "马铃薯烈酒浸渍葛缕子与八角茴香，并装入雪莉桶随船跨越赤道两次，咸鲜香料与橡木香草圆润结合。",
+    "tastingNotesEn": "Norwegian potato spirit redistilled with caraway and star anise, matured in sherry casks at sea across the equator: savory spice rounded by oak and vanilla.",
+    "aromaTags": [
+      "anethole",
+      "myristicin",
+      "vanillin",
+      "oak_lactone",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://linie.com/",
+    "notes": "ABV 41.5% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "titos-handmade-vodka",
+    "nameZh": "蒂托斯手工玉米伏特加",
+    "nameEn": "Tito's Handmade Vodka",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "United States, Texas",
+    "tastingNotesZh": "100%黄玉米铜壶蒸馏，入口比麦类伏特加多一分甜玉米的柔和圆润，尾段干净微带黑胡椒感。",
+    "tastingNotesEn": "100% yellow-corn pot-distilled vodka: softer and slightly sweeter on entry than wheat or rye vodkas, finishing clean with a faint peppery snap.",
+    "aromaTags": [
+      "maltol",
+      "diacetyl",
+      "mineral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.titosvodka.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "dolin-dry-vermouth",
+    "nameZh": "多林干型味美思",
+    "nameEn": "Dolin Dry Vermouth de Chambéry",
+    "category": "modifier",
+    "abv": 17.5,
+    "origin": "France, Savoie (Chambéry)",
+    "tastingNotesZh": "尚贝里产区干味美思，比诺伊普拉更轻盈清新，高山草本、柠檬皮、接骨木花与湿石矿物感干净利落。",
+    "tastingNotesEn": "Chambéry dry vermouth, lighter and more delicate than Noilly Prat: alpine herbs, lemon peel, elderflower and crisp wet-stone minerality.",
+    "aromaTags": [
+      "bitter_herbal",
+      "limonene",
+      "floral",
+      "mineral",
+      "vegetal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.dolin.fr/",
+    "notes": "ABV 17.5% 为官方标示值。"
+  },
+  {
+    "slug": "dolin-blanc-vermouth",
+    "nameZh": "多林白味美思",
+    "nameEn": "Dolin Blanc Vermouth de Chambéry",
+    "category": "modifier",
+    "abv": 16,
+    "brix": 13,
+    "ta": 0.45,
+    "origin": "France, Savoie (Chambéry)",
+    "tastingNotesZh": "尚贝里招牌半干型白味美思，接骨木花、白桃与柑橘蜜饯清甜，草本苦韵极轻柔，是白色尼格罗尼与埃尔总统的关键。",
+    "tastingNotesEn": "Signature Chambéry blanc vermouth: elderflower, white peach and candied citrus over a whisper-light herbal bitterness; essential in a White Negroni or El Presidente.",
+    "aromaTags": [
+      "floral",
+      "nerol",
+      "gamma_decalactone",
+      "limonene",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.dolin.fr/",
+    "notes": "ABV 16% 为官方标示值。"
+  },
+  {
+    "slug": "dolin-rouge-vermouth",
+    "nameZh": "多林红甜味美思",
+    "nameEn": "Dolin Rouge Vermouth de Chambéry",
+    "category": "modifier",
+    "abv": 16,
+    "origin": "France, Savoie (Chambéry)",
+    "tastingNotesZh": "法式轻酒体红味美思，李子干、核桃、肉桂与香草之下保留着清爽酸度，不会像重型都灵味美思那样压过基酒。",
+    "tastingNotesEn": "Lighter French-style sweet vermouth: prune, walnut, cinnamon and vanilla lifted by brisk acidity that won't bulldoze delicate base spirits.",
+    "aromaTags": [
+      "bitter_herbal",
+      "stone_fruit",
+      "cinnamaldehyde",
+      "vanillin",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.dolin.fr/",
+    "notes": "ABV 16% 为官方标示值。"
+  },
+  {
+    "slug": "cocchi-vermouth-di-torino",
+    "nameZh": "科奇都灵甜味美思",
+    "nameEn": "Cocchi Storico Vermouth di Torino",
+    "category": "modifier",
+    "abv": 16,
+    "origin": "Italy, Piedmont (Asti)",
+    "tastingNotesZh": "莫斯卡托甜白为底，可可、苦橙皮、大黄与金鸡纳树皮交织，果香比安提卡更明亮，是尼格罗尼与曼哈顿的顶级拍档。",
+    "tastingNotesEn": "Moscato-based Vermouth di Torino: cocoa, bitter orange, rhubarb and cinchona bark with brighter fruit than Carpano Antica.",
+    "aromaTags": [
+      "bitter_herbal",
+      "cocoa",
+      "limonene",
+      "vanillin",
+      "caramel",
+      "eugenol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.cocchi.it/",
+    "notes": "ABV 16% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "cocchi-americano-bianco",
+    "nameZh": "科奇美式白开胃酒",
+    "nameEn": "Cocchi Americano Bianco",
+    "category": "modifier",
+    "abv": 16.5,
+    "origin": "Italy, Piedmont (Asti)",
+    "tastingNotesZh": "莫斯卡托葡萄酒浸渍金鸡纳树皮、龙胆花与苦橙皮，比现行利莱白多了真实的奎宁苦尾，是复活者二号与薇丝帕的灵魂。",
+    "tastingNotesEn": "Moscato wine infused with cinchona bark, gentian and bitter orange peel; retains the crisp quinine bite needed for a Corpse Reviver No. 2 or Vesper.",
+    "aromaTags": [
+      "bitter_herbal",
+      "limonene",
+      "nerol",
+      "honey",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.cocchi.it/",
+    "notes": "ABV 16.5% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "cocchi-dopo-teatro-amaro",
+    "nameZh": "科奇剧院后苦味味美思",
+    "nameEn": "Cocchi Dopo Teatro Vermouth Amaro",
+    "category": "modifier",
+    "abv": 16,
+    "origin": "Italy, Piedmont (Asti)",
+    "tastingNotesZh": "在都灵甜味美思基础上双倍投料奎宁，并加入巴罗洛红酒与大黄，苦度与深色浆果单宁感显著增强。",
+    "tastingNotesEn": "Vermouth Amaro enriched with a double dose of cinchona, rhubarb and Barolo wine; deeper berry tannin and a firm bitter backbone.",
+    "aromaTags": [
+      "bitter_herbal",
+      "berry",
+      "cocoa",
+      "limonene",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.cocchi.it/",
+    "notes": "ABV 16% 为官方标示值。中文名为音译 + 意译，非官方中文名。"
+  },
+  {
+    "slug": "punt-e-mes",
+    "nameZh": "庞特梅斯苦甜味美思",
+    "nameEn": "Carpano Punt e Mes",
+    "category": "modifier",
+    "abv": 16,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "都灵方言意为「一份甜加半份苦」，血橙、焦糖与浓缩金鸡纳苦味正面交锋，适合压住高酒精度黑麦或波本。",
+    "tastingNotesEn": "'One point sweet, half a point bitter': blood orange and dark caramel hit with an assertive quinine-herbal punch that stands up to high-proof whiskey.",
+    "aromaTags": [
+      "bitter_herbal",
+      "sinensal",
+      "limonene",
+      "caramel",
+      "eugenol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.carpano.com/",
+    "notes": "ABV 16% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "martini-rossi-riserva-rubino",
+    "nameZh": "马天尼珍藏红宝石甜味美思",
+    "nameEn": "Martini Riserva Speciale Rubino",
+    "category": "modifier",
+    "abv": 18,
+    "origin": "Italy, Piedmont (Turin)",
+    "tastingNotesZh": "内比奥罗红酒基底，檀香木、红浆果、黑胡椒与圣蓟草本交织，酒体结实且单宁清晰。",
+    "tastingNotesEn": "Langhe Nebbiolo wine base infused with holy thistle and red sandalwood: red berry fruit, black pepper and structured wine tannins.",
+    "aromaTags": [
+      "berry",
+      "bitter_herbal",
+      "piperine",
+      "oak_lactone",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.martini.com/",
+    "notes": "ABV 18% 为官方标示值。"
+  },
+  {
+    "slug": "cinzano-1757-rosso",
+    "nameZh": "仙山露 1757 红甜味美思",
+    "nameEn": "Cinzano 1757 Vermouth di Torino Rosso",
+    "category": "modifier",
+    "abv": 16,
+    "origin": "Italy, Piedmont (Turin)",
+    "tastingNotesZh": "小批量都灵甜味美思，无花果干、黑樱桃、肉桂、丁香与苦艾草浓郁均衡，收尾绵长。",
+    "tastingNotesEn": "Small-batch Vermouth di Torino: dried fig, dark cherry, cinnamon, clove and wormwood in a plush, velvety frame.",
+    "aromaTags": [
+      "bitter_herbal",
+      "stone_fruit",
+      "cinnamaldehyde",
+      "eugenol",
+      "vanillin",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.cinzano.com/",
+    "notes": "ABV 16% 为官方标示值。"
+  },
+  {
+    "slug": "lillet-rose",
+    "nameZh": "利莱桃红开胃酒",
+    "nameEn": "Lillet Rosé",
+    "category": "modifier",
+    "abv": 17,
+    "origin": "France, Podensac",
+    "tastingNotesZh": "波尔多红白葡萄酒调配并浸渍柑橘与金鸡纳，粉红西柚、红莓与橙花香气灵动，酸度比利莱白更活泼。",
+    "tastingNotesEn": "Bordeaux red and white wines macerated with citrus liqueurs and cinchona: pink grapefruit, red berries and orange blossom with lively acidity.",
+    "aromaTags": [
+      "nootkatone",
+      "berry",
+      "nerol",
+      "floral",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.lillet.com/",
+    "notes": "ABV 17% 为官方标示值。"
+  },
+  {
+    "slug": "lillet-rouge",
+    "nameZh": "利莱红开胃酒",
+    "nameEn": "Lillet Rouge",
+    "category": "modifier",
+    "abv": 17,
+    "origin": "France, Podensac",
+    "tastingNotesZh": "梅洛红酒为底，熟黑加仑、甜橙皮、香草与轻微单宁苦感，比红味美思草本味少而葡萄酒果香更重。",
+    "tastingNotesEn": "Merlot-based aperitif wine: ripe blackcurrant, sweet orange peel, vanilla and gentle wine tannins; more wine-driven and less herbal than sweet vermouth.",
+    "aromaTags": [
+      "berry",
+      "sinensal",
+      "limonene",
+      "vanillin",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.lillet.com/",
+    "notes": "ABV 17% 为官方标示值。"
+  },
+  {
+    "slug": "byrrh-grand-quinquina",
+    "nameZh": "比尔金鸡纳开胃酒",
+    "nameEn": "Byrrh Grand Quinquina",
+    "category": "modifier",
+    "abv": 18,
+    "origin": "France, Thuir",
+    "tastingNotesZh": "鲁西永加强红酒与浓缩葡萄汁打底，金鸡纳树皮与烘烤可可、咖啡、李子干交融，苦甜深邃。",
+    "tastingNotesEn": "Roussillon mistelle and red wine infused with cinchona bark: dark plum, roasted cocoa, coffee and dry quinine bitterness.",
+    "aromaTags": [
+      "bitter_herbal",
+      "stone_fruit",
+      "cocoa",
+      "coffee",
+      "limonene"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://en.wikipedia.org/wiki/Byrrh",
+    "notes": "ABV 18% 为现行标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "bussot-kina-laero-dor",
+    "nameZh": "黄金时代金鸡纳开胃酒",
+    "nameEn": "Kina L'Aéro d'Or",
+    "category": "modifier",
+    "abv": 18,
+    "origin": "Switzerland / France",
+    "tastingNotesZh": "皮埃蒙特科尔特斯白葡萄酒浸渍金鸡纳皮、苦橙皮、苦艾与香草豆，杏桃果香与锐利奎宁苦尾并重。",
+    "tastingNotesEn": "Cortese white wine infused with cinchona bark, bitter orange peel, wormwood and vanilla bean: apricot fruit balanced by a sharp quinine finish.",
+    "aromaTags": [
+      "bitter_herbal",
+      "limonene",
+      "gamma_decalactone",
+      "vanillin",
+      "camphor"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.absinthe.de/",
+    "notes": "ABV 18% 为官方标示值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "lustau-los-arcos-amontillado",
+    "nameZh": "卢斯涛拱门阿蒙蒂亚多雪莉酒",
+    "nameEn": "Lustau Los Arcos Amontillado Sherry",
+    "category": "modifier",
+    "abv": 18.5,
+    "origin": "Spain, Jerez",
+    "tastingNotesZh": "先经酒花生物陈年再转氧化陈年，烤榛子、杏仁、海盐与干琥珀木质香兼具，干爽且鲜味十足。",
+    "tastingNotesEn": "Aged under flor then oxidatively: toasted hazelnut, almond, sea salt and dry amber wood; bone-dry with intense savoury depth.",
+    "aromaTags": [
+      "benzaldehyde",
+      "furfural",
+      "saline",
+      "umami",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://lustau.es/",
+    "notes": "ABV 18.5% 为官方标示值。"
+  },
+  {
+    "slug": "lustau-don-nuno-oloroso",
+    "nameZh": "卢斯涛唐努诺奥罗露索雪莉酒",
+    "nameEn": "Lustau Don Nuño Oloroso Sherry",
+    "category": "modifier",
+    "abv": 20,
+    "origin": "Spain, Jerez",
+    "tastingNotesZh": "完全氧化陈年的干型雪莉，胡桃、黑巧克力、皮革与烤橡木香气浓厚，入口却是干型，赋予调酒威士忌般的醇厚。",
+    "tastingNotesEn": "Full oxidative dry sherry: rich walnut, dark chocolate, leather and toasted oak on the nose, yet dry on the palate.",
+    "aromaTags": [
+      "oak_lactone",
+      "cocoa",
+      "furfural",
+      "caramel",
+      "5_methylfurfural"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://lustau.es/",
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "lustau-san-emilio-px",
+    "nameZh": "卢斯涛圣埃米利奥 PX 雪莉酒",
+    "nameEn": "Lustau San Emilio Pedro Ximénez Sherry",
+    "category": "modifier",
+    "abv": 17,
+    "origin": "Spain, Jerez",
+    "tastingNotesZh": "日晒葡萄干压榨酿造，糖度高达约40 Brix，浓缩无花果酱、黑枣、咖啡与黑糖蜜，常替代糖浆用于深色烈酒古典。",
+    "tastingNotesEn": "Sun-dried Pedro Ximénez grapes yielding ~400 g/L sugar: liquid fig jam, date, coffee and molasses; doubles as a rich sweetener in dark-spirit cocktails.",
+    "aromaTags": [
+      "caramel",
+      "stone_fruit",
+      "coffee",
+      "cocoa",
+      "maltol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://lustau.es/",
+    "notes": "ABV 17% 为官方标示值。"
+  },
+  {
+    "slug": "la-gitana-manzanilla-sherry",
+    "nameZh": "吉普赛女郎曼萨尼亚雪莉酒",
+    "nameEn": "Hidalgo La Gitana Manzanilla Sherry",
+    "category": "modifier",
+    "abv": 15,
+    "origin": "Spain, Sanlúcar de Barrameda",
+    "tastingNotesZh": "海滨酒窖全年厚酒花覆盖，海风咸鲜、洋甘菊、青苹果与酵母面团感比内陆菲诺更轻巧尖锐，竹子（Bamboo）首选。",
+    "tastingNotesEn": "Coastal Sanlúcar flor aging: sea-spray salinity, chamomile, green apple and yeast dough, lighter and tangier than inland Fino; ideal for a Bamboo.",
+    "aromaTags": [
+      "saline",
+      "mineral",
+      "hexyl_acetate",
+      "floral",
+      "lactic_acid"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://bodegashidalgo.es/",
+    "notes": "ABV 15% 为官方标示值。"
+  },
+  {
+    "slug": "grahams-10-tawny-port",
+    "nameZh": "葛拉汉 10 年茶色波特酒",
+    "nameEn": "Graham's 10 Year Old Tawny Port",
+    "category": "modifier",
+    "abv": 20,
+    "origin": "Portugal, Douro",
+    "tastingNotesZh": "橡木桶氧化陈年10年，果味转为烤杏仁、无花果干、太妃糖与橙皮蜜饯，质地丝滑，比红宝石波特更内敛。",
+    "tastingNotesEn": "Cask-matured 10 years: primary berry fruit evolves into toasted almond, dried fig, toffee and candied orange peel with a silky finish.",
+    "aromaTags": [
+      "caramel",
+      "benzaldehyde",
+      "stone_fruit",
+      "oak_lactone",
+      "sinensal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.grahams-port.com/",
+    "notes": "ABV 20% 为官方标示值。"
+  }
+]

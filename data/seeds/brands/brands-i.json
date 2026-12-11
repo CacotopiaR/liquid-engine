@@ -1,0 +1,932 @@
+[
+  {
+    "slug": "martini-rossi-extra-dry",
+    "nameZh": "马天尼特干味美思",
+    "nameEn": "Martini & Rossi Extra Dry Vermouth",
+    "category": "modifier",
+    "abv": 15,
+    "origin": "Italy, Turin",
+    "tastingNotesZh": "干爽清冽，突出佛罗伦萨鸢尾根花香、覆盆子微酸、柠檬皮与淡淡木本药草气息。",
+    "tastingNotesEn": "Crisp and dry with Florentine orris root, faint tart raspberry, lemon zest, and clean resinous herbs.",
+    "aromaTags": [
+      "limonene",
+      "alpha_ionone",
+      "raspberry_ketone",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 15% 为常见标准市场版本（部分地区 18%）。"
+  },
+  {
+    "slug": "martini-rossi-bianco",
+    "nameZh": "马天尼白味美思",
+    "nameEn": "Martini & Rossi Bianco Vermouth",
+    "category": "modifier",
+    "abv": 15,
+    "origin": "Italy, Turin",
+    "tastingNotesZh": "香草、蜂蜜白花与柠檬马鞭草甜香柔美圆润，酸甜平衡适中，适合加冰加柠檬或搭配金酒。",
+    "tastingNotesEn": "Rounded vanilla, white blossom honey, and lemon verbena sweetness balanced by mild herbal bitterness.",
+    "aromaTags": [
+      "vanillin",
+      "floral",
+      "citral",
+      "honey",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 15% 为常见标准装瓶值。"
+  },
+  {
+    "slug": "martini-rossi-rosso",
+    "nameZh": "马天尼红味美思",
+    "nameEn": "Martini & Rossi Rosso Vermouth",
+    "category": "modifier",
+    "abv": 15,
+    "origin": "Italy, Turin",
+    "tastingNotesZh": "经典甜红味美思标杆，焦糖糖色、苦橙皮、苦艾与肉桂丁香草本气息清晰。",
+    "tastingNotesEn": "Benchmark sweet red vermouth featuring burnt caramel, bitter orange peel, wormwood, and warm clove-cinnamon spice.",
+    "aromaTags": [
+      "caramel",
+      "bitter_herbal",
+      "sinensal",
+      "eugenol",
+      "cinnamaldehyde"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 15% 为常见标准装瓶值。"
+  },
+  {
+    "slug": "cinzano-bianco-vermouth",
+    "nameZh": "仙山露白味美思",
+    "nameEn": "Cinzano Vermouth Bianco",
+    "category": "modifier",
+    "abv": 15,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "清爽白桃、白花、肉桂豆蔻与淡淡百里香气息，甜润而不厚重。",
+    "tastingNotesEn": "Fragrant white peach, delicate blossom, cinnamon-cardamom spice, and gentle thyme freshness.",
+    "aromaTags": [
+      "gamma_decalactone",
+      "floral",
+      "cinnamaldehyde",
+      "cineole",
+      "thymol"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 15% 为官方标示值。"
+  },
+  {
+    "slug": "cinzano-extra-dry-vermouth",
+    "nameZh": "仙山露特干味美思",
+    "nameEn": "Cinzano Vermouth Extra Dry",
+    "category": "modifier",
+    "abv": 15,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "绿苹果皮、薄荷草叶、矿物感与苦草本收尾清爽干脆，适合经典干马天尼。",
+    "tastingNotesEn": "Crisp green apple skin, garden mint, dry chalky minerality, and brisk bitter-herbal finish.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "menthone",
+      "mineral",
+      "bitter_herbal"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 15% 为官方标示值。"
+  },
+  {
+    "slug": "carpano-classico-vermouth",
+    "nameZh": "卡帕诺经典红味美思",
+    "nameEn": "Carpano Classico Vermouth Rosso",
+    "category": "modifier",
+    "abv": 16,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "比 Antica Formula 更干爽克制，突显柑橘皮、丁香、苦艾与陈年黑葡萄果脯香。",
+    "tastingNotesEn": "Lighter and drier than Antica Formula; sharp citrus peel, clove spice, wormwood, and dried dark grape.",
+    "aromaTags": [
+      "sinensal",
+      "eugenol",
+      "bitter_herbal",
+      "stone_fruit",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 16% 为官方标示值。"
+  },
+  {
+    "slug": "carpano-bianco-vermouth",
+    "nameZh": "卡帕诺白味美思",
+    "nameEn": "Carpano Bianco Vermouth",
+    "category": "modifier",
+    "abv": 16,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "融合西柚皮、可可豆、白花蜂蜜与青柠檬叶，甜度恰到好处，尾韵微苦迷人。",
+    "tastingNotesEn": "Grapefruit zest, white cocoa nib, floral honey, and lime leaf balanced by a crisp bittersweet finish.",
+    "aromaTags": [
+      "nootkatone",
+      "cocoa",
+      "floral",
+      "honey",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 16% 为官方标示值。"
+  },
+  {
+    "slug": "contratto-vermouth-rosso",
+    "nameZh": "康特拉托红味美思",
+    "nameEn": "Contratto Vermouth Rosso",
+    "category": "modifier",
+    "abv": 16.5,
+    "origin": "Italy, Piedmont",
+    "tastingNotesZh": "科尔泰塞白葡萄酒基底加入甘草根、大黄、肉豆蔻与橙皮，呈现出独特的药草与浆果张力。",
+    "tastingNotesEn": "Cortese wine base infused with licorice root, rhubarb, nutmeg, and bitter orange peel for bright herbal complexity.",
+    "aromaTags": [
+      "anethole",
+      "myristicin",
+      "sinensal",
+      "bitter_herbal",
+      "berry"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 16.5% 为官方标示值。"
+  },
+  {
+    "slug": "contratto-aperitivo-bitter",
+    "nameZh": "康特拉托纯天然苦味开胃酒",
+    "nameEn": "Contratto Bitter",
+    "category": "liqueur",
+    "abv": 22,
+    "origin": "Italy, Piedmont",
+    "tastingNotesZh": "使用胡萝卜与甜菜根天然上色，24 种草本蕴含苦橙、大黄、龙胆根、八角与薄荷清苦，Negroni 绝佳替代。",
+    "tastingNotesEn": "All-natural ruby bitter colored with carrot/beetroot; bold bitter orange, rhubarb, gentian, star anise, and mint.",
+    "aromaTags": [
+      "bitter_herbal",
+      "sinensal",
+      "anethole",
+      "menthone",
+      "geosmin"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 22% 为官方标示值。"
+  },
+  {
+    "slug": "mancino-secco-vermouth",
+    "nameZh": "曼奇诺特干味美思",
+    "nameEn": "Mancino Vermouth Secco",
+    "category": "modifier",
+    "abv": 18,
+    "origin": "Italy, Piedmont",
+    "tastingNotesZh": "特雷比奥罗葡萄酒基底配 19 种草本：柠檬草、鼠尾草、迷迭香与绿豆蔻带来极度干爽的草本骨感。",
+    "tastingNotesEn": "Trebbiano base with 19 botanicals: lemongrass, sage, rosemary, and green cardamom yielding bone-dry herbal lift.",
+    "aromaTags": [
+      "citral",
+      "camphor",
+      "cineole",
+      "bitter_herbal",
+      "mineral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 18% 为官方标示值。"
+  },
+  {
+    "slug": "mancino-rosso-amaranto",
+    "nameZh": "曼奇诺紫红甜味美思",
+    "nameEn": "Mancino Vermouth Rosso Amaranto",
+    "category": "modifier",
+    "abv": 16,
+    "origin": "Italy, Piedmont",
+    "tastingNotesZh": "38 种植物香料：大黄、金鸡纳皮、小豆蔻、甘草与甜香草构筑厚实微苦焦糖甜润感。",
+    "tastingNotesEn": "38 botanicals including rhubarb, cinchona, cardamom, licorice, and vanilla over lush dark caramel.",
+    "aromaTags": [
+      "bitter_herbal",
+      "vanillin",
+      "caramel",
+      "cineole",
+      "anethole"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 16% 为官方标示值。"
+  },
+  {
+    "slug": "mancino-bianco-ambrato",
+    "nameZh": "曼奇诺琥珀白味美思",
+    "nameEn": "Mancino Vermouth Bianco Ambrato",
+    "category": "modifier",
+    "abv": 16,
+    "origin": "Italy, Piedmont",
+    "tastingNotesZh": "阿尔卑斯高山白花、接骨木、粉红西柚与姜根金鸡纳苦韵交织出明亮的半干风格。",
+    "tastingNotesEn": "Alpine chamomile, elderflower, pink grapefruit, ginger, and gentle quinine bitterness.",
+    "aromaTags": [
+      "floral",
+      "nootkatone",
+      "gingerol",
+      "bitter_herbal",
+      "linalool"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 16% 为官方标示值。"
+  },
+  {
+    "slug": "bordiga-extra-dry-vermouth",
+    "nameZh": "博迪加特干味美思",
+    "nameEn": "Bordiga Vermouth Extra Dry",
+    "category": "modifier",
+    "abv": 18,
+    "origin": "Italy, Piedmont",
+    "tastingNotesZh": "手工采集阿尔卑斯野生百里香、薰衣草与干洋甘菊，酒体冷冽矿石感强，几乎零甜腻感。",
+    "tastingNotesEn": "Hand-foraged Alpine thyme, wild lavender, and dry chamomile over crisp mineral-driven white wine.",
+    "aromaTags": [
+      "thymol",
+      "linalool",
+      "floral",
+      "mineral",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 18% 为官方标示值。"
+  },
+  {
+    "slug": "maidenii-sweet-vermouth",
+    "nameZh": "迈德尼澳洲甜味美思",
+    "nameEn": "Maidenii Sweet Vermouth",
+    "category": "modifier",
+    "abv": 16.5,
+    "origin": "Australia, Victoria",
+    "tastingNotesZh": "选用澳洲本土草莓桉树叶、金合欢籽与血橙调制，散发烘焙咖啡豆、黑巧克力与野生尤加利香气。",
+    "tastingNotesEn": "Australian botanicals like strawberry gum, wattleseed, and blood orange bringing espresso, dark cocoa, and eucalyptus.",
+    "aromaTags": [
+      "coffee",
+      "cocoa",
+      "cineole",
+      "sinensal",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 16.5% 为官方标示值。"
+  },
+  {
+    "slug": "cocchi-barolo-chinato",
+    "nameZh": "可奇巴罗洛金鸡纳加香酒",
+    "nameEn": "Cocchi Barolo Chinato",
+    "category": "modifier",
+    "abv": 16.5,
+    "origin": "Italy, Piedmont",
+    "tastingNotesZh": "Barolo DOCG 红葡萄酒浸泡金鸡纳树皮、大黄、豆蔻与黑玫瑰花瓣，酸度挺拔且带药草苦巧克力余韵。",
+    "tastingNotesEn": "Barolo DOCG wine infused with cinchona bark, rhubarb, cardamom, and dried rose; structured tannin and bitter cocoa.",
+    "aromaTags": [
+      "bitter_herbal",
+      "cocoa",
+      "cineole",
+      "geraniol",
+      "berry"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 16.5% 为官方标示值。"
+  },
+  {
+    "slug": "mattei-cap-corse-blanc",
+    "nameZh": "马泰科西嘉白奎宁开胃酒",
+    "nameEn": "L.N. Mattei Cap Corse Blanc",
+    "category": "modifier",
+    "abv": 17,
+    "origin": "France, Corsica",
+    "tastingNotesZh": "科西嘉香橼（枸橼）、金鸡纳树皮与麝香葡萄酒结合，呈现咸鲜海风、佛手柑与饱满微苦柑橘调。",
+    "tastingNotesEn": "Corsican cedrat citron, cinchona bark, and Muscat wine; vibrant bergamot citrus, sea-air salinity, and crisp quinine.",
+    "aromaTags": [
+      "limonene",
+      "linalool",
+      "bitter_herbal",
+      "saline",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 17% 为官方标示值。"
+  },
+  {
+    "slug": "mattei-cap-corse-rouge",
+    "nameZh": "马泰科西嘉红奎宁开胃酒",
+    "nameEn": "L.N. Mattei Cap Corse Rouge",
+    "category": "modifier",
+    "abv": 17,
+    "origin": "France, Corsica",
+    "tastingNotesZh": "红酒、黑加仑、樱桃核与金鸡纳树皮共舞，带来甜苦交错的干果药草与烤核桃香气。",
+    "tastingNotesEn": "Dark berry, cherry pit, roasted walnut, and crisp cinchona bitterness over structured Corsican wine.",
+    "aromaTags": [
+      "berry",
+      "stone_fruit",
+      "bitter_herbal",
+      "benzaldehyde",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 17% 为官方标示值。"
+  },
+  {
+    "slug": "pineau-des-charentes-blanc",
+    "nameZh": "夏朗德白皮诺利口加强酒",
+    "nameEn": "Château de Beaulon Pineau des Charentes Blanc",
+    "category": "modifier",
+    "abv": 17,
+    "origin": "France, Cognac",
+    "tastingNotesZh": "新鲜白葡萄汁与干邑原酒混合陈酿，散发出白花蜂蜜、水蜜桃、核桃仁与柔和橡木香。",
+    "tastingNotesEn": "Unfermented grape must fortified with young Cognac; lush white peach, acacia honey, walnut, and gentle oak.",
+    "aromaTags": [
+      "honey",
+      "gamma_decalactone",
+      "floral",
+      "oak_lactone",
+      "stone_fruit"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 17% 为官方标示值。"
+  },
+  {
+    "slug": "lustau-east-india-solera-sherry",
+    "nameZh": "卢世涛东印度索莱拉甜雪莉",
+    "nameEn": "Lustau East India Solera Cream Sherry",
+    "category": "modifier",
+    "abv": 20,
+    "origin": "Spain, Jerez",
+    "tastingNotesZh": "Oloroso 与 PX 混合调配，太妃糖、无花果干、焦糖橙皮、烤榛果与红糖辛香完美融合。",
+    "tastingNotesEn": "Oloroso blended with Pedro Ximénez; sumptuous toffee, dried fig, candied orange peel, and roasted hazelnut.",
+    "aromaTags": [
+      "caramel",
+      "stone_fruit",
+      "sinensal",
+      "furfural",
+      "cocoa"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "lustau-jarana-fino-sherry",
+    "nameZh": "卢世涛雅拉娜菲诺干雪莉",
+    "nameEn": "Lustau Jarana Fino Sherry",
+    "category": "modifier",
+    "abv": 15,
+    "origin": "Spain, Jerez",
+    "tastingNotesZh": "酒花覆盖陈年，鲜明海盐咸鲜、烤苦杏仁、青橄榄与柠檬酵母鲜味（Umami）极为迷人。",
+    "tastingNotesEn": "Flor-aged dry sherry bursting with sea brine, blanched almond, green olive, and crisp yeasty umami.",
+    "aromaTags": [
+      "saline",
+      "umami",
+      "benzaldehyde",
+      "mineral",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 15% 为官方标示值。"
+  },
+  {
+    "slug": "sandeman-20-tawny-port",
+    "nameZh": "山德曼 20 年茶色波特酒",
+    "nameEn": "Sandeman 20 Year Old Tawny Port",
+    "category": "modifier",
+    "abv": 20,
+    "origin": "Portugal, Douro",
+    "tastingNotesZh": "二十年木桶氧化陈年，杏仁酱、焦糖布蕾、干无花果、肉桂与蜂蜡蜂蜜展现优雅琥珀质地。",
+    "tastingNotesEn": "Two decades of wood aging bring apricot jam, crème brûlée, dried fig, cinnamon spice, and honeyed walnut.",
+    "aromaTags": [
+      "caramel",
+      "stone_fruit",
+      "honey",
+      "cinnamaldehyde",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "dows-lbv-port",
+    "nameZh": "道斯晚装瓶年份波特酒",
+    "nameEn": "Dow's Late Bottled Vintage Port",
+    "category": "modifier",
+    "abv": 20,
+    "origin": "Portugal, Douro",
+    "tastingNotesZh": "深浓紫红果味，黑莓、黑李子、黑胡椒与紫罗兰花香搭配紧实单宁，极适合做 New York Sour 漂浮层。",
+    "tastingNotesEn": "Concentrated blackberry, black plum, cracked pepper, and violet floral notes with firm tannin—ideal for New York Sour floats.",
+    "aromaTags": [
+      "berry",
+      "stone_fruit",
+      "alpha_ionone",
+      "piperine",
+      "cocoa"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "blandys-5-bual-madeira",
+    "nameZh": "布兰迪 5 年波尔马德拉",
+    "nameEn": "Blandy's 5 Year Old Bual Madeira",
+    "category": "modifier",
+    "abv": 19,
+    "origin": "Portugal, Madeira",
+    "tastingNotesZh": "半甜风格马德拉，高酸度托起烤焦糖核桃、葡萄干、橙皮糖与轻微烟熏海风咸香。",
+    "tastingNotesEn": "Medium-rich Madeira with razor-sharp acidity lifting burnt sugar, roasted walnut, dried orange peel, and sea breeze.",
+    "aromaTags": [
+      "caramel",
+      "sinensal",
+      "saline",
+      "sotolon",
+      "stone_fruit"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 19% 为官方标示值。"
+  },
+  {
+    "slug": "blandys-5-malmsey-madeira",
+    "nameZh": "布兰迪 5 年玛尔维萨甜马德拉",
+    "nameEn": "Blandy's 5 Year Old Malmsey Madeira",
+    "category": "modifier",
+    "abv": 19,
+    "origin": "Portugal, Madeira",
+    "tastingNotesZh": "马德拉最浓郁甜润的品种，浓缩太妃糖、黑糖蜜、干无花果与柠檬高酸尾韵。",
+    "tastingNotesEn": "Lush, sweet Malmsey Madeira layered with burnt toffee, molasses, dried figs, and lively citrus-acid backbone.",
+    "aromaTags": [
+      "caramel",
+      "sotolon",
+      "stone_fruit",
+      "honey",
+      "cocoa"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 19% 为官方标示值。"
+  },
+  {
+    "slug": "moet-chandon-imperial-brut",
+    "nameZh": "酩悦天然型香槟",
+    "nameEn": "Moët & Chandon Impérial Brut Champagne",
+    "category": "modifier",
+    "abv": 12,
+    "origin": "France, Champagne",
+    "tastingNotesZh": "青苹果、白梨、柑橘花与酵母烘焙布里欧修面包香清爽细腻，French 75 经典起泡之选。",
+    "tastingNotesEn": "Crisp green apple, white pear, citrus blossom, and toasted brioche; classic lift for French 75 and Champagne Cocktail.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "limonene",
+      "floral",
+      "furfural",
+      "mineral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 12% 为官方标示值。"
+  },
+  {
+    "slug": "freixenet-cordon-negro-cava",
+    "nameZh": "菲斯奈特黑牌起泡酒（卡瓦）",
+    "nameEn": "Freixenet Cordon Negro Brut Cava",
+    "category": "modifier",
+    "abv": 11.5,
+    "origin": "Spain, Catalonia",
+    "tastingNotesZh": "高性价比经典传统法起泡酒，柠檬、青梨、青瓜与干爽矿物感非常适合日常调酒起泡封顶。",
+    "tastingNotesEn": "Crisp traditional-method Brut Cava offering fresh lemon, green pear, melon, and dry minerality for sparkling cocktails.",
+    "aromaTags": [
+      "limonene",
+      "hexyl_acetate",
+      "mineral",
+      "citral"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 11.5% 为官方标示值。"
+  },
+  {
+    "slug": "underberg-herbal-bitters",
+    "nameZh": "温德伯格草本消化苦酒",
+    "nameEn": "Underberg Herbal Bitters",
+    "category": "bitters",
+    "abv": 44,
+    "origin": "Germany, Rheinberg",
+    "tastingNotesZh": "43 国草药萃取并在斯洛文尼亚橡木桶熟成，浓郁甘草、丁香、肉豆蔻、陈皮与凛冽草本苦感。",
+    "tastingNotesEn": "43 herbs matured in Slovenian oak; pungent licorice, clove, nutmeg, bitter orange peel, and bracing medicinal bite.",
+    "aromaTags": [
+      "bitter_herbal",
+      "anethole",
+      "eugenol",
+      "myristicin",
+      "camphor"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 44% 为官方标示值。"
+  },
+  {
+    "slug": "angostura-cocoa-bitters",
+    "nameZh": "安高天娜可可苦精",
+    "nameEn": "Angostura Cocoa Bitters",
+    "category": "bitters",
+    "abv": 48,
+    "origin": "Trinidad & Tobago",
+    "tastingNotesZh": "特立尼达本土优质可可豆融合芳香草本植物，呈现深邃黑巧克力、核果花香与温润肉豆蔻辛香。",
+    "tastingNotesEn": "Trinitario cocoa nibs infused with aromatic herbs; rich dark chocolate, nutty depth, and warm floral spice.",
+    "aromaTags": [
+      "cocoa",
+      "bitter_herbal",
+      "floral",
+      "myristicin",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 48% 为官方标示值。"
+  },
+  {
+    "slug": "peychauds-barrel-aged-bitters",
+    "nameZh": "培乔过桶陈酿苦精",
+    "nameEn": "Peychaud's Barrel-Aged Bitters",
+    "category": "bitters",
+    "abv": 47.5,
+    "origin": "USA, Louisiana",
+    "tastingNotesZh": "原版培乔苦精在萨泽拉克黑麦威士忌桶中陈放数月，茴香樱桃果韵外增添了烘烤橡木、香草与焦糖厚度。",
+    "tastingNotesEn": "Classic Peychaud's rested in Sazerac Rye casks; anise-cherry brightness enriched with toasted oak, vanilla, and spice.",
+    "aromaTags": [
+      "anethole",
+      "benzaldehyde",
+      "oak_lactone",
+      "vanillin",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 47.5% 为官方标示值。"
+  },
+  {
+    "slug": "scrappys-orange-bitters",
+    "nameZh": "斯克拉皮橙味苦精",
+    "nameEn": "Scrappy's Orange Bitters",
+    "category": "bitters",
+    "abv": 45,
+    "origin": "USA, Seattle",
+    "tastingNotesZh": "有机塞维利亚苦橙与甜橙皮手工萃取，橙油鲜活浓郁且清苦干净，堪称干马天尼点睛之笔。",
+    "tastingNotesEn": "Vibrant cold-pressed organic orange peel oils with crisp, clean bitterness—exceptional in dry gin Martinis.",
+    "aromaTags": [
+      "sinensal",
+      "limonene",
+      "nerol",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 45% 为官方标示值。"
+  },
+  {
+    "slug": "scrappys-lavender-bitters",
+    "nameZh": "斯克拉皮薰衣草苦精",
+    "nameEn": "Scrappy's Lavender Bitters",
+    "category": "bitters",
+    "abv": 42,
+    "origin": "USA, Seattle",
+    "tastingNotesZh": "纯净普罗旺斯风格干薰衣草花蕾萃取，芳樟醇花香馥郁而不带肥皂感，搭配金酒与酸调极佳。",
+    "tastingNotesEn": "Pure aromatic lavender blossom without soapy artificiality; crisp linalool florality and gentle herbal bitterness.",
+    "aromaTags": [
+      "linalool",
+      "floral",
+      "camphor",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 42% 为官方标示值。"
+  },
+  {
+    "slug": "scrappys-cardamom-bitters",
+    "nameZh": "斯克拉皮绿豆蔻苦精",
+    "nameEn": "Scrappy's Cardamom Bitters",
+    "category": "bitters",
+    "abv": 52,
+    "origin": "USA, Seattle",
+    "tastingNotesZh": "新鲜绿豆蔻夹杂柑橘尤加利清凉穿透力，极少几滴即可赋予咖啡、威士忌与朗姆鸡尾酒东方香料张力。",
+    "tastingNotesEn": "Bright green cardamom pods with cooling eucalyptus-citrus lift; transforms coffee, rum, and whiskey cocktails.",
+    "aromaTags": [
+      "cineole",
+      "linalool",
+      "limonene",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 52% 为官方标示值。"
+  },
+  {
+    "slug": "scrappys-celery-bitters",
+    "nameZh": "斯克拉皮西芹苦精",
+    "nameEn": "Scrappy's Celery Bitters",
+    "category": "bitters",
+    "abv": 40,
+    "origin": "USA, Seattle",
+    "tastingNotesZh": "新鲜绿西芹汁液与欧芹籽交织出咸鲜植物气息，不仅适合 Bloody Mary，搭配龙舌兰与金酒亦极有奇效。",
+    "tastingNotesEn": "Fresh crisp celery stalk and herbaceous parsley seed with savory vegetal salinity; lifts gin and agave drinks.",
+    "aromaTags": [
+      "vegetal",
+      "cis3hexenol",
+      "saline",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "scrappys-chocolate-bitters",
+    "nameZh": "斯克拉皮黑巧克力苦精",
+    "nameEn": "Scrappy's Chocolate Bitters",
+    "category": "bitters",
+    "abv": 46,
+    "origin": "USA, Seattle",
+    "tastingNotesZh": "烘焙可可豆碎与微苦草本带来黑巧、浓缩咖啡与烘焙坚果气息，极适合 Old Fashioned 与 Espresso Martini。",
+    "tastingNotesEn": "Roasted cacao nibs delivering dry dark chocolate, espresso bean, and nutty depth for Old Fashioneds.",
+    "aromaTags": [
+      "cocoa",
+      "coffee",
+      "furfural",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 46% 为官方标示值。"
+  },
+  {
+    "slug": "scrappys-grapefruit-bitters",
+    "nameZh": "斯克拉皮葡萄柚苦精",
+    "nameEn": "Scrappy's Grapefruit Bitters",
+    "category": "bitters",
+    "abv": 51,
+    "origin": "USA, Seattle",
+    "tastingNotesZh": "新鲜粉红葡萄柚皮油脂香气饱满，圆柚酮微苦与酸爽柑橘感非常适合 Paloma 与 Daiquiri 提味。",
+    "tastingNotesEn": "Fresh ruby grapefruit peel packed with zesty nootkatone oils and crisp pithy bitterness.",
+    "aromaTags": [
+      "nootkatone",
+      "limonene",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 51% 为官方标示值。"
+  },
+  {
+    "slug": "scrappys-firewater-bitters",
+    "nameZh": "斯克拉皮哈瓦那辣椒火水苦精",
+    "nameEn": "Scrappy's Firewater Habanero Bitters",
+    "category": "bitters",
+    "abv": 56,
+    "origin": "USA, Seattle",
+    "tastingNotesZh": "纯正哈瓦那辣椒果香与强烈灼热辣感并存，带淡淡热带果味与植物青椒香，Spicy Margarita 利器。",
+    "tastingNotesEn": "Fiery habanero tincture balancing tropical chili fruitiness with crisp vegetal heat.",
+    "aromaTags": [
+      "piperine",
+      "vegetal",
+      "tropical",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 56% 为官方标示值。"
+  },
+  {
+    "slug": "dale-degroffs-pimento-bitters",
+    "nameZh": "戴尔德格罗夫多香果芳香苦精",
+    "nameEn": "Dale DeGroff's Pimento Aromatic Bitters",
+    "category": "bitters",
+    "abv": 45,
+    "origin": "USA",
+    "tastingNotesZh": "以牙买加多香果（Allspice）为核心，辅以八角、丁香与肉桂暖调，比传统芳香苦精更富香料层次。",
+    "tastingNotesEn": "Pimento allspice-forward aromatic bitters rich in clove, star anise, and warm cinnamon bark.",
+    "aromaTags": [
+      "eugenol",
+      "cinnamaldehyde",
+      "anethole",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 45% 为官方标示值。"
+  },
+  {
+    "slug": "fee-brothers-old-fashioned-aromatic",
+    "nameZh": "费氏兄弟古典芳香苦精",
+    "nameEn": "Fee Brothers Old Fashioned Aromatic Bitters",
+    "category": "bitters",
+    "abv": 17.5,
+    "origin": "USA, New York",
+    "tastingNotesZh": "肉桂糖霜、丁香与豆蔻甜香料风格突出，苦度较温和，适合柔化高酒精度波本或黑麦古典鸡尾酒。",
+    "tastingNotesEn": "Sweeter cinnamon-clove-cardamom spice profile with gentler bitterness than Angostura.",
+    "aromaTags": [
+      "cinnamaldehyde",
+      "eugenol",
+      "cineole",
+      "caramel",
+      "bitter_herbal"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 17.5% 为官方标示值。"
+  },
+  {
+    "slug": "fee-brothers-cherry-bitters",
+    "nameZh": "费氏兄弟樱桃苦精",
+    "nameEn": "Fee Brothers Cherry Bitters",
+    "category": "bitters",
+    "abv": 17.3,
+    "origin": "USA, New York",
+    "tastingNotesZh": "浓郁黑樱桃与甜杏仁苯甲醛气息，配合一丝药草苦底，非常适合波本与威士忌曼哈顿。",
+    "tastingNotesEn": "Bright maraschino cherry and sweet bitter-almond aroma over mild herbal bitterness.",
+    "aromaTags": [
+      "benzaldehyde",
+      "stone_fruit",
+      "bitter_herbal"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 17.3% 为官方标示值。"
+  },
+  {
+    "slug": "fee-brothers-mint-bitters",
+    "nameZh": "费氏兄弟薄荷苦精",
+    "nameEn": "Fee Brothers Mint Bitters",
+    "category": "bitters",
+    "abv": 25.1,
+    "origin": "USA, New York",
+    "tastingNotesZh": "清冽绿薄荷与留兰香精粹，几滴即可为朱利普、可可调酒或金酒高球带来清爽薄荷凉感。",
+    "tastingNotesEn": "Crisp peppermint and spearmint oil concentration delivering instant cooling lift to juleps and chocolate cocktails.",
+    "aromaTags": [
+      "menthol",
+      "menthone",
+      "bitter_herbal"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 25.1% 为官方标示值。"
+  },
+  {
+    "slug": "fee-brothers-plum-bitters",
+    "nameZh": "费氏兄弟李子苦精",
+    "nameEn": "Fee Brothers Plum Bitters",
+    "category": "bitters",
+    "abv": 16.5,
+    "origin": "USA, New York",
+    "tastingNotesZh": "熟红李与李子皮果香融合肉桂辛香，极适合搭配干邑、日本威士忌与清酒鸡尾酒。",
+    "tastingNotesEn": "Ripe red plum and orchard stone fruit accented with mild cinnamon spice; pairs wonderfully with cognac and whisky.",
+    "aromaTags": [
+      "stone_fruit",
+      "cinnamaldehyde",
+      "floral",
+      "bitter_herbal"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 16.5% 为官方标示值。"
+  },
+  {
+    "slug": "fee-brothers-whiskey-barrel-aged",
+    "nameZh": "费氏兄弟威士忌橡木桶苦精",
+    "nameEn": "Fee Brothers Whiskey Barrel-Aged Bitters",
+    "category": "bitters",
+    "abv": 28,
+    "origin": "USA, New York",
+    "tastingNotesZh": "经波本威士忌桶陈放的芳香苦精，呈献丰满肉桂、姜糖、烤木香草与柔和木桶烟熏气息。",
+    "tastingNotesEn": "Barrel-rested aromatic blend offering warm cinnamon, candied ginger, vanilla oak, and gentle cask spice.",
+    "aromaTags": [
+      "cinnamaldehyde",
+      "oak_lactone",
+      "vanillin",
+      "gingerol",
+      "bitter_herbal"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 28% 为官方标示值。"
+  },
+  {
+    "slug": "bitter-truth-jerry-thomas",
+    "nameZh": "苦味真理杰瑞托马斯手稿苦精",
+    "nameEn": "The Bitter Truth Jerry Thomas' Own Decanter Bitters",
+    "category": "bitters",
+    "abv": 30,
+    "origin": "Germany",
+    "tastingNotesZh": "致敬调酒教父古方，融合塞维利亚柑橘果香与丁香、Angostura 树皮及肉桂辛辣收尾。",
+    "tastingNotesEn": "19th-century tribute combining vibrant Seville orange peel with clove, cinnamon, and dried-fruit spice.",
+    "aromaTags": [
+      "sinensal",
+      "eugenol",
+      "cinnamaldehyde",
+      "bitter_herbal",
+      "stone_fruit"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 30% 为官方标示值。"
+  },
+  {
+    "slug": "bitter-truth-creole-bitters",
+    "nameZh": "苦味真理克里奥尔苦精",
+    "nameEn": "The Bitter Truth Creole Bitters",
+    "category": "bitters",
+    "abv": 39,
+    "origin": "Germany",
+    "tastingNotesZh": "新奥尔良古典风格，大茴香籽、蔓越莓、葛缕子与龙胆根呈现明亮花果草本苦韵，完美适配 Sazerac。",
+    "tastingNotesEn": "New Orleans style pairing bright anise, cranberry, caraway, and gentian root; built for Sazerac.",
+    "aromaTags": [
+      "anethole",
+      "berry",
+      "bitter_herbal",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 39% 为官方标示值。"
+  },
+  {
+    "slug": "bitter-truth-olive-bitters",
+    "nameZh": "苦味真理橄榄苦精",
+    "nameEn": "The Bitter Truth Olive Bitters",
+    "category": "bitters",
+    "abv": 44,
+    "origin": "Germany",
+    "tastingNotesZh": "地中海青橄榄、海盐、百里香与黑胡椒，为脏马天尼与咸鲜风味特调提供零浑浊纯净咸香。",
+    "tastingNotesEn": "Mediterranean green olive, sea salt brine, thyme, and savory cracked pepper for crystal-clear Dirty Martinis.",
+    "aromaTags": [
+      "saline",
+      "umami",
+      "thymol",
+      "piperine",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 44% 为官方标示值。"
+  },
+  {
+    "slug": "bitter-truth-celery-bitters",
+    "nameZh": "苦味真理西芹苦精",
+    "nameEn": "The Bitter Truth Celery Bitters",
+    "category": "bitters",
+    "abv": 44,
+    "origin": "Germany",
+    "tastingNotesZh": "浓缩芹菜籽、柠檬草、生姜与桔皮风味，咸鲜草本层次极具立体感。",
+    "tastingNotesEn": "Concentrated celery seed, lemongrass, fresh ginger, and citrus peel with complex savory depth.",
+    "aromaTags": [
+      "vegetal",
+      "citral",
+      "gingerol",
+      "saline",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 44% 为官方标示值。"
+  },
+  {
+    "slug": "boker-style-bogarts-bitters",
+    "nameZh": "苦味真理波格特复古苦精",
+    "nameEn": "The Bitter Truth Bogart's Bitters",
+    "category": "bitters",
+    "abv": 43.2,
+    "origin": "Germany",
+    "tastingNotesZh": "复刻传奇的 19 世纪 Boker 配方，小豆蔻、肉豆蔻、烘烤可可咖啡与杜松子风味浓郁经典。",
+    "tastingNotesEn": "Authentic Boker's-style 19th-century bitters featuring cardamom, nutmeg, roasted cocoa-coffee, and juniper.",
+    "aromaTags": [
+      "cineole",
+      "myristicin",
+      "cocoa",
+      "coffee",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 43.2% 为官方标示值。"
+  },
+  {
+    "slug": "bittermens-boston-bittahs",
+    "nameZh": "苦精人波士顿柑橘洋甘菊苦精",
+    "nameEn": "Bittermens Boston Bittahs",
+    "category": "bitters",
+    "abv": 40,
+    "origin": "USA",
+    "tastingNotesZh": "柑橘果香融合柔和洋甘菊花茶与微辛草本，完美替代旧式橙味苦精搭配朗姆与朗姆酸。",
+    "tastingNotesEn": "Bright citrus melded with soothing chamomile flower and gentle spice; shines in rum and gin sours.",
+    "aromaTags": [
+      "limonene",
+      "floral",
+      "linalool",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "bittermens-burlesque-bitters",
+    "nameZh": "苦精人洛神花莓果苦精",
+    "nameEn": "Bittermens Burlesque Bitters",
+    "category": "bitters",
+    "abv": 44,
+    "origin": "USA",
+    "tastingNotesZh": "洛神花（木槿）、阿萨伊莓果与长胡椒协同呈现酸香莓果与辛辣草本的华丽张力。",
+    "tastingNotesEn": "Hibiscus flower, acai berry, and long pepper unite tart floral-berry notes with exotic pungent spice.",
+    "aromaTags": [
+      "berry",
+      "floral",
+      "piperine",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 44% 为官方标示值。"
+  },
+  {
+    "slug": "cocchi-vermouth-extra-dry",
+    "nameZh": "可奇阿尔卑斯干味美思",
+    "nameEn": "Cocchi Vermouth Extra Dry",
+    "category": "modifier",
+    "abv": 17,
+    "origin": "Italy, Piedmont",
+    "tastingNotesZh": "Cortese 干白融入青苹果、山薄荷、杜松子与白柠檬皮，干爽鲜活。",
+    "tastingNotesEn": "Cortese dry wine infused with green apple, alpine mint, juniper, and bright lemon peel.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "menthone",
+      "terpinene",
+      "limonene",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 17% 为官方标示值。"
+  }
+]

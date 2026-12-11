@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CacotopiaR/liquid-engine/data/schema/ingredient.schema.json",
+  "title": "Liquid Engine Seed Ingredient List",
+  "description": "Public seed ingredients conforming to @liquid/types Ingredient contract. Cost/price fields are strictly forbidden.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "name",
+      "category",
+      "abv",
+      "brix",
+      "ta",
+      "density",
+      "aromaTags",
+      "isHomemade"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "nameEn": {
+        "type": "string",
+        "minLength": 1
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "spirit",
+          "liqueur",
+          "syrup",
+          "acid_solution",
+          "clarified_juice",
+          "bitters",
+          "modifier",
+          "dairy"
+        ]
+      },
+      "abv": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "brix": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "ta": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "density": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 3
+      },
+      "aromaTags": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      },
+      "isHomemade": {
+        "type": "boolean"
+      },
+      "recipeId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "bitterness": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "vendor": {
+        "type": "string"
+      },
+      "packSizeMl": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "shelfLifeDays": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "notes": {
+        "type": "string"
+      },
+      "isCustom": {
+        "type": "boolean"
+      },
+      "origin": {
+        "type": "string"
+      },
+      "barcode": {
+        "type": "string"
+      },
+      "ph": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "exclusiveMaximum": 14
+      },
+      "allergens": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      },
+      "isUnclarifiedDairy": {
+        "type": "boolean"
+      },
+      "provenance": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "builtin",
+              "curated",
+              "open_food_facts",
+              "wikipedia",
+              "user"
+            ]
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "retrievedAt": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "tagOrigin": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "lexicon",
+              "llm"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

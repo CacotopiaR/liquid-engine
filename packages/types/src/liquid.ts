@@ -1,0 +1,98 @@
+/**
+ * 模块 B 的输出类型：液态物理与酸糖平衡计算结果
+ *
+ * 注：成本字段已移除。
+ */
+
+/** 单行原料的解析结果 */
+export interface ResolvedLine {
+  ingredientId: string;
+  name: string;
+  nameEn?: string;
+  amountMl: number;
+  /** amountMl × density */
+  weightG: number;
+  abv: number;
+  brix: number;
+  ta: number;
+  /** 该行贡献的纯酒精体积 ml */
+  alcoholMl: number;
+  /** 该行贡献的糖重 g */
+  sugarG: number;
+  /** 该行贡献的酸重 g */
+  acidG: number;
+}
+
+/** 平衡评估状态 */
+export type BalanceVerdict =
+  | 'too_sour'
+  | 'too_sweet'
+  | 'balanced'
+  | 'spirit_forward'
+  | 'watery';
+
+export const BALANCE_VERDICT_LABELS_ZH: Readonly<Record<BalanceVerdict, string>> = {
+  too_sour: '偏酸 Too Sour',
+  too_sweet: '偏甜 Too Sweet',
+  balanced: '完美平衡 Balanced',
+  spirit_forward: '酒感突出 Spirit Forward',
+  watery: '偏水 Watery',
+};
+
+export const BALANCE_VERDICT_LABELS_EN: Readonly<Record<BalanceVerdict, string>> = {
+  too_sour: 'Too Sour',
+  too_sweet: 'Too Sweet',
+  balanced: 'Balanced',
+  spirit_forward: 'Spirit Forward',
+  watery: 'Watery',
+};
+
+/** 平衡指数（0–100，50 为正中） */
+export interface BalanceScore {
+  /** 糖酸比 = Brix / TA；TA→0 时为 Infinity */
+  sugarAcidRatio: number;
+  sweetnessIndex: number;
+  sournessIndex: number;
+  /** 综合平衡分 0–100 */
+  balanceScore: number;
+  verdict: BalanceVerdict;
+  benchmarkId: string;
+  /** 人话建议 */
+  advice: string;
+}
+
+/** 完整计算结果 */
+export interface LiquidResult {
+  /** 投料原液总量 ml */
+  rawVolumeMl: number;
+  /** 投料原液总质量 g（按各自密度换算） */
+  rawWeightG?: number;
+  /** 实际融水稀释率（0–1） */
+  dilutionRate: number;
+  /** 融水加入量 ml */
+  dilutionWaterMl: number;
+  /** 乙醇-水体积收缩修正系数（高酒精度 >20% 时 <1.0，否则 1.0） */
+  volumeContractionFactor?: number;
+  /** 成品总量 ml（含稀释与乙醇-水收缩修正） */
+  finalVolumeMl: number;
+  /** 成品总重量 g */
+  finalWeightG: number;
+  /** 成品总热量 kcal */
+  calories: number;
+  /** 成品 ABV % */
+  abv: number;
+  /** 成品 Brix %（质量分数 % w/w，基于密度换算） */
+  brix: number;
+  /** 成品 TA %（柠檬酸当量质量分数 % w/w） */
+  ta: number;
+  /** 纯酒精总量 ml */
+  totalAlcoholMl: number;
+  /** 按 10 g 纯酒精 = 1 标准杯折算 */
+  standardDrinks: number;
+  /** 感官絮凝冲突预警（高酸 + 未澄清乳制品且未标注奶洗澄清） */
+  curdlingRisk?: boolean;
+  /** 絮凝风险说明与工艺建议 */
+  curdlingReason?: string;
+  /** 逐行解析 */
+  lines: ResolvedLine[];
+}

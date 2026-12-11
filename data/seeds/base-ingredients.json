@@ -1,0 +1,650 @@
+[
+  {
+    "id": "spirit-white-rum",
+    "name": "白朗姆（古巴风格）",
+    "nameEn": "White Rum (Cuban Style)",
+    "category": "spirit",
+    "abv": 40,
+    "brix": 0,
+    "ta": 0,
+    "density": 0.941,
+    "aromaTags": [
+      "tropical",
+      "caramel",
+      "vanillin",
+      "floral"
+    ],
+    "isHomemade": false,
+    "vendor": "示例供应商",
+    "packSizeMl": 700,
+    "shelfLifeDays": 1095
+  },
+  {
+    "id": "spirit-gin-london-dry",
+    "name": "伦敦干金酒",
+    "nameEn": "London Dry Gin",
+    "category": "spirit",
+    "abv": 43,
+    "brix": 0,
+    "ta": 0,
+    "density": 0.938,
+    "aromaTags": [
+      "terpinene",
+      "jasmone",
+      "limonene",
+      "bitter_herbal"
+    ],
+    "isHomemade": false,
+    "packSizeMl": 700
+  },
+  {
+    "id": "spirit-rye-whiskey",
+    "name": "黑麦威士忌",
+    "nameEn": "Rye Whiskey",
+    "category": "spirit",
+    "abv": 45,
+    "brix": 0.3,
+    "ta": 0,
+    "density": 0.936,
+    "aromaTags": [
+      "vanillin",
+      "oak_lactone",
+      "caramel",
+      "eugenol"
+    ],
+    "isHomemade": false,
+    "packSizeMl": 700
+  },
+  {
+    "id": "spirit-bourbon",
+    "name": "波本威士忌",
+    "nameEn": "Bourbon Whiskey",
+    "category": "spirit",
+    "abv": 43,
+    "brix": 1.2,
+    "ta": 0,
+    "density": 0.938,
+    "aromaTags": [
+      "vanillin",
+      "caramel",
+      "honey",
+      "oak_lactone"
+    ],
+    "isHomemade": false,
+    "packSizeMl": 700
+  },
+  {
+    "id": "spirit-tequila-blanco",
+    "name": "龙舌兰 Blanco",
+    "nameEn": "Tequila Blanco",
+    "category": "spirit",
+    "abv": 40,
+    "brix": 0,
+    "ta": 0,
+    "density": 0.941,
+    "aromaTags": [
+      "vegetal",
+      "citral",
+      "terpinene"
+    ],
+    "isHomemade": false,
+    "packSizeMl": 700
+  },
+  {
+    "id": "spirit-islay-scotch",
+    "name": "艾雷岛单一麦芽（重泥煤）",
+    "nameEn": "Islay Single Malt (Heavily Peated)",
+    "category": "spirit",
+    "abv": 46,
+    "brix": 0.2,
+    "ta": 0.02,
+    "density": 0.935,
+    "aromaTags": [
+      "guaiacol",
+      "smoke",
+      "saline",
+      "vanillin"
+    ],
+    "isHomemade": false,
+    "packSizeMl": 700
+  },
+  {
+    "id": "spirit-cognac-vsop",
+    "name": "干邑 VSOP",
+    "nameEn": "Cognac VSOP",
+    "category": "spirit",
+    "abv": 40,
+    "brix": 1,
+    "ta": 0.05,
+    "density": 0.941,
+    "aromaTags": [
+      "stone_fruit",
+      "geraniol",
+      "vanillin",
+      "honey"
+    ],
+    "isHomemade": false,
+    "packSizeMl": 700
+  },
+  {
+    "id": "spirit-vodka",
+    "name": "伏特加",
+    "nameEn": "Vodka",
+    "category": "spirit",
+    "abv": 40,
+    "brix": 0,
+    "ta": 0,
+    "density": 0.941,
+    "aromaTags": [],
+    "isHomemade": false,
+    "packSizeMl": 700
+  },
+  {
+    "id": "liqueur-campari",
+    "name": "金巴利 Campari",
+    "nameEn": "Campari",
+    "category": "liqueur",
+    "abv": 25,
+    "brix": 22,
+    "ta": 0.1,
+    "density": 1.03,
+    "aromaTags": [
+      "bitter_herbal",
+      "stone_fruit",
+      "geraniol",
+      "limonene"
+    ],
+    "isHomemade": false,
+    "bitterness": 55,
+    "packSizeMl": 700
+  },
+  {
+    "id": "liqueur-sweet-vermouth",
+    "name": "甜味美思",
+    "nameEn": "Sweet Vermouth",
+    "category": "liqueur",
+    "abv": 16,
+    "brix": 15,
+    "ta": 0.5,
+    "density": 1.02,
+    "aromaTags": [
+      "vanillin",
+      "cinnamaldehyde",
+      "gingerol",
+      "bitter_herbal"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 60
+  },
+  {
+    "id": "liqueur-dry-vermouth",
+    "name": "干味美思",
+    "nameEn": "Dry Vermouth",
+    "category": "liqueur",
+    "abv": 18,
+    "brix": 3.5,
+    "ta": 0.55,
+    "density": 0.99,
+    "aromaTags": [
+      "bitter_herbal",
+      "floral",
+      "vegetal",
+      "limonene"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 60
+  },
+  {
+    "id": "liqueur-cointreau",
+    "name": "君度橙酒",
+    "nameEn": "Cointreau",
+    "category": "liqueur",
+    "abv": 40,
+    "brix": 24,
+    "ta": 0.05,
+    "density": 1.02,
+    "aromaTags": [
+      "limonene",
+      "citral",
+      "floral"
+    ],
+    "isHomemade": false
+  },
+  {
+    "id": "liqueur-green-chartreuse",
+    "name": "绿查特",
+    "nameEn": "Green Chartreuse",
+    "category": "liqueur",
+    "abv": 55,
+    "brix": 24,
+    "ta": 0.1,
+    "density": 1.04,
+    "aromaTags": [
+      "anethole",
+      "menthol",
+      "bitter_herbal",
+      "honey",
+      "floral"
+    ],
+    "isHomemade": false
+  },
+  {
+    "id": "liqueur-maraska",
+    "name": "黑樱桃利口酒 Maraschino",
+    "nameEn": "Maraschino Liqueur",
+    "category": "liqueur",
+    "abv": 32,
+    "brix": 20,
+    "ta": 0.2,
+    "density": 1.02,
+    "aromaTags": [
+      "stone_fruit",
+      "geraniol",
+      "vanillin"
+    ],
+    "isHomemade": false
+  },
+  {
+    "id": "liqueur-coffee",
+    "name": "咖啡利口酒",
+    "nameEn": "Coffee Liqueur",
+    "category": "liqueur",
+    "abv": 20,
+    "brix": 32,
+    "ta": 0.08,
+    "density": 1.09,
+    "aromaTags": [
+      "coffee",
+      "cocoa",
+      "caramel",
+      "vanillin"
+    ],
+    "isHomemade": false
+  },
+  {
+    "id": "syrup-simple-1-1",
+    "name": "简单糖浆 1:1",
+    "nameEn": "Simple Syrup 1:1",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 48,
+    "ta": 0,
+    "density": 1.19,
+    "aromaTags": [
+      "caramel"
+    ],
+    "isHomemade": true,
+    "recipeId": "recipe-sop-simple-syrup",
+    "shelfLifeDays": 21
+  },
+  {
+    "id": "syrup-simple-2-1",
+    "name": "浓糖浆 2:1",
+    "nameEn": "Rich Simple Syrup 2:1",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 65,
+    "ta": 0,
+    "density": 1.26,
+    "aromaTags": [
+      "caramel"
+    ],
+    "isHomemade": true,
+    "shelfLifeDays": 30
+  },
+  {
+    "id": "syrup-honey",
+    "name": "蜂蜜糖浆（3:1 稀释）",
+    "nameEn": "Honey Syrup (3:1)",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 62,
+    "ta": 0.05,
+    "density": 1.24,
+    "aromaTags": [
+      "honey",
+      "floral",
+      "vanillin"
+    ],
+    "isHomemade": true
+  },
+  {
+    "id": "syrup-lemongrass",
+    "name": "自制香茅糖浆",
+    "nameEn": "House Lemongrass Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 50,
+    "ta": 0.1,
+    "density": 1.2,
+    "aromaTags": [
+      "citral",
+      "limonene",
+      "vegetal",
+      "gingerol"
+    ],
+    "isHomemade": true,
+    "recipeId": "recipe-sop-lemongrass-syrup",
+    "shelfLifeDays": 14
+  },
+  {
+    "id": "syrup-ginger",
+    "name": "自制姜糖浆",
+    "nameEn": "House Ginger Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 52,
+    "ta": 0.05,
+    "density": 1.21,
+    "aromaTags": [
+      "gingerol",
+      "terpinene",
+      "caramel"
+    ],
+    "isHomemade": true,
+    "shelfLifeDays": 14
+  },
+  {
+    "id": "syrup-orgeat",
+    "name": "杏仁糖浆 Orgeat",
+    "nameEn": "Orgeat",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 56,
+    "ta": 0.02,
+    "density": 1.22,
+    "aromaTags": [
+      "stone_fruit",
+      "floral",
+      "vanillin",
+      "geraniol"
+    ],
+    "isHomemade": false
+  },
+  {
+    "id": "syrup-passion",
+    "name": "百香果糖浆",
+    "nameEn": "Passionfruit Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 45,
+    "ta": 1.8,
+    "density": 1.18,
+    "aromaTags": [
+      "tropical",
+      "stone_fruit",
+      "floral"
+    ],
+    "isHomemade": false
+  },
+  {
+    "id": "acid-lime-juice",
+    "name": "鲜榨青柠汁",
+    "nameEn": "Fresh Lime Juice",
+    "category": "acid_solution",
+    "abv": 0,
+    "brix": 8.5,
+    "ta": 6,
+    "density": 1.03,
+    "aromaTags": [
+      "limonene",
+      "citral",
+      "terpinene",
+      "vegetal"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 3
+  },
+  {
+    "id": "acid-lemon-juice",
+    "name": "鲜榨柠檬汁",
+    "nameEn": "Fresh Lemon Juice",
+    "category": "acid_solution",
+    "abv": 0,
+    "brix": 8,
+    "ta": 5.5,
+    "density": 1.03,
+    "aromaTags": [
+      "limonene",
+      "citral",
+      "floral"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 3
+  },
+  {
+    "id": "acid-citric-10",
+    "name": "10% 柠檬酸液",
+    "nameEn": "10% Citric Acid Solution",
+    "category": "acid_solution",
+    "abv": 0,
+    "brix": 0,
+    "ta": 10,
+    "density": 1.04,
+    "aromaTags": [],
+    "isHomemade": true,
+    "shelfLifeDays": 180
+  },
+  {
+    "id": "acid-malic-10",
+    "name": "10% 苹果酸液",
+    "nameEn": "10% Malic Acid Solution",
+    "category": "acid_solution",
+    "abv": 0,
+    "brix": 0,
+    "ta": 10,
+    "density": 1.04,
+    "aromaTags": [],
+    "isHomemade": true,
+    "shelfLifeDays": 180
+  },
+  {
+    "id": "acid-lactic-10",
+    "name": "10% 乳酸液",
+    "nameEn": "10% Lactic Acid Solution",
+    "category": "acid_solution",
+    "abv": 0,
+    "brix": 0,
+    "ta": 10,
+    "density": 1.03,
+    "aromaTags": [
+      "dairy"
+    ],
+    "isHomemade": true,
+    "shelfLifeDays": 180
+  },
+  {
+    "id": "juice-grapefruit",
+    "name": "澄清西柚汁",
+    "nameEn": "Clarified Grapefruit Juice",
+    "category": "clarified_juice",
+    "abv": 0,
+    "brix": 9,
+    "ta": 1.5,
+    "density": 1.02,
+    "aromaTags": [
+      "limonene",
+      "bitter_herbal",
+      "tropical",
+      "floral"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 5
+  },
+  {
+    "id": "juice-pineapple-clarified",
+    "name": "澄清菠萝汁",
+    "nameEn": "Clarified Pineapple Juice",
+    "category": "clarified_juice",
+    "abv": 0,
+    "brix": 12,
+    "ta": 0.8,
+    "density": 1.03,
+    "aromaTags": [
+      "tropical",
+      "vanillin",
+      "citral"
+    ],
+    "isHomemade": true,
+    "shelfLifeDays": 7
+  },
+  {
+    "id": "juice-tomato-clarified",
+    "name": "澄清番茄汁",
+    "nameEn": "Clarified Tomato Juice",
+    "category": "clarified_juice",
+    "abv": 0,
+    "brix": 4.5,
+    "ta": 0.4,
+    "density": 1.01,
+    "aromaTags": [
+      "vegetal",
+      "umami",
+      "saline"
+    ],
+    "isHomemade": true,
+    "shelfLifeDays": 5
+  },
+  {
+    "id": "bitters-angostura",
+    "name": "安高天娜苦精",
+    "nameEn": "Angostura Bitters",
+    "category": "bitters",
+    "abv": 44.7,
+    "brix": 1,
+    "ta": 0.3,
+    "density": 0.95,
+    "aromaTags": [
+      "eugenol",
+      "cinnamaldehyde",
+      "bitter_herbal",
+      "gingerol"
+    ],
+    "isHomemade": false,
+    "bitterness": 90
+  },
+  {
+    "id": "bitters-orange",
+    "name": "橙味苦精",
+    "nameEn": "Orange Bitters",
+    "category": "bitters",
+    "abv": 40,
+    "brix": 2,
+    "ta": 0.2,
+    "density": 0.96,
+    "aromaTags": [
+      "limonene",
+      "citral",
+      "bitter_herbal"
+    ],
+    "isHomemade": false,
+    "bitterness": 75
+  },
+  {
+    "id": "bitters-peychauds",
+    "name": "培乔苦精 Peychaud",
+    "nameEn": "Peychaud's Bitters",
+    "category": "bitters",
+    "abv": 35,
+    "brix": 5,
+    "ta": 0.2,
+    "density": 0.98,
+    "aromaTags": [
+      "anethole",
+      "safrole",
+      "floral",
+      "geraniol"
+    ],
+    "isHomemade": false,
+    "bitterness": 60
+  },
+  {
+    "id": "modifier-tonic-water",
+    "name": "汤力水",
+    "nameEn": "Tonic Water",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 9,
+    "ta": 0,
+    "density": 1.04,
+    "aromaTags": [
+      "terpinene",
+      "citral",
+      "floral"
+    ],
+    "isHomemade": false
+  },
+  {
+    "id": "modifier-saline-20",
+    "name": "20% 盐水",
+    "nameEn": "20% Saline Solution",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1.15,
+    "aromaTags": [
+      "saline"
+    ],
+    "isHomemade": true
+  },
+  {
+    "id": "modifier-absinthe",
+    "name": "苦艾酒 Absinthe",
+    "nameEn": "Absinthe",
+    "category": "modifier",
+    "abv": 68,
+    "brix": 2,
+    "ta": 0.1,
+    "density": 0.92,
+    "aromaTags": [
+      "anethole",
+      "menthol",
+      "floral",
+      "bitter_herbal"
+    ],
+    "isHomemade": false
+  },
+  {
+    "id": "modifier-smoked-water",
+    "name": "烟熏水（自浸）",
+    "nameEn": "Smoked Water (House)",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1,
+    "aromaTags": [
+      "smoke",
+      "guaiacol"
+    ],
+    "isHomemade": true,
+    "shelfLifeDays": 30
+  },
+  {
+    "id": "prep-water",
+    "name": "水（纯净水）",
+    "nameEn": "Water",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1,
+    "aromaTags": [],
+    "isHomemade": false,
+    "notes": "自制原料投料用的基础水。也可以直接加进直调类配方。"
+  },
+  {
+    "id": "prep-sugar-white",
+    "name": "细砂糖",
+    "nameEn": "Caster Sugar",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 100,
+    "ta": 0,
+    "density": 1.59,
+    "aromaTags": [],
+    "isHomemade": false,
+    "notes": "固体投料，按克称。密度取结晶态 1.59 g/ml，只用于把克折算成体积，不代表它能当液体倒。"
+  }
+]

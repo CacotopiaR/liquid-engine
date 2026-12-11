@@ -1,0 +1,32 @@
+{
+  "name": "liquid-engine",
+  "version": "0.2.2",
+  "private": true,
+  "description": "LiquidEngine — 酒吧鸡尾酒研发与 Pre-batch 智能系统",
+  "packageManager": "pnpm@11.28.5",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "lint": "eslint apps/mobile/src --ext .ts,.tsx",
+    "verify:engine": "node scripts/verify-engine-purity.cjs",
+    "verify:ui": "node scripts/verify-error-boundary.cjs",
+    "verify:hygiene": "node scripts/verify-oss-hygiene.cjs",
+    "validate:data": "tsx scripts/validate-data.ts",
+    "seed:check": "tsx scripts/validate-data.ts",
+    "test:core": "pnpm --filter @liquid/core test",
+    "build": "pnpm -r --if-present build",
+    "llm:check": "tsx scripts/llm-enrich.ts",
+    "llm:enrich": "tsx scripts/llm-enrich.ts --write",
+    "build:apk": "powershell.exe -ExecutionPolicy Bypass -File scripts/build-apk.ps1"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "^7.18.0",
+    "eslint": "^8.57.1",
+    "eslint-plugin-react-hooks": "^4.6.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.2"
+  }
+}

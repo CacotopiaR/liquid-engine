@@ -1,0 +1,23 @@
+[
+  {
+    "id": "cat-classic",
+    "name": "经典鸡尾酒",
+    "order": 10,
+    "kind": "drink",
+    "color": "#00F2FE"
+  },
+  {
+    "id": "cat-signature",
+    "name": "本店特调",
+    "order": 20,
+    "kind": "drink",
+    "color": "#B26CFF"
+  },
+  {
+    "id": "cat-syrup",
+    "name": "糖浆 / 自制原料",
+    "order": 30,
+    "kind": "component",
+    "color": "#34D399"
+  }
+]

@@ -1,0 +1,476 @@
+[
+  {
+    "slug": "tanqueray-london-dry",
+    "nameZh": "添加利伦敦干金酒",
+    "nameEn": "Tanqueray London Dry Gin",
+    "category": "spirit",
+    "abv": 43.1,
+    "origin": "United Kingdom, Scotland",
+    "tastingNotesZh": "四种植物药里杜松最突出，芫荽籽的柑橘感在中段，甘草与当归收尾偏干，结构紧。",
+    "tastingNotesEn": "Four botanicals with juniper to the fore; coriander's citrus mid-palate, liquorice and angelica drying out the finish. Tight structure.",
+    "aromaTags": [
+      "terpinene",
+      "linalool",
+      "jasmone",
+      "floral",
+      "vegetal"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.tanqueray.com/",
+    "notes": "ABV 43.1%（欧版）；美版历史上灌装 47.3%，换产地需重测。"
+  },
+  {
+    "slug": "plymouth-gin",
+    "nameZh": "普利茅斯金酒",
+    "nameEn": "Plymouth Gin",
+    "category": "spirit",
+    "abv": 41.2,
+    "origin": "United Kingdom, Plymouth",
+    "tastingNotesZh": "比伦敦干金柔和，杜松不那么锋利，根茎类植物药带来泥土感，收尾圆润，适合老配方。",
+    "tastingNotesEn": "Softer than a London dry: juniper less aggressive, root botanicals giving earthiness, rounded finish. Suits older recipes.",
+    "aromaTags": [
+      "terpinene",
+      "linalool",
+      "vegetal",
+      "floral",
+      "mineral"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.plymouthgin.com/",
+    "notes": "ABV 41.2% 为官方标示值。"
+  },
+  {
+    "slug": "bombay-sapphire",
+    "nameZh": "孟买蓝宝石金酒",
+    "nameEn": "Bombay Sapphire",
+    "category": "spirit",
+    "abv": 47,
+    "origin": "United Kingdom",
+    "tastingNotesZh": "植物药数量多，柑橘与花香比杜松更抢眼，中段有香料感，度数高但入口不冲。",
+    "tastingNotesEn": "Many botanicals, with citrus and florals outshining the juniper; spice mid-palate. High strength but not hot on entry.",
+    "aromaTags": [
+      "terpinene",
+      "linalool",
+      "limonene",
+      "floral",
+      "vegetal"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.bombaysapphire.com/",
+    "notes": "ABV 47%（主流装瓶）；部分市场为 40%，请以瓶标为准。"
+  },
+  {
+    "slug": "wild-turkey-101-bourbon",
+    "nameZh": "野火鸡 101 波本",
+    "nameEn": "Wild Turkey 101 Bourbon",
+    "category": "spirit",
+    "abv": 50.5,
+    "origin": "United States, Kentucky",
+    "tastingNotesZh": "玉米甜与橡木桶的香草、焦糖交织，香料感强，度数高、尾韵长，是结构很硬朗的波本。",
+    "tastingNotesEn": "Corn sweetness woven with barrel vanilla and caramel; heavy spice, high proof, long finish. A firmly built bourbon.",
+    "aromaTags": [
+      "vanillin",
+      "oak_lactone",
+      "caramel",
+      "4_methylguaiacol",
+      "furfural"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.wildturkey.com/",
+    "notes": "ABV 50.5%（101 proof）为官方标示值。"
+  },
+  {
+    "slug": "makers-mark-bourbon",
+    "nameZh": "美格波本",
+    "nameEn": "Maker's Mark Bourbon",
+    "category": "spirit",
+    "abv": 45,
+    "origin": "United States, Kentucky",
+    "tastingNotesZh": "小麦替代黑麦，辣感弱、甜感强，香草与焦糖柔和，蜂蜜尾韵，是柔顺路线的波本。",
+    "tastingNotesEn": "Wheat replaces rye: less spice, more sweetness. Soft vanilla and caramel, honeyed finish. The smooth end of bourbon.",
+    "aromaTags": [
+      "vanillin",
+      "caramel",
+      "oak_lactone",
+      "honey",
+      "ethyl_maltol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.makersmark.com/",
+    "notes": "ABV 45% 为官方标示值。"
+  },
+  {
+    "slug": "glenfiddich-12",
+    "nameZh": "格兰菲迪 12 年",
+    "nameEn": "Glenfiddich 12 Year Old",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "United Kingdom, Scotland, Speyside",
+    "tastingNotesZh": "梨与青苹果的果香先到，橡木和香草在后，带一点花香，酒体轻，是斯佩塞的典型样子。",
+    "tastingNotesEn": "Pear and green apple first, oak and vanilla behind, a floral lift. Light-bodied — textbook Speyside.",
+    "aromaTags": [
+      "stone_fruit",
+      "oak_lactone",
+      "vanillin",
+      "honey",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.glenfiddich.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "jameson-irish-whiskey",
+    "nameZh": "尊美醇爱尔兰威士忌",
+    "nameEn": "Jameson Irish Whiskey",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Ireland, Dublin / Cork",
+    "tastingNotesZh": "三次蒸馏让口感很顺，壶式蒸馏带来青草与香料，香草与橡木在后，整体干净易饮。",
+    "tastingNotesEn": "Triple distillation makes it smooth; pot still adds green herbal spice, vanilla and oak behind. Clean and approachable.",
+    "aromaTags": [
+      "vanillin",
+      "oak_lactone",
+      "vegetal",
+      "caramel",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.jamesonwhiskey.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "rittenhouse-rye",
+    "nameZh": "里顿豪斯黑麦",
+    "nameEn": "Rittenhouse Rye Bottled-in-Bond",
+    "category": "spirit",
+    "abv": 50,
+    "origin": "United States, Kentucky",
+    "tastingNotesZh": "黑麦的辛辣与丁香感很冲，焦糖和橡木垫底，度数高但结构完整，是古典鸡尾酒的基准。",
+    "tastingNotesEn": "Assertive rye spice and clove over caramel and oak; high proof with a complete structure. A benchmark for the Manhattan.",
+    "aromaTags": [
+      "oak_lactone",
+      "vanillin",
+      "eugenol",
+      "caramel",
+      "4_methylguaiacol"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.rittenhousewhiskey.com/",
+    "notes": "ABV 50%（Bottled-in-Bond 法定 100 proof）。"
+  },
+  {
+    "slug": "suntory-toki",
+    "nameZh": "三得利季",
+    "nameEn": "Suntory Toki",
+    "category": "spirit",
+    "abv": 43,
+    "origin": "Japan",
+    "tastingNotesZh": "白桃与青苹果的果香，带蜂蜜和淡花香，橡木很轻，收尾干净偏短，适合做高球。",
+    "tastingNotesEn": "White peach and green apple, honey and light florals, very little oak, clean short finish. Built for highballs.",
+    "aromaTags": [
+      "stone_fruit",
+      "honey",
+      "floral",
+      "vanillin",
+      "mineral"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.suntory.com/",
+    "notes": "ABV 43% 为官方标示值。"
+  },
+  {
+    "slug": "bacardi-carta-blanca",
+    "nameZh": "百加得白朗姆",
+    "nameEn": "Bacardi Carta Blanca",
+    "category": "spirit",
+    "abv": 37.5,
+    "origin": "Puerto Rico",
+    "tastingNotesZh": "轻酒体的白朗姆，酯香清淡，带一点杏仁和香草，几乎不占风味空间，是配方的空白画布。",
+    "tastingNotesEn": "Light-bodied white rum, restrained esters with a hint of almond and vanilla. Barely occupies flavour space — a blank canvas.",
+    "aromaTags": [
+      "isoamyl_acetate",
+      "ethyl_hexanoate",
+      "vanillin",
+      "ethyl_butyrate"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.bacardi.com/",
+    "notes": "ABV 37.5%（欧版）；美版为 40%，请以瓶标为准。"
+  },
+  {
+    "slug": "appleton-estate-signature",
+    "nameZh": "阿普尔顿牙买加朗姆",
+    "nameEn": "Appleton Estate Signature Blend",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Jamaica",
+    "tastingNotesZh": "牙买加壶式蒸馏的酯香明显，熟香蕉与干果，焦糖和橡木在后，比白朗姆厚得多。",
+    "tastingNotesEn": "Pronounced Jamaican pot-still esters: ripe banana and dried fruit, caramel and oak behind. Far richer than a white rum.",
+    "aromaTags": [
+      "isoamyl_acetate",
+      "ethyl_hexanoate",
+      "vanillin",
+      "caramel",
+      "4_methylguaiacol"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.appletonestate.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "smith-and-cross",
+    "nameZh": "史密斯与克罗斯",
+    "nameEn": "Smith & Cross Traditional Jamaica Rum",
+    "category": "spirit",
+    "abv": 57,
+    "origin": "Jamaica",
+    "tastingNotesZh": "高酯牙买加朗姆里最凶的一档，熟香蕉、凤梨与溶剂般的酯香冲鼻，度数极高，几毫升就能改写整杯酒。",
+    "tastingNotesEn": "The most aggressive of the high-ester Jamaicans: banana, pineapple and solvent-like esters, very high proof. Millilitres rewrite a drink.",
+    "aromaTags": [
+      "isoamyl_acetate",
+      "ethyl_hexanoate",
+      "4_methylguaiacol",
+      "ethyl_butyrate",
+      "vanillin"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.smithandcrossrum.com/",
+    "notes": "ABV 57% 为官方标示值。"
+  },
+  {
+    "slug": "patron-silver",
+    "nameZh": "培恩银樽龙舌兰",
+    "nameEn": "Patrón Silver Tequila",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Mexico, Jalisco",
+    "tastingNotesZh": "未陈年的龙舌兰，熟龙舌兰的植物甜香与胡椒感并存，带矿物尾韵，干净直接。",
+    "tastingNotesEn": "Unaged tequila: cooked-agave vegetal sweetness with white pepper, mineral finish. Clean and direct.",
+    "aromaTags": [
+      "vegetal",
+      "mineral",
+      "cis3hexenol",
+      "saline",
+      "floral"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.patrontequila.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "del-maguey-vida",
+    "nameZh": "维达梅斯卡尔",
+    "nameEn": "Del Maguey Vida Mezcal",
+    "category": "spirit",
+    "abv": 42,
+    "origin": "Mexico, Oaxaca",
+    "tastingNotesZh": "龙舌兰的植物甜香外裹着明显的烟熏，带泥土与果香，烟熏不呛但持续，是梅斯卡尔的入门基准。",
+    "tastingNotesEn": "Agave sweetness wrapped in clear smoke, with earth and fruit; the smoke persists without stinging. An entry-level mezcal benchmark.",
+    "aromaTags": [
+      "smoke",
+      "guaiacol",
+      "vegetal",
+      "cis3hexenol",
+      "syringol"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.delmaguey.com/",
+    "notes": "ABV 42% 为官方标示值。"
+  },
+  {
+    "slug": "hennessy-vs",
+    "nameZh": "轩尼诗 VS",
+    "nameEn": "Hennessy V.S",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Cognac",
+    "tastingNotesZh": "年轻干邑，葡萄果香与橡木的香草感并重，带一点花香和烤坚果，酒体中等偏轻。",
+    "tastingNotesEn": "Young cognac: grape fruit alongside barrel vanilla, a floral lift and toasted nuts. Medium-light body.",
+    "aromaTags": [
+      "vanillin",
+      "oak_lactone",
+      "stone_fruit",
+      "floral",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.hennessy.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "courvoisier-vsop",
+    "nameZh": "拿破仑 VSOP 干邑",
+    "nameEn": "Courvoisier V.S.O.P",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Cognac",
+    "tastingNotesZh": "陈年更久，橡木与香草的甜香压过果香，蜜饯与花香在中段，收尾比 VS 长且柔。",
+    "tastingNotesEn": "Longer ageing shifts the balance to oak and vanilla over fruit; candied peel and florals mid-palate, longer and softer finish than a V.S.",
+    "aromaTags": [
+      "vanillin",
+      "oak_lactone",
+      "honey",
+      "stone_fruit",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.courvoisier.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "torres-10-brandy",
+    "nameZh": "桃乐丝 10 年白兰地",
+    "nameEn": "Torres 10 Brandy",
+    "category": "spirit",
+    "abv": 38,
+    "origin": "Spain, Catalonia",
+    "tastingNotesZh": "西班牙雪莉桶风格白兰地，香草与焦糖很浓，带干果和橡木辛香，比干邑更甜、更直接。",
+    "tastingNotesEn": "Sherry-cask Spanish brandy: heavy vanilla and caramel, dried fruit and oak spice. Sweeter and more forthright than cognac.",
+    "aromaTags": [
+      "vanillin",
+      "oak_lactone",
+      "caramel",
+      "4_methylguaiacol",
+      "stone_fruit"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.torres.es/",
+    "notes": "ABV 38% —— 与多个渠道一致。"
+  },
+  {
+    "slug": "grey-goose-vodka",
+    "nameZh": "灰雁伏特加",
+    "nameEn": "Grey Goose Vodka",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Picardy",
+    "tastingNotesZh": "小麦基底，口感柔滑，带轻微矿物与花香，收尾干净；风味刻意做得淡，不抢配方。",
+    "tastingNotesEn": "Wheat-based and silky, with faint mineral and floral notes and a clean finish. Deliberately neutral so it won't fight the recipe.",
+    "aromaTags": [
+      "mineral",
+      "saline",
+      "floral",
+      "vegetal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.greygoose.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "tio-pepe-fino",
+    "nameZh": "缇欧佩佩菲诺雪莉酒",
+    "nameEn": "Tio Pepe Fino Sherry",
+    "category": "modifier",
+    "abv": 15,
+    "origin": "Spain, Jerez",
+    "tastingNotesZh": "干型菲诺，酵母膜带来面包与坚果的咸香，酸度明显，尾韵极干；开瓶后极易氧化，要冷藏尽快用完。",
+    "tastingNotesEn": "Dry fino: flor yeast gives bready, nutty salinity, clear acidity, bone-dry finish. It oxidises fast once opened — refrigerate and use quickly.",
+    "aromaTags": [
+      "saline",
+      "mineral",
+      "lactic_acid",
+      "vegetal",
+      "floral"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.gonzalezbyass.com/",
+    "notes": "ABV 15% 为官方标示值。"
+  },
+  {
+    "slug": "taylors-fine-ruby-port",
+    "nameZh": "泰勒红宝石波特",
+    "nameEn": "Taylor's Fine Ruby Port",
+    "category": "modifier",
+    "abv": 20,
+    "origin": "Portugal, Douro",
+    "tastingNotesZh": "红宝石波特，深色浆果与李子，带巧克力与香料，甜度高、酸度中等，酒体厚。",
+    "tastingNotesEn": "Ruby port: dark berries and plum with chocolate and spice. High sugar, medium acidity, full body.",
+    "aromaTags": [
+      "berry",
+      "raspberry_ketone",
+      "vanillin",
+      "caramel",
+      "floral"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.taylor.pt/",
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "don-julio-blanco",
+    "nameZh": "唐胡里奥银樽龙舌兰",
+    "nameEn": "Don Julio Blanco Tequila",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Mexico, Jalisco",
+    "tastingNotesZh": "未陈年，蓝韦伯龙舌兰的植物清甜很突出；带青椒、白胡椒与柑橘皮的锐利感。",
+    "tastingNotesEn": "Unaged with pronounced blue-weber agave sweetness; sharp green pepper, white pepper and citrus peel.",
+    "aromaTags": [
+      "vegetal",
+      "piperine",
+      "limonene",
+      "maltol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.donjulio.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "diplomatico-reserva-exclusiva",
+    "nameZh": "外交官珍藏朗姆",
+    "nameEn": "Diplomático Reserva Exclusiva",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Venezuela",
+    "tastingNotesZh": "深色甜型朗姆，太妃糖、香草与干果味浓郁，甜度高，适合当甜味基酒而非清爽路线。",
+    "tastingNotesEn": "Dark sweet rum; dense toffee, vanilla and dried fruit with high residual sweetness — a dessert base rather than a crisp one.",
+    "aromaTags": [
+      "caramel",
+      "vanillin",
+      "stone_fruit",
+      "honey"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://rondiplomatico.com/",
+    "notes": "ABV 40% 为官方标示值。加糖量偏高，计入平衡计算时注意它本身已带甜。中文名为意译，非官方中文名。"
+  },
+  {
+    "slug": "glenlivet-12",
+    "nameZh": "格兰威特 12 年",
+    "nameEn": "The Glenlivet 12 Year Old",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Scotland, Speyside",
+    "tastingNotesZh": "斯佩塞标杆，果香与花香为主，带蜂蜜与杏仁，酒体轻盈干净，几乎无泥煤。",
+    "tastingNotesEn": "Speyside benchmark; fruit and floral forward with honey and almond, light clean body, essentially unpeated.",
+    "aromaTags": [
+      "floral",
+      "honey",
+      "stone_fruit",
+      "maltol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.theglenlivet.com/",
+    "notes": "ABV 40% 为官方标示值（部分市场为 43%，上架前核对瓶标）。"
+  },
+  {
+    "slug": "remy-martin-vsop",
+    "nameZh": "人头马 VSOP",
+    "nameEn": "Rémy Martin V.S.O.P",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Cognac",
+    "tastingNotesZh": "大香槟区为主，果香与香草、雪茄盒气息平衡，质地圆润，适合边车与法国关系。",
+    "tastingNotesEn": "Grande Champagne dominant; balanced fruit with vanilla and cigar-box notes, rounded texture.",
+    "aromaTags": [
+      "stone_fruit",
+      "vanillin",
+      "oak_lactone",
+      "honey"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.remymartin.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  }
+]

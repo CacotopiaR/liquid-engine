@@ -1,0 +1,46 @@
+def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+def nodeCmd = { List<String> args ->
+    return isWindows ? (['cmd', '/c', 'node-utf8.cmd'] + args) : (['node'] + args)
+}
+
+pluginManagement {
+    def isWin = System.getProperty('os.name').toLowerCase().contains('windows')
+    def cmd = isWin
+        ? ["cmd", "/c", "node-utf8.cmd", "--print", "require.resolve('@react-native/gradle-plugin/package.json', { paths: [require.resolve('react-native/package.json')] })"]
+        : ["node", "--print", "require.resolve('@react-native/gradle-plugin/package.json', { paths: [require.resolve('react-native/package.json')] })"]
+    includeBuild(new File(cmd.execute(null, rootDir).text.trim()).getParentFile().toString())
+}
+plugins { id("com.facebook.react.settings") }
+
+extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
+  if (System.getenv('EXPO_USE_COMMUNITY_AUTOLINKING') == '1') {
+    ex.autolinkLibrariesFromCommand()
+  } else {
+    def command = nodeCmd([
+      '--no-warnings',
+      '--eval',
+      'require(require.resolve(\'expo-modules-autolinking\', { paths: [require.resolve(\'expo/package.json\')] }))(process.argv.slice(1))',
+      'react-native-config',
+      '--json',
+      '--platform',
+      'android'
+    ]).toList()
+    ex.autolinkLibrariesFromCommand(command)
+  }
+}
+
+rootProject.name = 'LiquidEngine'
+
+dependencyResolutionManagement {
+  versionCatalogs {
+    reactAndroidLibs {
+      from(files(new File(nodeCmd(["--print", "require.resolve('react-native/package.json')"]).execute(null, rootDir).text.trim(), "../gradle/libs.versions.toml")))
+    }
+  }
+}
+
+apply from: new File(nodeCmd(["--print", "require.resolve('expo/package.json')"]).execute(null, rootDir).text.trim(), "../scripts/autolinking.gradle");
+useExpoModules()
+
+include ':app'
+includeBuild(new File(nodeCmd(["--print", "require.resolve('@react-native/gradle-plugin/package.json', { paths: [require.resolve('react-native/package.json')] })"]).execute(null, rootDir).text.trim()).getParentFile())

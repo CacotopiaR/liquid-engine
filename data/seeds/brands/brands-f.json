@@ -1,0 +1,1125 @@
+[
+  {
+    "slug": "fonseca-bin-27-ruby-port",
+    "nameZh": "芳塞卡 27 号红宝石波特酒",
+    "nameEn": "Fonseca Bin No. 27 Finest Reserve Ruby Port",
+    "category": "modifier",
+    "abv": 20,
+    "origin": "Portugal, Douro",
+    "tastingNotesZh": "珍藏级红宝石波特，黑樱桃、黑加仑与黑莓果香饱满，伴随黑巧克力与紫罗兰花香，单宁扎实。",
+    "tastingNotesEn": "Reserve ruby port: plush black cherry, cassis and blackberry fruit backed by dark chocolate, violet florals and firm tannins.",
+    "aromaTags": [
+      "berry",
+      "stone_fruit",
+      "cocoa",
+      "alpha_ionone",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.fonseca.pt/",
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "henriques-rainwater-madeira",
+    "nameZh": "亨里克斯雨水马德拉酒",
+    "nameEn": "Henriques & Henriques Rainwater Madeira",
+    "category": "modifier",
+    "abv": 19,
+    "origin": "Portugal, Madeira",
+    "tastingNotesZh": "半干型马德拉，热化陈年赋予独特的焦糖、烤核桃、干杏脯与葫芦巴辛香，高酸度让收口极其清爽。",
+    "tastingNotesEn": "Medium-dry Madeira: estufagem heat-aging creates caramel, roasted walnut, dried apricot and sotolon spice, cut by piercing natural acidity.",
+    "aromaTags": [
+      "sotolon",
+      "caramel",
+      "furfural",
+      "stone_fruit",
+      "limonene"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.henriquesehenriques.pt/",
+    "notes": "ABV 19% 为官方标示值。中文名为音译 + 意译，非官方中文名。"
+  },
+  {
+    "slug": "pierre-ferrand-dry-curacao",
+    "nameZh": "费朗干型库拉索橙酒",
+    "nameEn": "Pierre Ferrand Dry Curaçao",
+    "category": "liqueur",
+    "abv": 40,
+    "brix": 21,
+    "ta": 0.15,
+    "origin": "France, Cognac",
+    "tastingNotesZh": "干邑与白兰地基底浸渍库拉索苦橙皮及烤香料，糖度低于传统三秒，烤榛子、香草与苦橙皮厚重平衡，古典与提基首选。",
+    "tastingNotesEn": "Cognac-and-brandy-based bitter orange liqueur with lower sugar than triple sec: bitter Lahara orange peel, toasted walnut, vanilla and oak.",
+    "aromaTags": [
+      "limonene",
+      "sinensal",
+      "oak_lactone",
+      "vanillin",
+      "furfural"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.pierreferrand.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "clement-creole-shrubb",
+    "nameZh": "克莱门特克里奥尔橙皮甜酒",
+    "nameEn": "Clément Créole Shrubb Orange Liqueur",
+    "category": "liqueur",
+    "abv": 40,
+    "origin": "France, Martinique",
+    "tastingNotesZh": "马提尼克黑白农业朗姆混合基底，浸渍日晒苦甜橙皮与肉桂、肉豆蔻，带甘蔗青草感与热带香料的橙酒。",
+    "tastingNotesEn": "White and aged Martinique agricole rum infused with sun-bleached bitter and sweet orange peel, cinnamon, nutmeg and cane sugar.",
+    "aromaTags": [
+      "limonene",
+      "sinensal",
+      "cinnamaldehyde",
+      "myristicin",
+      "cis3hexenol",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.rhumclement.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "mandarine-napoleon",
+    "nameZh": "拿破仑柑橘利口酒",
+    "nameEn": "Mandarine Napoléon",
+    "category": "liqueur",
+    "abv": 38,
+    "origin": "Belgium / France",
+    "tastingNotesZh": "西西里红橘与蜜柑皮浸渍后配入陈年干邑，比普通橙酒多出红茶、丁香、小豆蔻与橘子果酱的馥郁。",
+    "tastingNotesEn": "Sicilian mandarin peel distillate married with aged cognac and spices: tangerine marmalade, black tea, clove and cardamom.",
+    "aromaTags": [
+      "sinensal",
+      "limonene",
+      "beta_ionone",
+      "eugenol",
+      "cineole",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.mandarinenapoleon.com/",
+    "notes": "ABV 38% 为官方标示值。"
+  },
+  {
+    "slug": "italicus-rosolio-di-bergamotto",
+    "nameZh": "伊塔利库斯佛手柑利口酒",
+    "nameEn": "Italicus Rosolio di Bergamotto",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "Italy, Turin",
+    "tastingNotesZh": "卡拉布里亚佛手柑与西西里香橼为主角，罗马洋甘菊、薰衣草与玫瑰花瓣带来伯爵茶般的高雅花香柑橘调。",
+    "tastingNotesEn": "Calabrian bergamot and Sicilian cedro with Roman chamomile, lavender and yellow rose petals; Earl Grey tea-like floral citrus elegance.",
+    "aromaTags": [
+      "linalool",
+      "limonene",
+      "bergapten",
+      "geraniol",
+      "floral",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://rosolioitalicus.com/",
+    "notes": "ABV 20% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "velvet-falernum-taylor",
+    "nameZh": "约翰泰勒丝绒法勒南",
+    "nameEn": "John D. Taylor's Velvet Falernum",
+    "category": "liqueur",
+    "abv": 11,
+    "brix": 32,
+    "ta": 0.25,
+    "origin": "Barbados",
+    "tastingNotesZh": "巴巴多斯甘蔗糖浆利口酒，丁香、青柠皮、生姜与甜杏仁交织，度数低而黏稠，是玉米与油及所有提基配方的基石。",
+    "tastingNotesEn": "Barbadian spiced cane liqueur: clove, lime zest, fresh ginger and sweet almond in a low-proof syrupy frame; indispensable in Tiki and Corn 'n' Oil.",
+    "aromaTags": [
+      "eugenol",
+      "terpinene",
+      "gingerol",
+      "benzaldehyde",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.velvetfalernum.com/",
+    "notes": "ABV 11% 为官方标示值。中文名为音译 + 意译，非官方中文名。"
+  },
+  {
+    "slug": "st-elizabeth-allspice-dram",
+    "nameZh": "圣伊丽莎白多香果利口酒",
+    "nameEn": "St. Elizabeth Allspice Dram",
+    "category": "liqueur",
+    "abv": 22.5,
+    "brix": 28,
+    "ta": 0.1,
+    "origin": "Austria / Jamaica",
+    "tastingNotesZh": "牙买加朗姆浸渍多香果（众香子），一次性释放丁香、肉桂与肉豆蔻的三合一暖香料冲击，几滴或5毫升即足够。",
+    "tastingNotesEn": "Jamaican rum steeped with pimento berries: intense clove, cinnamon and nutmeg warmth; 5 ml seasons an entire cocktail.",
+    "aromaTags": [
+      "eugenol",
+      "cinnamaldehyde",
+      "myristicin",
+      "caramel",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.hausalpenz.com/",
+    "notes": "ABV 22.5% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "rothman-winter-creme-de-violette",
+    "nameZh": "罗斯曼与温特紫罗兰利口酒",
+    "nameEn": "Rothman & Winter Crème de Violette",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "Austria",
+    "tastingNotesZh": "阿尔卑斯山紫罗兰花瓣浸渍于葡萄烈酒，香气比吉法更清瘦高雅，不带重糖果感，是还原度最高的飞行（Aviation）用酒。",
+    "tastingNotesEn": "Alpine Queen Charlotte and March violet blossoms macerated in grape spirit: delicate, authentic violet aroma without heavy candy sweetness; the Aviation standard.",
+    "aromaTags": [
+      "alpha_ionone",
+      "beta_ionone",
+      "floral",
+      "geraniol",
+      "honey"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.hausalpenz.com/",
+    "notes": "ABV 20% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "rothman-winter-orchard-apricot",
+    "nameZh": "罗斯曼与温特果园杏味利口酒",
+    "nameEn": "Rothman & Winter Orchard Apricot Liqueur",
+    "category": "liqueur",
+    "abv": 24,
+    "origin": "Austria",
+    "tastingNotesZh": "多瑙河克洛斯特新堡杏果汁与杏白兰地调配，真实的鲜杏果酸与果核杏仁香，不甜腻。",
+    "tastingNotesEn": "Klosterneuburger apricot juice married with eau-de-vie of the same fruit: bright fresh apricot acidity and stone-pit almond depth.",
+    "aromaTags": [
+      "gamma_decalactone",
+      "gamma_undecalactone",
+      "stone_fruit",
+      "benzaldehyde",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.hausalpenz.com/",
+    "notes": "ABV 24% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "giffard-abricot-du-roussillon",
+    "nameZh": "吉法鲁西永杏味利口酒",
+    "nameEn": "Giffard Abricot du Roussillon",
+    "category": "liqueur",
+    "abv": 25,
+    "origin": "France, Angers",
+    "tastingNotesZh": "法国南部鲁西永红杏浸渍，果酱般的浓郁熟杏、蜂蜜、焦糖与一丝杏核微苦，酒体饱满。",
+    "tastingNotesEn": "Roussillon Rouge apricots macerated slowly: jammy ripe apricot, honey, caramel and a touch of almond-pit bitterness.",
+    "aromaTags": [
+      "gamma_decalactone",
+      "stone_fruit",
+      "benzaldehyde",
+      "honey",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 25% 为官方精品系列标示值。"
+  },
+  {
+    "slug": "giffard-banane-du-bresil",
+    "nameZh": "吉法巴西香蕉精品利口酒",
+    "nameEn": "Giffard Banane du Brésil",
+    "category": "liqueur",
+    "abv": 25,
+    "origin": "France, Angers",
+    "tastingNotesZh": "巴西香蕉浸渍并添入一丝干邑，呈现黄油煎熟香蕉、红糖与香草的真实烘烤果香，绝非泡泡糖香精味。",
+    "tastingNotesEn": "Brazilian bananas macerated and touched with cognac: flambéed bananas Foster, brown sugar and vanilla rather than synthetic candy ester.",
+    "aromaTags": [
+      "isoamyl_acetate",
+      "diacetyl",
+      "caramel",
+      "vanillin",
+      "tropical"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 25% 为官方精品系列标示值。与 16% 的经典款香蕉利口酒为不同产品线。"
+  },
+  {
+    "slug": "giffard-caribbean-pineapple",
+    "nameZh": "吉法加勒比菠萝利口酒",
+    "nameEn": "Giffard Caribbean Pineapple Liqueur",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "France, Angers",
+    "tastingNotesZh": "烤菠萝果肉浸渍于加勒比陈年朗姆，热带菠萝果酸、焦糖黄油与丁香暖香料兼具。",
+    "tastingNotesEn": "Roasted pineapple macerated with Caribbean rum and spices: caramelized pineapple, butter, clove and vanilla.",
+    "aromaTags": [
+      "ethyl_butyrate",
+      "allyl_hexanoate",
+      "tropical",
+      "caramel",
+      "eugenol",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 20% 为官方精品系列标示值。"
+  },
+  {
+    "slug": "giffard-creme-de-cacao-white",
+    "nameZh": "吉法白可可利口酒",
+    "nameEn": "Giffard Crème de Cacao (White)",
+    "category": "liqueur",
+    "abv": 25,
+    "origin": "France, Angers",
+    "tastingNotesZh": "可可豆蒸馏得到无色透明酒液，保留纯净牛奶巧克力与香草甜香而不给鸡尾酒染色，是二十世纪与亚历山大的标配。",
+    "tastingNotesEn": "Distilled cacao beans yielding a crystal-clear liqueur: milk chocolate and vanilla without staining light cocktails; essential for the Twentieth Century.",
+    "aromaTags": [
+      "cocoa",
+      "vanillin",
+      "dairy",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 25% 为官方标示值。"
+  },
+  {
+    "slug": "giffard-menthe-pastille",
+    "nameZh": "吉法白薄荷糖利口酒",
+    "nameEn": "Giffard Menthe-Pastille White Mint Liqueur",
+    "category": "liqueur",
+    "abv": 24,
+    "origin": "France, Angers",
+    "tastingNotesZh": "1885年创牌招牌款，英国米切姆胡椒薄荷精油酿制，无色透明，清冽通透的薄荷脑凉感，适合史汀格（Stinger）。",
+    "tastingNotesEn": "Flagship 1885 recipe made from Mitcham peppermint oil: crystal clear, bracing menthol coolness with clean sugar; built for a Stinger.",
+    "aromaTags": [
+      "menthol",
+      "menthone",
+      "cineole",
+      "cis3hexenol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 24% 为官方标示值。"
+  },
+  {
+    "slug": "giffard-wild-elderflower",
+    "nameZh": "吉法野生接骨木花利口酒",
+    "nameEn": "Giffard Wild Elderflower Liqueur",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "France, Angers",
+    "tastingNotesZh": "野生采摘接骨木花干花浸渍，比圣杰曼多一分荔枝、蜂蜜、干草本与微酸感，花香持久。",
+    "tastingNotesEn": "Wild-harvested dried elderflowers: lychee, wildflower honey and a slightly drier, more herbal profile than St-Germain.",
+    "aromaTags": [
+      "floral",
+      "nerol",
+      "geraniol",
+      "indole",
+      "skatole",
+      "honey",
+      "tropical"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 20% 为官方精品系列标示值。"
+  },
+  {
+    "slug": "giffard-pamplemousse-rose",
+    "nameZh": "吉法粉红西柚利口酒",
+    "nameEn": "Giffard Crème de Pamplemousse Rose",
+    "category": "liqueur",
+    "abv": 16,
+    "origin": "France, Angers",
+    "tastingNotesZh": "粉红葡萄柚果皮浸渍，圆柚酮的清爽微苦与柑橘果香突出，常与龙舌兰、金酒或雪莉酒搭配。",
+    "tastingNotesEn": "Pink grapefruit zest maceration: bright nootkatone citrus oil and zesty pith bitterness balanced by fruit sweetness.",
+    "aromaTags": [
+      "nootkatone",
+      "limonene",
+      "citral",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 16% 为官方标示值。"
+  },
+  {
+    "slug": "mr-black-cold-brew-coffee",
+    "nameZh": "黑先生冷萃咖啡利口酒",
+    "nameEn": "Mr Black Cold Brew Coffee Liqueur",
+    "category": "liqueur",
+    "abv": 23,
+    "brix": 18,
+    "ta": 0.25,
+    "origin": "Australia",
+    "tastingNotesZh": "精品阿拉比卡冷萃咖啡与澳大利亚小麦伏特加调配，糖度比甘露低一半，突出浓缩咖啡的苦香、黑巧与果酸。",
+    "tastingNotesEn": "Specialty Arabica cold-brew coffee and Australian wheat vodka with half the sugar of traditional coffee liqueurs: bold espresso roast, dark chocolate and bright coffee acidity.",
+    "aromaTags": [
+      "coffee",
+      "cocoa",
+      "furfural",
+      "caramel",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://mrblack.co/",
+    "notes": "ABV 23%（美版及现行国际版；澳洲早期版本为 25%）。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "licor-43-original",
+    "nameZh": "西班牙 43 号香草利口酒",
+    "nameEn": "Licor 43 Original",
+    "category": "liqueur",
+    "abv": 31,
+    "origin": "Spain, Cartagena",
+    "tastingNotesZh": "43种地中海柑橘与草本香料配方，马达加斯加香草、太妃糖、甜橙花与肉桂暖调最为突出，与浓缩咖啡极搭。",
+    "tastingNotesEn": "Spanish liqueur of 43 botanicals led by bright vanilla, butterscotch, orange blossom and warm cinnamon; classic in a Carajillo.",
+    "aromaTags": [
+      "vanillin",
+      "caramel",
+      "limonene",
+      "nerol",
+      "cinnamaldehyde"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.licor43.com/",
+    "notes": "ABV 31% 为官方标示值。"
+  },
+  {
+    "slug": "passoa-passion-fruit",
+    "nameZh": "帕索亚百香果利口酒",
+    "nameEn": "Passoã Passion Fruit Liqueur",
+    "category": "liqueur",
+    "abv": 17,
+    "origin": "France",
+    "tastingNotesZh": "百香果汁酿造的艳红利口酒，热带百香果、红莓与柑橘酸甜明快，是色情明星马天尼（Pornstar Martini）的标配。",
+    "tastingNotesEn": "Passion-fruit liqueur with tangy tropical fruit, red berry and citrus notes; the standard modifier in a Pornstar Martini.",
+    "aromaTags": [
+      "tropical",
+      "ethyl_butyrate",
+      "berry",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.passoa.com/",
+    "notes": "ABV 17% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "chinola-passion-fruit",
+    "nameZh": "奇诺拉百香果利口酒",
+    "nameEn": "Chinola Passion Fruit Liqueur",
+    "category": "liqueur",
+    "abv": 21,
+    "origin": "Dominican Republic",
+    "tastingNotesZh": "多米尼加新鲜百香果原浆配中性烈酒，不加人工色素，浓烈的天然百香果酸度与热带果香，比商业果味酒真实得多。",
+    "tastingNotesEn": "Fresh Dominican passion fruit macerated in spirit with no artificial colour: electric natural tartness and dense tropical fruit pulp.",
+    "aromaTags": [
+      "tropical",
+      "ethyl_butyrate",
+      "citral",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://chinola.com/",
+    "notes": "ABV 21% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "ancho-reyes-original-chile",
+    "nameZh": "安乔雷耶斯烟熏辣椒利口酒",
+    "nameEn": "Ancho Reyes Original Ancho Chile Liqueur",
+    "category": "liqueur",
+    "abv": 40,
+    "origin": "Mexico, Puebla",
+    "tastingNotesZh": "普埃布拉晒干波布拉诺红辣椒浸渍，烟熏辣椒、可可、肉桂、酸角与李子干的深沉辛辣甜感，玛格丽特的绝佳辛香副手。",
+    "tastingNotesEn": "Sun-dried ancho chiles steeped in cane spirit: smoky chile heat, cocoa, cinnamon, tamarind and dried plum.",
+    "aromaTags": [
+      "smoke",
+      "piperine",
+      "cocoa",
+      "cinnamaldehyde",
+      "stone_fruit"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://anchoreyes.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "ancho-reyes-verde-poblano",
+    "nameZh": "安乔雷耶斯青椒利口酒",
+    "nameEn": "Ancho Reyes Verde Poblano Liqueur",
+    "category": "liqueur",
+    "abv": 40,
+    "origin": "Mexico, Puebla",
+    "tastingNotesZh": "新鲜采摘的烤波布拉诺青椒酿造，生青青椒、烤凤梨与草本的清脆辣感，适合搭配银龙舌兰与金酒。",
+    "tastingNotesEn": "Fire-roasted fresh green poblano chiles: crisp vegetal green pepper, herbal brightness and roasted pineapple heat.",
+    "aromaTags": [
+      "vegetal",
+      "cis3hexenol",
+      "piperine",
+      "tropical"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://anchoreyes.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "domaine-de-canton-ginger",
+    "nameZh": "坎顿庄园生姜利口酒",
+    "nameEn": "Domaine de Canton French Ginger Liqueur",
+    "category": "liqueur",
+    "abv": 28,
+    "origin": "France",
+    "tastingNotesZh": "越南嫩姜浸渍并调入干邑、香草与普罗旺斯蜂蜜，辛辣姜味圆润雅致，可替代姜糖浆并同时提升酒体。",
+    "tastingNotesEn": "Baby Vietnamese ginger steeped with cognac, Tahitian vanilla and Provencal honey: candied ginger heat with a refined brandy backbone.",
+    "aromaTags": [
+      "gingerol",
+      "shogaol",
+      "honey",
+      "vanillin",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.domainedecanton.com/",
+    "notes": "ABV 28% 为官方标示值。"
+  },
+  {
+    "slug": "luxardo-maraska-cherry",
+    "nameZh": "路萨朵桑格莫拉克樱桃利口酒",
+    "nameEn": "Luxardo Sangue Morlacco Cherry Liqueur",
+    "category": "liqueur",
+    "abv": 30,
+    "origin": "Italy, Torreglia",
+    "tastingNotesZh": "马拉斯卡酸樱桃纯果汁发酵并置于橡木桶陈年，深红酒液充满酸樱桃果肉、黑巧克力与肉桂丁香，血与沙（Blood and Sand）首选。",
+    "tastingNotesEn": "Fermented Marasca sour cherry juice aged in oak vats: dark ruby fruit, sour cherry, dark chocolate and warm spice for a Blood and Sand.",
+    "aromaTags": [
+      "berry",
+      "stone_fruit",
+      "benzaldehyde",
+      "cocoa",
+      "cinnamaldehyde"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.luxardo.it/",
+    "notes": "ABV 30% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "luxardo-amaretto-di-saschira",
+    "nameZh": "路萨朵萨斯基拉杏仁利口酒",
+    "nameEn": "Luxardo Amaretto di Saschira",
+    "category": "liqueur",
+    "abv": 28,
+    "origin": "Italy, Torreglia",
+    "tastingNotesZh": "桃核、杏核与苦杏仁蒸馏提取，比帝萨诺更偏干爽，苦杏仁蛋白饼与香草收尾干净。",
+    "tastingNotesEn": "Distilled from peach, apricot and cherry pits: drier and more authentic bitter-almond marzipan character than Disaronno.",
+    "aromaTags": [
+      "benzaldehyde",
+      "vanillin",
+      "caramel",
+      "stone_fruit"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.luxardo.it/",
+    "notes": "ABV 28% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "luxardo-bitter-bianco",
+    "nameZh": "路萨朵白苦味酒",
+    "nameEn": "Luxardo Bitter Bianco",
+    "category": "liqueur",
+    "abv": 30,
+    "origin": "Italy, Torreglia",
+    "tastingNotesZh": "将苦味草本与柑橘重新蒸馏为无色透明酒液，并强化罗马艾草与百里香，是透明白色尼格罗尼的利器。",
+    "tastingNotesEn": "Redistilled clear bitter aperitivo fortified with Roman wormwood: bitter orange, thyme, eucalyptus and gentian without red dye.",
+    "aromaTags": [
+      "bitter_herbal",
+      "limonene",
+      "camphor",
+      "thymol",
+      "cineole"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.luxardo.it/",
+    "notes": "ABV 30% 为官方标示值。"
+  },
+  {
+    "slug": "branca-menta",
+    "nameZh": "布兰卡薄荷苦精酒",
+    "nameEn": "Branca Menta",
+    "category": "liqueur",
+    "abv": 28,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "在费奈布兰卡的27种苦草本基础上加入高比例皮埃蒙特椒样薄荷精油，冰凉薄荷脑与深沉药草苦甜交融。",
+    "tastingNotesEn": "Fernet-Branca's herbal base enriched with Piedmontese peppermint essential oil: glacial menthol coolness over dark bittersweet herbs.",
+    "aromaTags": [
+      "menthol",
+      "menthone",
+      "bitter_herbal",
+      "camphor",
+      "cineole"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.fernetbranca.com/",
+    "notes": "ABV 28%（欧版现行度数；美版部分装瓶为 30%）。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "amaro-lucano-anniversario",
+    "nameZh": "卢卡诺苦味酒",
+    "nameEn": "Amaro Lucano",
+    "category": "liqueur",
+    "abv": 28,
+    "origin": "Italy, Basilicata",
+    "tastingNotesZh": "南意巴斯利卡塔30余种草本配方，苦艾、接骨木、鼠尾草与苦橙皮均衡，甜苦适中，带温暖可可与肉桂尾韵。",
+    "tastingNotesEn": "Southern Italian amaro of over 30 herbs: wormwood, elderberry, clary sage and bitter orange over a balanced cocoa-cinnamon finish.",
+    "aromaTags": [
+      "bitter_herbal",
+      "carvacrol",
+      "limonene",
+      "camphor",
+      "cocoa",
+      "cinnamaldehyde"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.amarolucano.it/",
+    "notes": "ABV 28% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "amaro-meletti",
+    "nameZh": "梅莱蒂苦味酒",
+    "nameEn": "Amaro Meletti",
+    "category": "liqueur",
+    "abv": 32,
+    "origin": "Italy, Marche",
+    "tastingNotesZh": "紫罗兰、藏红花与八角茴香花香明显，焦糖甜感温柔包裹龙胆苦味，是花香型阿玛罗的代表作。",
+    "tastingNotesEn": "Floral medium-bodied amaro: violet, saffron and anise blossom over soft caramel and gentian root.",
+    "aromaTags": [
+      "alpha_ionone",
+      "floral",
+      "anethole",
+      "caramel",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.meletti.it/",
+    "notes": "ABV 32% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "amaro-ciociaro",
+    "nameZh": "乔恰罗苦味酒",
+    "nameEn": "Amaro Ciociaro",
+    "category": "liqueur",
+    "abv": 30,
+    "origin": "Italy, Lazio",
+    "tastingNotesZh": "1873年修道院配方，深色焦糖、黑巧、蜜饯橙皮与没药苦感并重，是布鲁克林鸡尾酒（Brooklyn）中经典派皮孔的常用替代。",
+    "tastingNotesEn": "1873 Lazio recipe: dark caramel, bittersweet chocolate, candied orange peel and myrrh; the standard Amer Picon substitute in a Brooklyn.",
+    "aromaTags": [
+      "bitter_herbal",
+      "limonene",
+      "sinensal",
+      "caramel",
+      "cocoa"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://paolucciliquori.com/",
+    "notes": "ABV 30% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "amaro-braulio",
+    "nameZh": "布劳略高山苦味酒",
+    "nameEn": "Braulio Amaro Alpino",
+    "category": "liqueur",
+    "abv": 21,
+    "origin": "Italy, Lombardy (Bormio)",
+    "tastingNotesZh": "阿尔卑斯山松针、薄荷、龙胆根与洋甘菊在斯拉沃尼亚橡木桶陈年两年，清冽森林气息如高山空气。",
+    "tastingNotesEn": "Alpine amaro aged two years in Slavonian oak: pine needles, peppermint, gentian root, wormwood and chamomile.",
+    "aromaTags": [
+      "camphor",
+      "menthol",
+      "bitter_herbal",
+      "cineole",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.amarobraulio.com/",
+    "notes": "ABV 21% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "zucca-rabarbaro-amaro",
+    "nameZh": "祖卡大黄苦味酒",
+    "nameEn": "Zucca Rabarbaro Amaro",
+    "category": "liqueur",
+    "abv": 16,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "中国掌叶大黄根茎为主料，带有极具辨识度的烟熏泥土感、烘烤焦糖与微咸植物苦韵，低度数易调配。",
+    "tastingNotesEn": "Chinese rhubarb rhizome base: distinctive smoky-earthy rootiness, roasted caramel and savoury vegetal bitterness at 16% ABV.",
+    "aromaTags": [
+      "smoke",
+      "guaiacol",
+      "bitter_herbal",
+      "geosmin",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.illva.com/",
+    "notes": "ABV 16% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "cardamaro-vino-amaro",
+    "nameZh": "卡达玛罗刺蓟苦味酒",
+    "nameEn": "Cardamaro Vino Amaro",
+    "category": "liqueur",
+    "abv": 17,
+    "origin": "Italy, Piedmont",
+    "tastingNotesZh": "葡萄酒基底的阿玛罗（Vino Amaro），刺蓟与水飞蓟配以小豆蔻、蜂蜜和烤杏仁，兼具雪莉酒的坚果感与草本微苦。",
+    "tastingNotesEn": "Wine-based Piedmontese amaro infused with cardoon and blessed thistle: cardamom, honey, roasted almond and gentle herbal bitterness.",
+    "aromaTags": [
+      "bitter_herbal",
+      "cineole",
+      "honey",
+      "benzaldehyde",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.hausalpenz.com/",
+    "notes": "ABV 17% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "salers-gentiane-aperitif",
+    "nameZh": "萨莱尔龙胆草开胃酒",
+    "nameEn": "Salers Gentiane Apéritif",
+    "category": "liqueur",
+    "abv": 16,
+    "origin": "France, Massif Central (Auvergne)",
+    "tastingNotesZh": "奥弗涅火山高原野生黄龙胆根在橡木桶浸渍陈年，比苏兹更干、泥土与湿根茎的质朴苦味更纯粹。",
+    "tastingNotesEn": "Wild Auvergne yellow gentian root aged in oak vats: drier, earthier and more assertively root-bitter than Suze.",
+    "aromaTags": [
+      "bitter_herbal",
+      "geosmin",
+      "2_mib",
+      "vegetal",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.salers-gentiane.fr/",
+    "notes": "ABV 16% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "becherovka-original",
+    "nameZh": "贝赫罗夫卡捷克草本利口酒",
+    "nameEn": "Becherovka Original",
+    "category": "liqueur",
+    "abv": 38,
+    "origin": "Czech Republic, Karlovy Vary",
+    "tastingNotesZh": "捷克温泉城秘方，肉桂、丁香、生姜与苦橙皮极为突出，比野格更偏干爽辛香，仿佛液态圣诞姜饼。",
+    "tastingNotesEn": "Karlovy Vary herbal liqueur: cinnamon, clove, ginger and bitter orange peel up front; drier and more baking-spice driven than Jägermeister.",
+    "aromaTags": [
+      "cinnamaldehyde",
+      "eugenol",
+      "gingerol",
+      "bitter_herbal",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.becherovka.com/",
+    "notes": "ABV 38% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "regans-orange-bitters-no6",
+    "nameZh": "里根六号橙味苦精",
+    "nameEn": "Regan's Orange Bitters No. 6",
+    "category": "bitters",
+    "abv": 45,
+    "origin": "United States, Louisiana",
+    "tastingNotesZh": "调酒宗师加里里根研发，苦橙皮之外有极鲜明的小豆蔻、芫荽籽、肉桂与金鸡纳辛香，干马天尼与曼哈顿标配。",
+    "tastingNotesEn": "Gary Regan's recipe: bitter orange peel backed by bold cardamom, coriander seed, cinchona and cinnamon spice.",
+    "aromaTags": [
+      "limonene",
+      "cineole",
+      "linalool",
+      "bitter_herbal",
+      "cinnamaldehyde"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.sazerac.com/",
+    "notes": "ABV 45% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "fee-brothers-west-indian-orange",
+    "nameZh": "费氏西印度橙味苦精",
+    "nameEn": "Fee Brothers West Indian Orange Bitters",
+    "category": "bitters",
+    "abv": 9,
+    "origin": "United States, New York",
+    "tastingNotesZh": "甘油基底的西印度日晒苦橙皮苦精，亮丽的鲜橙果皮油香如阳光般直接，香料感少而果香最纯。",
+    "tastingNotesEn": "Glycerin-based West Indian sun-dried orange peel bitters: bright, juicy sweet-and-bitter orange zest with minimal spice.",
+    "aromaTags": [
+      "limonene",
+      "sinensal",
+      "citral",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.feebrothers.com/",
+    "notes": "ABV 9% 为官方瓶标值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "fee-brothers-aztec-chocolate",
+    "nameZh": "费氏阿兹特克巧克力苦精",
+    "nameEn": "Fee Brothers Aztec Chocolate Bitters",
+    "category": "bitters",
+    "abv": 2.5,
+    "origin": "United States, New York",
+    "tastingNotesZh": "可可、肉桂、香草与辣椒的墨西哥热巧风味，滴入龙舌兰古典、黑麦或陈年朗姆能立刻拉出深邃烘焙感。",
+    "tastingNotesEn": "Cocoa, cinnamon, vanilla and chile pepper inspired by Mexican spiced chocolate; pairs naturally with reposado tequila, rye or aged rum.",
+    "aromaTags": [
+      "cocoa",
+      "cinnamaldehyde",
+      "vanillin",
+      "piperine"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.feebrothers.com/",
+    "notes": "ABV 2.5% 为官方瓶标值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "fee-brothers-black-walnut",
+    "nameZh": "费氏黑胡桃苦精",
+    "nameEn": "Fee Brothers Black Walnut Bitters",
+    "category": "bitters",
+    "abv": 6.4,
+    "origin": "United States, New York",
+    "tastingNotesZh": "浓郁烤黑胡桃、枫糖与木质单宁香气，为无坚果过敏风险的配方提供强烈的烘烤坚果尾韵。",
+    "tastingNotesEn": "Rich roasted black walnut, maple-like sotolon and woody tannin depth; adds nutty complexity to Old Fashioneds and Manhattans.",
+    "aromaTags": [
+      "furfural",
+      "sotolon",
+      "oak_lactone",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.feebrothers.com/",
+    "notes": "ABV 6.4% 为官方瓶标值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "fee-brothers-rhubarb-bitters",
+    "nameZh": "费氏大黄苦精",
+    "nameEn": "Fee Brothers Rhubarb Bitters",
+    "category": "bitters",
+    "abv": 4.5,
+    "origin": "United States, New York",
+    "tastingNotesZh": "清新酸亮的大黄根茎与红莓果香，带一丝草本涩感，适合提亮金酒、起泡酒与夏日长饮。",
+    "tastingNotesEn": "Tart, zesty garden rhubarb and red-berry brightness with a crisp astringent edge; lifts gin sours and spritzes.",
+    "aromaTags": [
+      "berry",
+      "vegetal",
+      "bitter_herbal",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.feebrothers.com/",
+    "notes": "ABV 4.5% 为官方瓶标值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "fee-brothers-celery-bitters",
+    "nameZh": "费氏芹菜苦精",
+    "nameEn": "Fee Brothers Celery Bitters",
+    "category": "bitters",
+    "abv": 1.4,
+    "origin": "United States, New York",
+    "tastingNotesZh": "鲜明的芹菜籽、生青蔬菜与微咸鲜味，在血腥玛丽、干马天尼与龙舌兰酸酒里起到极佳的咸鲜提味作用。",
+    "tastingNotesEn": "Crisp celery seed, green vegetal snap and savoury umami; built for Bloody Marys, Gibson Martinis and agave sours.",
+    "aromaTags": [
+      "vegetal",
+      "cis3hexenol",
+      "umami",
+      "saline"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.feebrothers.com/",
+    "notes": "ABV 1.4% 为官方瓶标值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "fee-brothers-grapefruit-bitters",
+    "nameZh": "费氏西柚苦精",
+    "nameEn": "Fee Brothers Grapefruit Bitters",
+    "category": "bitters",
+    "abv": 17.7,
+    "origin": "United States, New York",
+    "tastingNotesZh": "圆柚酮的西柚皮苦香集中，给海明威大吉利、帕洛玛与金汤力补足顶层柑橘精油爆破感。",
+    "tastingNotesEn": "Concentrated grapefruit pith and nootkatone zest; sharpens Hemingway Daiquiris, Palomas and Gin & Tonics.",
+    "aromaTags": [
+      "nootkatone",
+      "limonene",
+      "citral",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.feebrothers.com/",
+    "notes": "ABV 17.7% 为官方瓶标值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "fee-brothers-peach-bitters",
+    "nameZh": "费氏桃味苦精",
+    "nameEn": "Fee Brothers Peach Bitters",
+    "category": "bitters",
+    "abv": 1.7,
+    "origin": "United States, New York",
+    "tastingNotesZh": "熟白桃果香与核果仁微苦结合，是三叶草俱乐部、薄荷朱莉普与波本茶饮的经典点睛苦精。",
+    "tastingNotesEn": "Juicy ripe peach aroma over a light bitter-kernel finish; classic in Mint Juleps, Trident and bourbon smash recipes.",
+    "aromaTags": [
+      "gamma_decalactone",
+      "stone_fruit",
+      "benzaldehyde",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.feebrothers.com/",
+    "notes": "ABV 1.7% 为官方瓶标值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "fee-brothers-cardamom-bitters",
+    "nameZh": "费氏小豆蔻苦精",
+    "nameEn": "Fee Brothers Cardamom Bitters",
+    "category": "bitters",
+    "abv": 5.9,
+    "origin": "United States, New York",
+    "tastingNotesZh": "危地马拉绿豆蔻的桉叶素清凉辛香与柠檬感极为奔放，一两滴即可打通金酒、梨子或咖啡配方的香气。",
+    "tastingNotesEn": "Guatemalan green cardamom pods: aromatic 1,8-cineole coolness and lemony spice that bridges gin, pear and coffee.",
+    "aromaTags": [
+      "cineole",
+      "terpinene",
+      "limonene",
+      "eugenol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.feebrothers.com/",
+    "notes": "ABV 5.9% 为官方瓶标值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "bittermens-xocolatl-mole",
+    "nameZh": "苦人索科拉特摩尔苦精",
+    "nameEn": "Bittermens Xocolatl Mole Bitters",
+    "category": "bitters",
+    "abv": 53,
+    "origin": "United States, Louisiana",
+    "tastingNotesZh": "现代鸡尾酒复兴名作，可可豆、肉桂与墨西哥干辣椒高酒精度浸渍，比费氏巧克力苦精更干、更辛辣深邃。",
+    "tastingNotesEn": "Craft cocktail staple inspired by Oaxacan mole: cacao nibs, cinnamon and smoky chile at 53% ABV; bone-dry and deeply spiced.",
+    "aromaTags": [
+      "cocoa",
+      "cinnamaldehyde",
+      "piperine",
+      "smoke",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.bittermens.com/",
+    "notes": "ABV 53% 为官方标示值。中文名为意译 + 音译，非官方中文名。"
+  },
+  {
+    "slug": "bittermens-elemakule-tiki",
+    "nameZh": "苦人提基香料苦精",
+    "nameEn": "Bittermens 'Elemakule Tiki Bitters",
+    "category": "bitters",
+    "abv": 44,
+    "origin": "United States, Louisiana",
+    "tastingNotesZh": "浓缩肉桂、多香果、丁香、生姜与鲜青柠皮，几滴即可赋予任何朗姆或威士忌鸡尾酒完整的提基香料骨架。",
+    "tastingNotesEn": "Concentrated cinnamon, allspice, clove, fresh ginger and lime peel; instant Tiki spice scaffolding in a dropper bottle.",
+    "aromaTags": [
+      "cinnamaldehyde",
+      "eugenol",
+      "gingerol",
+      "terpinene",
+      "myristicin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.bittermens.com/",
+    "notes": "ABV 44% 为官方标示值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "bittermens-hopped-grapefruit",
+    "nameZh": "苦人酒花西柚苦精",
+    "nameEn": "Bittermens Hopped Grapefruit Bitters",
+    "category": "bitters",
+    "abv": 53,
+    "origin": "United States, Louisiana",
+    "tastingNotesZh": "太平洋西北苦型啤酒花与葡萄柚皮结合，松脂、百香果与西柚白瓤的清苦极具穿透力。",
+    "tastingNotesEn": "Pacific Northwest aroma hops paired with grapefruit rind: resinous pine, passionfruit and crisp pith bitterness.",
+    "aromaTags": [
+      "nootkatone",
+      "limonene",
+      "terpinene",
+      "bitter_herbal",
+      "tropical"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.bittermens.com/",
+    "notes": "ABV 53% 为官方标示值。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "small-hand-foods-grenadine",
+    "nameZh": "小手作真实石榴糖浆",
+    "nameEn": "Small Hand Foods Real Grenadine",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 55,
+    "ta": 0.8,
+    "origin": "United States, California",
+    "tastingNotesZh": "鲜榨石榴汁、蔗糖与少许橙花水熬制，真实的红石榴酸甜单宁与橙花清香，杰克玫瑰与巴卡第鸡尾酒必备。",
+    "tastingNotesEn": "Real pomegranate juice, cane sugar and orange blossom water: tart red-fruit tannin and floral lift for a proper Jack Rose or Bacardi Cocktail.",
+    "aromaTags": [
+      "berry",
+      "nerol",
+      "floral",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://smallhandfoods.com/",
+    "notes": "ABV 0% 为无酒精糖浆。中文名为意译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "bg-reynolds-rich-demerara",
+    "nameZh": "雷诺兹德梅拉拉黑糖浆",
+    "nameEn": "B.G. Reynolds Rich Demerara Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 65,
+    "ta": 0.05,
+    "origin": "United States",
+    "tastingNotesZh": "2:1 浓度德梅拉拉原蔗糖浆，带有白糖浆没有的太妃糖、焦糖、甘蔗蜜与轻微烘焙木质感，陈年烈酒古典与提基标配。",
+    "tastingNotesEn": "Rich 2:1 unrefined Demerara cane syrup: toffee, molasses and warm caramelized depth that anchors aged-spirit Old Fashioneds and Tiki drinks.",
+    "aromaTags": [
+      "caramel",
+      "maltol",
+      "sotolon",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://bgreynolds.com/",
+    "notes": "ABV 0% 为无酒精糖浆。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "monin-cinnamon-syrup",
+    "nameZh": "莫林肉桂糖浆",
+    "nameEn": "Monin Cinnamon Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 60,
+    "ta": 0.05,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "锡兰肉桂提取物调配，温暖辛甜的肉桂醛气息，是僵尸（Zombie）、唐的混调（Don's Mix）与秋冬酸酒的常用糖浆。",
+    "tastingNotesEn": "Ceylon cinnamon bark extract in pure cane syrup: warm, spicy cinnamaldehyde sweetness for Zombies, Don's Mix and autumn sours.",
+    "aromaTags": [
+      "cinnamaldehyde",
+      "eugenol",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.monin.com/",
+    "notes": "ABV 0% 为无酒精糖浆。"
+  },
+  {
+    "slug": "monin-raspberry-syrup",
+    "nameZh": "莫林覆盆子糖浆",
+    "nameEn": "Monin Raspberry Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 58,
+    "ta": 0.6,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "高浓度覆盆子果汁糖浆，鲜亮树莓果酸与花香，是三叶草俱乐部（Clover Club）的经典无酒精风味来源。",
+    "tastingNotesEn": "Concentrated raspberry juice syrup: bright berry tartness and floral raspberry ketone; the classic Clover Club sweetener.",
+    "aromaTags": [
+      "raspberry_ketone",
+      "mesifurane",
+      "berry",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.monin.com/",
+    "notes": "ABV 0% 为无酒精糖浆。"
+  },
+  {
+    "slug": "fever-tree-ginger-beer",
+    "nameZh": "菲弗树姜汁啤酒",
+    "nameEn": "Fever-Tree Premium Ginger Beer",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 9.5,
+    "ta": 0.15,
+    "origin": "United Kingdom",
+    "tastingNotesZh": "科特迪瓦、尼日利亚与印度三种生姜酿造的无酒精姜汁汽水，姜辣素辛辣持久且不齁甜，莫斯科骡子与月黑风高标配。",
+    "tastingNotesEn": "Non-alcoholic brewed ginger beer using three origins of ginger root: assertive, lasting gingerol heat without cloying sugar; standard for mules and bucks.",
+    "aromaTags": [
+      "gingerol",
+      "shogaol",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://fever-tree.com/",
+    "notes": "ABV 0% 为无酒精碳酸辅料。"
+  },
+  {
+    "slug": "fever-tree-ginger-ale",
+    "nameZh": "菲弗树干姜水",
+    "nameEn": "Fever-Tree Premium Ginger Ale",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 8.5,
+    "ta": 0.12,
+    "origin": "United Kingdom",
+    "tastingNotesZh": "比姜汁啤酒更通透清雅，生姜精油伴随焦糖与柑橘香，不会掩盖威士忌或干邑本身细腻的桶陈风味。",
+    "tastingNotesEn": "Cleaner and lighter than ginger beer: essential ginger oils with subtle caramel and citrus that flatter aged whiskies and cognac.",
+    "aromaTags": [
+      "gingerol",
+      "caramel",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://fever-tree.com/",
+    "notes": "ABV 0% 为无酒精碳酸辅料。"
+  },
+  {
+    "slug": "fever-tree-club-soda",
+    "nameZh": "菲弗树苏打水",
+    "nameEn": "Fever-Tree Club Soda",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0.05,
+    "origin": "United Kingdom",
+    "tastingNotesZh": "软水与碳酸氢钠调制的高气压苏打水，无糖，微弱矿物咸感能放大威士忌高球、柯林斯与美式开胃酒的香气。",
+    "tastingNotesEn": "High-carbonation spring water with sodium bicarbonate: zero sugar, clean mineral lift for Highballs, Collinses and Americanos.",
+    "aromaTags": [
+      "mineral",
+      "saline"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://fever-tree.com/",
+    "notes": "ABV 0% 为无酒精碳酸辅料。"
+  },
+  {
+    "slug": "la-marca-prosecco-doc",
+    "nameZh": "拉玛卡普罗塞克起泡酒",
+    "nameEn": "La Marca Prosecco DOC",
+    "category": "modifier",
+    "abv": 11,
+    "brix": 1.5,
+    "ta": 0.6,
+    "origin": "Italy, Veneto (Treviso)",
+    "tastingNotesZh": "格雷拉葡萄酿造的意大利干型起泡酒，青苹果、白桃、柠檬与白花香气清爽，阿佩罗橙光（Aperol Spritz）与贝里尼标配。",
+    "tastingNotesEn": "Veneto Glera sparkling wine: crisp green apple, white peach, lemon and honeysuckle florals; the canonical top-up for Spritzes and Bellinis.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "gamma_decalactone",
+      "limonene",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.lamarcaprosecco.com/",
+    "notes": "ABV 11% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  }
+]

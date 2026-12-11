@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "LiquidEngine",
+    "slug": "liquid-engine",
+    "version": "0.2.9",
+    "orientation": "portrait",
+    "scheme": "liquidengine",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B0E14",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "backgroundColor": "#0B0E14",
+      "resizeMode": "contain"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.liquid.engine"
+    },
+    "android": {
+      "package": "app.liquid.engine",
+      "versionCode": 11,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B0E14"
+      },
+      "permissions": ["android.permission.CAMERA"]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "允许访问相册以选择酒瓶照片进行风味识别",
+          "cameraPermission": "允许使用相机拍摄酒瓶标签进行风味识别",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
+            "minSdkVersion": 24,
+            "buildToolsVersion": "35.0.0",
+            "enableProguardInReleaseBuilds": false,
+            "extraProguardRules": "",
+            "packagingOptions": {
+              "pickFirst": ["**/libc++_shared.so", "**/libjsc.so"]
+            }
+          }
+        }
+      ]
+    ],
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

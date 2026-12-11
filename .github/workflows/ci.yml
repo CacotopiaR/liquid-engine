@@ -1,0 +1,54 @@
+name: CI — Engine, Types & Seeds Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Engine Purity, Tests & Data Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Engine purity gate (@liquid/core zero React/DOM/Native deps)
+        run: pnpm verify:engine
+
+      - name: TypeScript strict typecheck (all workspace packages)
+        run: pnpm typecheck
+
+      - name: ESLint (mobile hooks & rules)
+        run: pnpm lint
+
+      - name: Unit tests & golden mixology benchmarks (<= +-0.1% tolerance)
+        run: pnpm test
+
+      - name: UI error boundary & transfer safety probes
+        run: |
+          pnpm verify:ui
+          pnpm exec tsx scripts/verify-transfer-safety.ts
+
+      - name: Seed JSON format, Schema & referential integrity validation
+        run: pnpm validate:data
+
+      - name: Open-source hygiene guard (no local paths, passwords, or tokens)
+        run: pnpm verify:hygiene

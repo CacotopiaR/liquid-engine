@@ -1,0 +1,91 @@
+[
+  {
+    "id": "recipe-daiquiri",
+    "categoryId": "cat-classic",
+    "name": "Daiquiri 大吉利",
+    "technique": "shaken",
+    "lines": [
+      {
+        "ingredientId": "spirit-white-rum",
+        "volumeMl": 60
+      },
+      {
+        "ingredientId": "acid-lime-juice",
+        "volumeMl": 20
+      },
+      {
+        "ingredientId": "syrup-simple-1-1",
+        "volumeMl": 15
+      }
+    ],
+    "glasswareMl": 120,
+    "aromaTags": [
+      "tropical",
+      "limonene",
+      "citral"
+    ],
+    "servings": 1,
+    "notes": "IBA 经典配方：6:2:1.5"
+  },
+  {
+    "id": "recipe-manhattan",
+    "categoryId": "cat-classic",
+    "name": "Manhattan 曼哈顿",
+    "technique": "stirred",
+    "lines": [
+      {
+        "ingredientId": "spirit-rye-whiskey",
+        "volumeMl": 60
+      },
+      {
+        "ingredientId": "liqueur-sweet-vermouth",
+        "volumeMl": 20
+      },
+      {
+        "ingredientId": "bitters-angostura",
+        "volumeMl": 2,
+        "note": "2 dash"
+      }
+    ],
+    "glasswareMl": 100,
+    "aromaTags": [
+      "vanillin",
+      "eugenol",
+      "bitter_herbal"
+    ],
+    "servings": 1
+  },
+  {
+    "id": "recipe-peninsula",
+    "categoryId": "cat-signature",
+    "name": "Peninsula（香茅大吉利）",
+    "technique": "shaken",
+    "lines": [
+      {
+        "ingredientId": "spirit-gin-london-dry",
+        "volumeMl": 45
+      },
+      {
+        "ingredientId": "syrup-lemongrass",
+        "volumeMl": 20
+      },
+      {
+        "ingredientId": "acid-lime-juice",
+        "volumeMl": 22
+      },
+      {
+        "ingredientId": "modifier-saline-20",
+        "volumeMl": 2,
+        "note": "2 dash 盐水"
+      }
+    ],
+    "glasswareMl": 140,
+    "aromaTags": [
+      "citral",
+      "limonene",
+      "vegetal"
+    ],
+    "servings": 1,
+    "notes": "香茅与青柠同属萜烯，是稳定的桥接"
+  }
+]

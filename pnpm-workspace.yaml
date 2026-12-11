@@ -1,0 +1,12 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+
+# React Native / Expo 生态需要扁平的 node_modules。
+# pnpm 默认的符号链接隔离布局会让 Metro 解析不到传递依赖
+# （@babel/runtime、@react-native/* 等），所以用 hoisted。
+# 注意：pnpm 10+ 把这类配置从 .npmrc 迁到了这里。
+nodeLinker: hoisted
+
+# workspace 内部包互相引用时使用软链接
+linkWorkspacePackages: true

@@ -1,0 +1,69 @@
+# Dependencies
+node_modules/
+
+# Build outputs & bundles
+dist/
+dist-verify/
+dist-web/
+apps/mobile/dist-web/
+build/
+coverage/
+*.tsbuildinfo
+
+# Expo / Metro
+.expo/
+.expo-shared/
+apps/mobile/android/app/src/main/assets/index.android.bundle
+
+# Android / Gradle / Native build artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+*.iml
+.idea/
+.gradle/
+**/android/build/
+**/android/app/build/
+**/android/.gradle/
+**/android/.cxx/
+local.properties
+**/local.properties
+
+# Signing keys & secrets (NEVER commit release keystores or passwords)
+*.jks
+*.keystore
+!apps/mobile/android/app/debug.keystore
+keystore.properties
+**/keystore.properties
+dist/signing/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+*.local
+
+# Local databases & private bar data exports
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+data/private/
+*.transfer.json
+
+# Caches, logs & OS artifacts
+__pycache__/
+*.pyc
+.cache/
+.tmp-*
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+.llm-cache.json
+**/.llm-cache.json
+.DS_Store
+Thumbs.db

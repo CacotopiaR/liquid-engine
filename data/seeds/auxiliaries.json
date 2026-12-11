@@ -1,0 +1,1644 @@
+[
+  {
+    "id": "prep-water-mineral",
+    "name": "矿泉水 / 软水",
+    "nameEn": "Mineral Water (Soft)",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1,
+    "aromaTags": [
+      "mineral"
+    ],
+    "isHomemade": false,
+    "notes": "低矿化度软水，适合高球、预调补水及威士忌水割（Mizuwari）。"
+  },
+  {
+    "id": "prep-soda-water",
+    "name": "苏打水 / 气泡水",
+    "nameEn": "Club Soda / Sparkling Water",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0.05,
+    "ph": 4.5,
+    "density": 1,
+    "aromaTags": [
+      "mineral"
+    ],
+    "isHomemade": false,
+    "notes": "无糖强气泡苏打水，适用于 Highball、Fizz、Collins 与 Spritz 补满。"
+  },
+  {
+    "id": "prep-ginger-beer",
+    "name": "姜汁啤酒（无酒精）",
+    "nameEn": "Ginger Beer (Non-Alcoholic)",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 10.5,
+    "ta": 0.25,
+    "ph": 3.5,
+    "density": 1.04,
+    "aromaTags": [
+      "gingerol",
+      "limonene",
+      "citral"
+    ],
+    "isHomemade": false,
+    "notes": "辛辣度高于干姜水，适用于 Moscow Mule、Dark ’n’ Stormy 与 Buck 系列。"
+  },
+  {
+    "id": "prep-ginger-ale",
+    "name": "干姜水",
+    "nameEn": "Ginger Ale",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 9,
+    "ta": 0.15,
+    "ph": 3.4,
+    "density": 1.035,
+    "aromaTags": [
+      "gingerol",
+      "caramel",
+      "limonene"
+    ],
+    "isHomemade": false,
+    "notes": "柔和姜香碳酸饮料，适用于 Horse’s Neck、Pimm’s Cup 与轻盈高球。"
+  },
+  {
+    "id": "prep-cola",
+    "name": "可乐",
+    "nameEn": "Cola",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 10.6,
+    "ta": 0.2,
+    "ph": 2.5,
+    "density": 1.042,
+    "aromaTags": [
+      "caramel",
+      "cinnamaldehyde",
+      "vanillin",
+      "limonene"
+    ],
+    "isHomemade": false,
+    "notes": "含磷酸与焦糖香料，适用于 Cuba Libre、Long Island Iced Tea 等直调。"
+  },
+  {
+    "id": "prep-coconut-water",
+    "name": "椰子水",
+    "nameEn": "Coconut Water",
+    "category": "clarified_juice",
+    "abv": 0,
+    "brix": 5,
+    "ta": 0.1,
+    "ph": 5.2,
+    "density": 1.02,
+    "aromaTags": [
+      "coconut_lactone",
+      "tropical",
+      "saline"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 3,
+    "notes": "天然清澈电解质果汁，低糖微咸，适合热带高球、稀释替代与澄清特调。"
+  },
+  {
+    "id": "prep-orange-juice",
+    "name": "鲜榨橙汁",
+    "nameEn": "Fresh Orange Juice",
+    "category": "acid_solution",
+    "abv": 0,
+    "brix": 11.5,
+    "ta": 0.9,
+    "ph": 3.7,
+    "density": 1.045,
+    "aromaTags": [
+      "sinensal",
+      "limonene",
+      "floral"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 2,
+    "notes": "天然酸度较柠檬低（TA≈0.9%），常配柠檬酸/苹果酸调酸或用于 Garibaldi、Blood and Sand。"
+  },
+  {
+    "id": "prep-espresso",
+    "name": "意式浓缩咖啡",
+    "nameEn": "Espresso",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 1.5,
+    "ta": 0.35,
+    "ph": 5,
+    "density": 1.01,
+    "bitterness": 45,
+    "aromaTags": [
+      "coffee",
+      "cocoa",
+      "caramel",
+      "furfural"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 1,
+    "notes": "新鲜萃取浓缩咖啡（单份约 30 ml），Espresso Martini 核心原料，建议冷却后摇和以保油脂泡沫。"
+  },
+  {
+    "id": "prep-water-orange-blossom",
+    "name": "橙花水",
+    "nameEn": "Orange Blossom Water",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1,
+    "aromaTags": [
+      "nerol",
+      "linalool",
+      "floral"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 365,
+    "notes": "高香纯露，按滴或 0.5–2 ml 计量；用于 Ramos Gin Fizz、自制杏仁糖浆 Orgeat 与花香提调。"
+  },
+  {
+    "id": "prep-water-rose",
+    "name": "玫瑰水",
+    "nameEn": "Rose Water",
+    "category": "modifier",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1,
+    "aromaTags": [
+      "geraniol",
+      "phenylethyl_alcohol",
+      "floral"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 365,
+    "notes": "高香纯露，微量滴加或喷雾使用；极搭覆盆子、荔枝与花香金酒，过量易显皂感。"
+  },
+  {
+    "id": "prep-sugar-demerara",
+    "name": "德梅拉拉黄糖",
+    "nameEn": "Demerara Sugar",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 98,
+    "ta": 0,
+    "density": 1.58,
+    "aromaTags": [
+      "caramel",
+      "maltol",
+      "vanillin"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "粗粒原蔗黄糖，含少量天然糖蜜，固体投料按克称。适合制作 2:1 黄糖浆、Old Fashioned 与朗姆系调制。"
+  },
+  {
+    "id": "prep-sugar-brown",
+    "name": "红糖 / 黑糖",
+    "nameEn": "Dark Brown Sugar / Muscovado",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 95,
+    "ta": 0.05,
+    "density": 1.56,
+    "aromaTags": [
+      "caramel",
+      "maltol",
+      "5_methylfurfural",
+      "sotolon"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "高糖蜜含量深色红糖/黑糖，固体按克称。赋予 Tiki、黑朗姆与威士忌糖浆深焙焦糖厚度。"
+  },
+  {
+    "id": "prep-sugar-rock",
+    "name": "黄冰糖",
+    "nameEn": "Yellow Rock Sugar",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 99,
+    "ta": 0,
+    "density": 1.59,
+    "aromaTags": [
+      "caramel"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 1095,
+    "notes": "未精炼结晶冰糖，固体按克称。甜感圆润清透，常用于中式浸泡酒、梅酒与草本利口酒。"
+  },
+  {
+    "id": "prep-sugar-fructose",
+    "name": "结晶果糖",
+    "nameEn": "Crystalline Fructose",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 100,
+    "ta": 0,
+    "density": 1.6,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "固体按克称。低温下体感甜度约为蔗糖 1.5–1.7 倍，冷溶快且不易结晶，适合冰饮与澄清糖浆。"
+  },
+  {
+    "id": "prep-sugar-glucose",
+    "name": "葡萄糖粉",
+    "nameEn": "Dextrose / Glucose Powder",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 92,
+    "ta": 0,
+    "density": 1.54,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "固体按克称。甜度约为蔗糖 0.7 倍，常用于降低冰点（冰沙/冻饮）或增加酒体粘稠度而不过甜。"
+  },
+  {
+    "id": "prep-honey-raw",
+    "name": "原蜜 / 百花蜂蜜",
+    "nameEn": "Raw Wildflower Honey",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 82,
+    "ta": 0.15,
+    "ph": 3.9,
+    "density": 1.42,
+    "aromaTags": [
+      "honey",
+      "floral",
+      "vanillin"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 730,
+    "notes": "未稀释原蜜，低温高粘难直调；常按 3:1 或 2:1 加温水稀释成蜂蜜糖浆后装瓶使用。"
+  },
+  {
+    "id": "prep-maple-syrup",
+    "name": "枫糖浆（纯 Grade A）",
+    "nameEn": "Pure Maple Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 67,
+    "ta": 0.05,
+    "ph": 6.2,
+    "density": 1.33,
+    "aromaTags": [
+      "sotolon",
+      "caramel",
+      "vanillin",
+      "oak_lactone"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 365,
+    "notes": "天然枫树熬制，含葫芦巴内酯焦木甜香，极搭波本、黑麦威士忌与烟熏风味。"
+  },
+  {
+    "id": "prep-agave-nectar",
+    "name": "龙舌兰蜜（原液）",
+    "nameEn": "Agave Nectar",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 75,
+    "ta": 0.1,
+    "ph": 4.5,
+    "density": 1.38,
+    "aromaTags": [
+      "honey",
+      "caramel",
+      "vegetal"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 365,
+    "notes": "高果糖天然糖浆，Tommy’s Margarita 核心甜味剂；可按 2:1 兑水稀释提高冷摇流动性。"
+  },
+  {
+    "id": "prep-grenadine",
+    "name": "红石榴糖浆（基础）",
+    "nameEn": "Grenadine Syrup (Basic)",
+    "category": "syrup",
+    "abv": 0,
+    "brix": 58,
+    "ta": 0.8,
+    "ph": 3.1,
+    "density": 1.25,
+    "aromaTags": [
+      "berry",
+      "floral",
+      "caramel"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 30,
+    "notes": "基础红石榴糖浆（石榴汁 + 蔗糖 + 少量橙花水），适用于 Jack Rose、Tequila Sunrise 与 Ward Eight。"
+  },
+  {
+    "id": "prep-peel-lemon",
+    "name": "黄柠檬皮",
+    "nameEn": "Lemon Peel / Zest",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 6,
+    "ta": 0.3,
+    "density": 0.85,
+    "aromaTags": [
+      "limonene",
+      "citral",
+      "terpinene",
+      "linalool"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 7,
+    "notes": "去白瓤新鲜黄柠檬外皮，固体按克称。用于油糖萃取（Oleo Saccharum）、浸泡与杯面喷油。"
+  },
+  {
+    "id": "prep-peel-lime",
+    "name": "青柠皮",
+    "nameEn": "Lime Peel / Zest",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 5,
+    "ta": 0.3,
+    "density": 0.85,
+    "aromaTags": [
+      "limonene",
+      "citral",
+      "linalool"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 7,
+    "notes": "去白瓤新鲜青柠外皮，固体按克称。白瓤易带苦味需削净，适合青柠油糖与高频柑橘浸泡。"
+  },
+  {
+    "id": "prep-peel-orange",
+    "name": "甜橙皮",
+    "nameEn": "Sweet Orange Peel",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 8,
+    "ta": 0.2,
+    "density": 0.85,
+    "aromaTags": [
+      "sinensal",
+      "limonene",
+      "linalool"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 7,
+    "notes": "新鲜甜橙外皮，固体按克称。用于自制橙味油糖、苦精、橙酒浸泡及 Negroni/Old Fashioned 喷油。"
+  },
+  {
+    "id": "prep-peel-grapefruit",
+    "name": "西柚皮",
+    "nameEn": "Grapefruit Peel",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 6,
+    "ta": 0.25,
+    "density": 0.85,
+    "aromaTags": [
+      "nootkatone",
+      "limonene",
+      "bitter_herbal"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 7,
+    "notes": "富含特征圆柚酮（Nootkatone），固体按克称。用于西柚油糖、Paloma 增香与金酒/龙舌兰浸泡。"
+  },
+  {
+    "id": "prep-peel-yuzu",
+    "name": "日本柚子皮",
+    "nameEn": "Yuzu Peel",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 5,
+    "ta": 0.35,
+    "density": 0.85,
+    "aromaTags": [
+      "nootkatone",
+      "limonene",
+      "linalool",
+      "floral"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 7,
+    "notes": "兼具柑橘与花香萜烯，固体按克称。常用于日式风味糖浆、低温慢煮浸泡与澄清酸饮。"
+  },
+  {
+    "id": "prep-peel-chenpi",
+    "name": "陈皮 / 干橘皮",
+    "nameEn": "Dried Tangerine Peel / Chenpi",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 10,
+    "ta": 0.2,
+    "density": 0.65,
+    "aromaTags": [
+      "limonene",
+      "linalool",
+      "bitter_herbal",
+      "oak_lactone"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "陈化干橘皮，固体按克称。自带木质药草与柑橘陈香，适合威士忌/白兰地浸泡与中式苦精。"
+  },
+  {
+    "id": "prep-spice-cinnamon",
+    "name": "肉桂棒",
+    "nameEn": "Cinnamon Stick",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 2,
+    "ta": 0,
+    "density": 0.6,
+    "aromaTags": [
+      "cinnamaldehyde",
+      "eugenol",
+      "oak_lactone"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "固体按克称。锡兰肉桂柔和甜香，中国桂皮偏辛烈；熬制肉桂糖浆建议 80–85℃ 浸泡避免单宁过萃。"
+  },
+  {
+    "id": "prep-spice-clove",
+    "name": "丁香",
+    "nameEn": "Whole Cloves",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 2,
+    "ta": 0,
+    "density": 0.65,
+    "aromaTags": [
+      "eugenol",
+      "bitter_herbal"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "丁香酚含量极高，固体按克称。投料需克制（通常 0.5–2 g/L），过量易产生麻舌药感。"
+  },
+  {
+    "id": "prep-spice-star-anise",
+    "name": "八角",
+    "nameEn": "Star Anise",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 3,
+    "ta": 0,
+    "density": 0.55,
+    "aromaTags": [
+      "anethole",
+      "eugenol"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "富含茴香脑（Anethole），固体按克称。常用于热红酒、自制草本苦酒与香料糖浆。"
+  },
+  {
+    "id": "prep-spice-cardamom",
+    "name": "绿小豆蔻",
+    "nameEn": "Green Cardamom Pods",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 2,
+    "ta": 0,
+    "density": 0.6,
+    "aromaTags": [
+      "cineole",
+      "linalool",
+      "limonene"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "含 1,8-桉叶素与芳樟醇，固体按克称。轻拍破壳后浸泡，极搭金酒、咖啡与柑橘。"
+  },
+  {
+    "id": "prep-spice-nutmeg",
+    "name": "肉豆蔻",
+    "nameEn": "Whole Nutmeg",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 3,
+    "ta": 0,
+    "density": 0.7,
+    "aromaTags": [
+      "myristicin",
+      "eugenol",
+      "oak_lactone"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "固体按克称。常用于 Painkiller、Brandy Alexander 与蛋酒现磨增香或浸泡。"
+  },
+  {
+    "id": "prep-spice-black-pepper",
+    "name": "黑胡椒粒",
+    "nameEn": "Black Peppercorns",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 1,
+    "ta": 0,
+    "density": 0.62,
+    "aromaTags": [
+      "piperine",
+      "terpinene",
+      "limonene"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "含胡椒碱与单萜烯，固体按克称。粗碎轻焙可放大木质辛香，极搭草莓、菠萝与金酒。"
+  },
+  {
+    "id": "prep-spice-vanilla-bean",
+    "name": "香草荚",
+    "nameEn": "Vanilla Bean",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 12,
+    "ta": 0,
+    "density": 0.75,
+    "aromaTags": [
+      "vanillin",
+      "caramel",
+      "floral"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 365,
+    "notes": "马达加斯加/大溪地香草荚，固体按克称（单根约 3–5 g）。剖开刮籽连荚一起浸泡效率最高。"
+  },
+  {
+    "id": "prep-spice-ginger-fresh",
+    "name": "鲜生姜",
+    "nameEn": "Fresh Ginger Root",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 4,
+    "ta": 0.1,
+    "density": 1.05,
+    "aromaTags": [
+      "gingerol",
+      "citral",
+      "limonene"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 14,
+    "notes": "固体按克称。冷榨取汁辛辣鲜明，热浸则更偏温润姜烯酚（Shogaol）风味。"
+  },
+  {
+    "id": "prep-spice-allspice",
+    "name": "多香果",
+    "nameEn": "Allspice Berries / Pimento",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 2,
+    "ta": 0,
+    "density": 0.62,
+    "aromaTags": [
+      "eugenol",
+      "cinnamaldehyde",
+      "myristicin"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "集丁香、肉桂、肉豆蔻复合香气于一身，固体按克称。自制 Allspice Dram 与 Tiki 必备。"
+  },
+  {
+    "id": "prep-spice-coriander",
+    "name": "芫荽籽",
+    "nameEn": "Coriander Seeds",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 1,
+    "ta": 0,
+    "density": 0.55,
+    "aromaTags": [
+      "linalool",
+      "limonene",
+      "terpinene"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "富含芳樟醇，带柑橘花香与微辛，固体按克称。干锅微焙后用于金酒/龙舌兰浸泡与糖浆。"
+  },
+  {
+    "id": "prep-spice-chili",
+    "name": "干辣椒 / 朝天椒",
+    "nameEn": "Dried Red Chili",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 3,
+    "ta": 0,
+    "density": 0.45,
+    "aromaTags": [
+      "piperine",
+      "smoke",
+      "vegetal"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 365,
+    "notes": "固体按克称。去籽可降辣保留果香，常用于辛辣玛格丽特、辣椒酊剂与巧克力辛香搭配。"
+  },
+  {
+    "id": "prep-spice-sichuan-pepper",
+    "name": "花椒 / 青花椒",
+    "nameEn": "Sichuan Peppercorns",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 1,
+    "ta": 0,
+    "density": 0.55,
+    "aromaTags": [
+      "linalool",
+      "limonene",
+      "piperine"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 365,
+    "notes": "固体按克称。兼具柑橘芳樟醇香与微麻刺激感，N2O 氮气快萃或低温浸泡效果极佳。"
+  },
+  {
+    "id": "prep-spice-lemongrass",
+    "name": "鲜香茅",
+    "nameEn": "Fresh Lemongrass",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 3,
+    "ta": 0.05,
+    "density": 0.85,
+    "aromaTags": [
+      "citral",
+      "limonene",
+      "vegetal"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 10,
+    "notes": "固体按克称。拍裂茎部后 85℃ 浸泡或低温慢煮，释放高纯度柠檬醛香气。"
+  },
+  {
+    "id": "prep-spice-mint",
+    "name": "鲜薄荷叶",
+    "nameEn": "Fresh Mint Leaves",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 2,
+    "ta": 0,
+    "density": 0.45,
+    "aromaTags": [
+      "menthol",
+      "menthone",
+      "cis3hexenol"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 5,
+    "notes": "留兰香/胡椒薄荷，固体按克称。轻拍释放芳香油，切忌捣烂导致叶绿素苦涩。"
+  },
+  {
+    "id": "prep-spice-rosemary",
+    "name": "鲜迷迭香",
+    "nameEn": "Fresh Rosemary",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 2,
+    "ta": 0,
+    "density": 0.5,
+    "aromaTags": [
+      "camphor",
+      "cineole",
+      "terpinene"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 7,
+    "notes": "固体按克称。富含樟脑与松针萜烯，适合西柚、金酒、热熏与草本糖浆。"
+  },
+  {
+    "id": "prep-spice-basil",
+    "name": "鲜罗勒",
+    "nameEn": "Fresh Sweet Basil",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 2,
+    "ta": 0,
+    "density": 0.45,
+    "aromaTags": [
+      "estragole",
+      "linalool",
+      "eugenol",
+      "cis3hexenol"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 5,
+    "notes": "固体按克称。Gin Basil Smash 核心原料，含草蒿脑与芳樟醇；低温打浆可配合抗坏血酸护绿。"
+  },
+  {
+    "id": "prep-spice-thyme",
+    "name": "鲜百里香",
+    "nameEn": "Fresh Thyme",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 2,
+    "ta": 0,
+    "density": 0.5,
+    "aromaTags": [
+      "thymol",
+      "carvacrol",
+      "terpinene"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 7,
+    "notes": "固体按克称。含百里香酚，极搭柠檬、蜂蜜糖浆与地中海风格金酒。"
+  },
+  {
+    "id": "prep-spice-rose-petals",
+    "name": "干玫瑰花瓣",
+    "nameEn": "Dried Rose Petals",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 4,
+    "ta": 0.1,
+    "density": 0.3,
+    "aromaTags": [
+      "geraniol",
+      "phenylethyl_alcohol",
+      "floral"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 365,
+    "notes": "食用级重瓣红玫瑰干花，固体按克称。适合低温浸泡制作玫瑰糖浆或花香金酒，高温久煮易发涩变褐。"
+  },
+  {
+    "id": "prep-spice-lavender",
+    "name": "干薰衣草",
+    "nameEn": "Dried Lavender",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 2,
+    "ta": 0,
+    "density": 0.35,
+    "aromaTags": [
+      "linalool",
+      "floral",
+      "camphor"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 365,
+    "notes": "食用级薰衣草花蕾，固体按克称。芳樟醇浓度极高，用量宜轻（通常 2–5 g/L）避免肥皂感。"
+  },
+  {
+    "id": "prep-spice-hibiscus",
+    "name": "干洛神花",
+    "nameEn": "Dried Hibiscus",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 5,
+    "ta": 3.5,
+    "ph": 2.8,
+    "density": 0.4,
+    "aromaTags": [
+      "berry",
+      "floral",
+      "alpha_ionone"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 365,
+    "notes": "玫瑰茄干花萼，固体按克称。天然宝石红色且自带苹果酸/柠檬酸感，常用于洛神花糖浆与无酒精红酒基底。"
+  },
+  {
+    "id": "prep-spice-tea-earl-grey",
+    "name": "伯爵红茶",
+    "nameEn": "Earl Grey Tea",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0.1,
+    "density": 0.45,
+    "bitterness": 30,
+    "aromaTags": [
+      "linalool",
+      "limonene",
+      "beta_ionone",
+      "floral"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 365,
+    "notes": "佛手柑熏香红茶，固体按克称。Earl Grey MarTEAni 核心原料；烈酒室温浸泡 2–4 小时即可防涩。"
+  },
+  {
+    "id": "prep-spice-tea-jasmine",
+    "name": "茉莉花茶",
+    "nameEn": "Jasmine Green Tea",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0.05,
+    "density": 0.42,
+    "bitterness": 20,
+    "aromaTags": [
+      "jasmone",
+      "methyl_jasmonate",
+      "floral",
+      "cis3hexenol"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 365,
+    "notes": "固体按克称。适合金酒/清酒冷萃或 55–60℃ 低温慢煮，避免高温闷出苦涩茶多酚。"
+  },
+  {
+    "id": "prep-spice-coffee-bean",
+    "name": "烘焙咖啡豆",
+    "nameEn": "Roasted Coffee Beans",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0.2,
+    "density": 0.65,
+    "bitterness": 55,
+    "aromaTags": [
+      "coffee",
+      "cocoa",
+      "furfural",
+      "caramel"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 180,
+    "notes": "固体按克称。粗研磨冷萃或浸泡基酒/甜味美思，控制萃取时间以保留果酸并减少木焦苦味。"
+  },
+  {
+    "id": "prep-spice-cacao-nibs",
+    "name": "可可碎",
+    "nameEn": "Cacao Nibs",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 1,
+    "ta": 0.1,
+    "density": 0.68,
+    "bitterness": 50,
+    "aromaTags": [
+      "cocoa",
+      "coffee",
+      "vanillin",
+      "furfural"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 365,
+    "notes": "烘焙可可豆碎，固体按克称。浸泡波本、朗姆、金巴利或味美思的经典巧克力增香原料。"
+  },
+  {
+    "id": "prep-additive-citric-acid",
+    "name": "柠檬酸（无水食品级）",
+    "nameEn": "Citric Acid (Anhydrous)",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 100,
+    "ph": 1.8,
+    "density": 1.66,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 1095,
+    "notes": "固体粉末按克称。TA 基准 = 100%，用于配制 10% 柠檬酸液、调酸果汁（Acid-Adjusted Juice）与澄清酸饮。"
+  },
+  {
+    "id": "prep-additive-malic-acid",
+    "name": "苹果酸（食品级）",
+    "nameEn": "Malic Acid (Food Grade)",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 100,
+    "ph": 2,
+    "density": 1.6,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 1095,
+    "notes": "固体粉末按克称。酸感比柠檬酸更绵长尖锐，常与柠檬酸复配模拟青柠（约 4% 柠檬酸 + 2% 苹果酸）。"
+  },
+  {
+    "id": "prep-additive-tartaric-acid",
+    "name": "酒石酸（食品级）",
+    "nameEn": "Tartaric Acid (Food Grade)",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 100,
+    "ph": 1.9,
+    "density": 1.76,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 1095,
+    "notes": "固体粉末按克称。葡萄酒特征酸，带轻微收敛骨架感，适合葡萄、无酒精葡萄酒基底与奶洗调酸。"
+  },
+  {
+    "id": "prep-additive-lactic-acid-80",
+    "name": "80% 食品级乳酸",
+    "nameEn": "Lactic Acid 80%",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 80,
+    "ph": 2.1,
+    "density": 1.2,
+    "aromaTags": [
+      "lactic_acid",
+      "dairy"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "高浓度液体酸，酸感柔和圆润带微乳韵；请核对原料实际纯度（常见 80% 或 88%），常用于稀释配制乳酸液。"
+  },
+  {
+    "id": "prep-additive-ascorbic-acid",
+    "name": "维生素 C / 抗坏血酸",
+    "nameEn": "Ascorbic Acid (Vitamin C)",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 35,
+    "ph": 2.5,
+    "density": 1.65,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "固体粉末按克称。常用抗氧化护色剂（0.1%–0.2% w/w），防止鲜榨苹果、梨、白桃与绿色草本汁褐变。"
+  },
+  {
+    "id": "prep-additive-sodium-citrate",
+    "name": "柠檬酸钠",
+    "nameEn": "Sodium Citrate",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "ph": 8,
+    "density": 1.7,
+    "aromaTags": [
+      "saline"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 1095,
+    "notes": "酸度缓冲与乳化螯合盐，固体按克称。可柔化尖锐酸感、调节 pH 并在部分热饮/奶系乳化中降低结块风险。"
+  },
+  {
+    "id": "prep-additive-salt-sea",
+    "name": "海盐 / 细食盐",
+    "nameEn": "Fine Sea Salt",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 2.16,
+    "aromaTags": [
+      "saline",
+      "mineral"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 1825,
+    "notes": "固体按克称。用于配制 20% 盐水（20 g 盐 + 80 ml 水）、杯口盐边及微量提甜压苦。"
+  },
+  {
+    "id": "prep-additive-msg",
+    "name": "味精 / 谷氨酸钠",
+    "nameEn": "MSG (Monosodium Glutamate)",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1.62,
+    "aromaTags": [
+      "umami",
+      "saline"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 1095,
+    "notes": "固体按克称。常配成 5%–10% 鲜味液滴加，赋予咸鲜系鸡尾酒（Bloody Mary / Dirty Martini）饱满中段。"
+  },
+  {
+    "id": "prep-additive-agar",
+    "name": "琼脂粉",
+    "nameEn": "Agar-Agar Powder",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1.2,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "热溶冷凝胶凝剂，固体按克称。琼脂澄清常用比例 0.2% w/w，须煮沸水合（≥90℃）后急冷凝结打碎滴滤。"
+  },
+  {
+    "id": "prep-additive-xanthan",
+    "name": "黄原胶",
+    "nameEn": "Xanthan Gum",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1.5,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "冷水可溶增稠稳定剂，固体按克称。常用比例 0.05%–0.25% w/w，防果泥分层、提升泡沫与冰沙顺滑度。"
+  },
+  {
+    "id": "prep-additive-gum-arabic",
+    "name": "阿拉伯胶",
+    "nameEn": "Gum Arabic (Acacia Gum)",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1.35,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "传统 Gomme 糖浆核心原料，固体按克称。赋予酒体丝绒质感、缓冲酒精刺激并具备天然乳化力。"
+  },
+  {
+    "id": "prep-additive-pectinex",
+    "name": "果胶酶 Pectinex Ultra SP-L",
+    "nameEn": "Pectinex Ultra SP-L",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1.15,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 180,
+    "notes": "液体果胶分解酶，按 ml 计量（常用 2 ml/L）。用于离心或静置澄清柑橘/苹果/热带果汁，需 2–8℃ 冷藏避热。"
+  },
+  {
+    "id": "prep-additive-lecithin",
+    "name": "大豆卵磷脂",
+    "nameEn": "Soy Lecithin",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "density": 1.03,
+    "aromaTags": [],
+    "allergens": [
+      "soy"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 365,
+    "notes": "乳化与轻盈空气泡沫（Air）辅料，按克称。常用比例 0.3%–0.6% w/w，配合手持均质机打发泡沫。"
+  },
+  {
+    "id": "prep-additive-maltodextrin",
+    "name": "麦芽糊精",
+    "nameEn": "Maltodextrin",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 10,
+    "ta": 0,
+    "density": 0.45,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "低甜度增体/油脂吸粉辅料（DE 10–15），固体按克称。可增加无酒精鸡尾酒酒体厚度或制作风味油脂粉。"
+  },
+  {
+    "id": "prep-additive-sodium-bicarb",
+    "name": "小苏打 / 碳酸氢钠",
+    "nameEn": "Baking Soda / Sodium Bicarbonate",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0,
+    "ta": 0,
+    "ph": 8.3,
+    "density": 2.2,
+    "aromaTags": [
+      "mineral",
+      "saline"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "碱性缓冲剂，固体按克称。极微量用于微调过酸酒液 pH 或自制矿物质苏打水，过量会产生碱皂味。"
+  },
+  {
+    "id": "prep-additive-glycerin",
+    "name": "食品级甘油",
+    "nameEn": "Food-Grade Vegetable Glycerin",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 60,
+    "ta": 0,
+    "density": 1.26,
+    "aromaTags": [],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 730,
+    "notes": "高粘微甜液体（体感甜度约蔗糖 0.6 倍），无酒精但具圆润挂壁感，常用于无酒精鸡尾酒与泡沫稳定。"
+  },
+  {
+    "id": "dairy-whole-milk",
+    "name": "全脂牛奶",
+    "nameEn": "Whole Milk",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 4.8,
+    "ta": 0.16,
+    "ph": 6.7,
+    "density": 1.03,
+    "aromaTags": [
+      "dairy",
+      "acetoin"
+    ],
+    "allergens": [
+      "dairy"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": true,
+    "shelfLifeDays": 7,
+    "notes": "未澄清乳制品，奶洗澄清（Milk Wash）核心原料；与高酸果汁直接混调会触发感官絮凝预警。"
+  },
+  {
+    "id": "dairy-heavy-cream",
+    "name": "动物淡奶油",
+    "nameEn": "Heavy Whipping Cream",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 3.2,
+    "ta": 0.15,
+    "ph": 6.6,
+    "density": 0.99,
+    "aromaTags": [
+      "dairy",
+      "diacetyl",
+      "acetoin"
+    ],
+    "allergens": [
+      "dairy"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": true,
+    "shelfLifeDays": 7,
+    "notes": "约 35% 乳脂未澄清稀奶油，适用于 White Russian、Ramos Gin Fizz、Brandy Alexander 与漂浮奶盖。"
+  },
+  {
+    "id": "dairy-coconut-cream",
+    "name": "椰浆 / 浓椰奶",
+    "nameEn": "Coconut Cream",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 6.5,
+    "ta": 0.15,
+    "ph": 6.1,
+    "density": 1.01,
+    "aromaTags": [
+      "coconut_lactone",
+      "tropical",
+      "dairy"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": true,
+    "shelfLifeDays": 5,
+    "notes": "未加糖高脂浓椰浆（用于 Piña Colada、Painkiller 或椰奶洗）；若使用含糖 Cream of Coconut 请将 Brix 调至约 55–65。"
+  },
+  {
+    "id": "dairy-oat-milk",
+    "name": "燕麦奶",
+    "nameEn": "Oat Milk",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 7.5,
+    "ta": 0.12,
+    "ph": 6.8,
+    "density": 1.03,
+    "aromaTags": [
+      "dairy",
+      "furfural",
+      "caramel"
+    ],
+    "allergens": [
+      "gluten"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": true,
+    "shelfLifeDays": 7,
+    "notes": "咖啡师版植物奶，高酸直调易蛋白絮凝；适用于素食咖啡特调与植物奶洗澄清。"
+  },
+  {
+    "id": "dairy-butter-unsalted",
+    "name": "无盐黄油",
+    "nameEn": "Unsalted Butter",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0.5,
+    "ta": 0.1,
+    "density": 0.91,
+    "aromaTags": [
+      "diacetyl",
+      "acetoin",
+      "dairy"
+    ],
+    "allergens": [
+      "dairy"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 60,
+    "notes": "约 82% 乳脂，按克称量。常用于焦化黄油脂肪洗（Fat Wash）与 Hot Buttered Rum 基底。"
+  },
+  {
+    "id": "dairy-egg-white",
+    "name": "巴氏杀菌蛋清",
+    "nameEn": "Pasteurized Egg White",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 0.7,
+    "ta": 0,
+    "ph": 8.8,
+    "density": 1.035,
+    "aromaTags": [],
+    "allergens": [
+      "egg"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 7,
+    "notes": "传统 Sour / Fizz 发泡辅料（单颗蛋清约 30 ml，单杯常用 15–20 ml），干摇起泡结构最细腻。"
+  },
+  {
+    "id": "dairy-aquafaba",
+    "name": "鹰嘴豆水 Aquafaba",
+    "nameEn": "Aquafaba",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 3,
+    "ta": 0.05,
+    "ph": 6.2,
+    "density": 1.02,
+    "aromaTags": [
+      "vegetal"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 5,
+    "notes": "素食蛋清替代发泡液（常用 15–25 ml/杯），无蛋腥味，与酸汁干摇即可产出绵密持久泡沫。"
+  },
+  {
+    "id": "prep-jam-orange-marmalade",
+    "name": "苦橙果酱",
+    "nameEn": "Orange Marmalade",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 65,
+    "ta": 0.8,
+    "ph": 3.3,
+    "density": 1.32,
+    "bitterness": 25,
+    "aromaTags": [
+      "sinensal",
+      "limonene",
+      "bitter_herbal",
+      "caramel"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 90,
+    "notes": "Breakfast Martini 核心原料，高糖高果胶粘稠体（1 吧勺≈15–20 g）；摇和后需细滤网双滤。"
+  },
+  {
+    "id": "prep-jam-strawberry",
+    "name": "草莓果酱",
+    "nameEn": "Strawberry Jam",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 62,
+    "ta": 0.7,
+    "ph": 3.4,
+    "density": 1.3,
+    "aromaTags": [
+      "furaneol",
+      "mesifurane",
+      "berry",
+      "caramel"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 90,
+    "notes": "熟果焦糖草莓香（呋喃酮主导），可直接摇和做果酱酸饮或兑水煮溶过滤成草莓糖浆。"
+  },
+  {
+    "id": "prep-jam-raspberry",
+    "name": "覆盆子果酱",
+    "nameEn": "Raspberry Jam",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 62,
+    "ta": 1.1,
+    "ph": 3.2,
+    "density": 1.3,
+    "aromaTags": [
+      "raspberry_ketone",
+      "berry",
+      "beta_ionone"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 90,
+    "notes": "酸度较鲜明的莓果果酱，极搭金酒、白朗姆与玫瑰花香；摇和后需双滤去籽。"
+  },
+  {
+    "id": "prep-jam-apricot",
+    "name": "杏子果酱",
+    "nameEn": "Apricot Jam",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 64,
+    "ta": 0.9,
+    "ph": 3.5,
+    "density": 1.31,
+    "aromaTags": [
+      "stone_fruit",
+      "gamma_decalactone",
+      "honey"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 90,
+    "notes": "浓郁核果甜香，适合波本、白兰地与朗姆类鸡尾酒，亦可用于热调与自制风味糖浆。"
+  },
+  {
+    "id": "prep-jam-yuzu-honey",
+    "name": "蜂蜜柚子茶酱",
+    "nameEn": "Honey Yuzu Marmalade",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 60,
+    "ta": 1,
+    "ph": 3.3,
+    "density": 1.29,
+    "aromaTags": [
+      "nootkatone",
+      "limonene",
+      "honey",
+      "floral"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 90,
+    "notes": "含柚子皮丝与蜂蜜的复合果酱，适用于 Highball、金酒酸饮与热酒，摇和后建议双滤。"
+  },
+  {
+    "id": "prep-jam-blueberry",
+    "name": "蓝莓果酱",
+    "nameEn": "Blueberry Jam",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 60,
+    "ta": 0.65,
+    "ph": 3.5,
+    "density": 1.29,
+    "aromaTags": [
+      "berry",
+      "floral",
+      "caramel"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 90,
+    "notes": "深色浆果果酱，极搭金酒、波本、薰衣草与鼠尾草，摇和后需双滤果皮。"
+  },
+  {
+    "id": "prep-puree-mango",
+    "name": "芒果果泥",
+    "nameEn": "Mango Puree",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 16,
+    "ta": 0.5,
+    "ph": 3.9,
+    "density": 1.07,
+    "aromaTags": [
+      "tropical",
+      "gamma_decalactone",
+      "limonene"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 5,
+    "notes": "未加糖 100% 芒果果泥（若使用商业 10% 加糖果泥可将 Brix 调至约 24–26）。适合朗姆、龙舌兰与辣椒搭配。"
+  },
+  {
+    "id": "prep-puree-passionfruit",
+    "name": "百香果果泥",
+    "nameEn": "Passionfruit Puree",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 14,
+    "ta": 3.2,
+    "ph": 3,
+    "density": 1.06,
+    "aromaTags": [
+      "tropical",
+      "ethyl_butyrate",
+      "floral"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 5,
+    "notes": "未加糖去籽纯果泥，高酸高香（TA≈3.2%）。适合 Pornstar Martini、Hurricane 与 Tiki；商业加糖版 Brix 约 22–25。"
+  },
+  {
+    "id": "prep-puree-peach",
+    "name": "白桃果泥",
+    "nameEn": "White Peach Puree",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 12,
+    "ta": 0.6,
+    "ph": 3.7,
+    "density": 1.05,
+    "aromaTags": [
+      "stone_fruit",
+      "gamma_decalactone",
+      "gamma_undecalactone",
+      "floral"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 4,
+    "notes": "Bellini 经典核心果泥（未加糖口径）。富含桃内酯香气，建议加 0.1% 抗坏血酸防氧化褐变。"
+  },
+  {
+    "id": "prep-puree-strawberry",
+    "name": "草莓果泥",
+    "nameEn": "Strawberry Puree",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 9,
+    "ta": 0.85,
+    "ph": 3.5,
+    "density": 1.04,
+    "aromaTags": [
+      "furaneol",
+      "mesifurane",
+      "berry"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 4,
+    "notes": "未加糖鲜草莓打制滤籽果泥（商业加糖果泥 Brix 约 18–22）。适合 Strawberry Daiquiri、罗勒与黑胡椒搭配。"
+  },
+  {
+    "id": "prep-puree-raspberry",
+    "name": "覆盆子果泥",
+    "nameEn": "Raspberry Puree",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 10,
+    "ta": 1.6,
+    "ph": 3.2,
+    "density": 1.04,
+    "aromaTags": [
+      "raspberry_ketone",
+      "berry",
+      "alpha_ionone"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 4,
+    "notes": "未加糖去籽覆盆子果泥，酸感明亮（TA≈1.6%）。适用于 Clover Club 与莓果酸饮。"
+  },
+  {
+    "id": "prep-puree-yuzu",
+    "name": "日本柚子原汁 / 果泥",
+    "nameEn": "Yuzu Puree / Juice",
+    "category": "acid_solution",
+    "abv": 0,
+    "brix": 9,
+    "ta": 4.8,
+    "ph": 2.7,
+    "density": 1.04,
+    "aromaTags": [
+      "nootkatone",
+      "limonene",
+      "linalool",
+      "floral"
+    ],
+    "isHomemade": false,
+    "shelfLifeDays": 14,
+    "notes": "未加糖 100% 柚子原汁/细果泥，酸度接近柠檬（TA≈4.8%），可直接替代部分柠檬汁提升香气层次。"
+  },
+  {
+    "id": "prep-puree-pineapple",
+    "name": "菠萝果泥",
+    "nameEn": "Pineapple Puree",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 13.5,
+    "ta": 0.85,
+    "ph": 3.5,
+    "density": 1.055,
+    "aromaTags": [
+      "tropical",
+      "ethyl_butyrate",
+      "allyl_hexanoate"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 4,
+    "notes": "未澄清菠萝果泥/鲜榨浓浆，自带天然起泡蛋白酶，摇和可产出绵密泡沫；适合 Jungle Bird 与 Piña Colada。"
+  },
+  {
+    "id": "prep-puree-lychee",
+    "name": "荔枝果泥",
+    "nameEn": "Lychee Puree",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 16,
+    "ta": 0.35,
+    "ph": 4.5,
+    "density": 1.065,
+    "aromaTags": [
+      "geraniol",
+      "nerol",
+      "tropical",
+      "floral"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 5,
+    "notes": "富含香叶醇与橙花醇，与玫瑰、金酒、清酒及白朗姆天然同源。"
+  },
+  {
+    "id": "prep-puree-banana",
+    "name": "熟香蕉果泥",
+    "nameEn": "Ripe Banana Puree",
+    "category": "dairy",
+    "abv": 0,
+    "brix": 22,
+    "ta": 0.35,
+    "ph": 4.8,
+    "density": 1.09,
+    "aromaTags": [
+      "isoamyl_acetate",
+      "tropical",
+      "vanillin"
+    ],
+    "isHomemade": false,
+    "isUnclarifiedDairy": false,
+    "shelfLifeDays": 2,
+    "notes": "富含乙酸异戊酯，粘稠度高；适用于 Banana Daiquiri 与果胶酶澄清香蕉糖浆，极易褐变需现制或加维 C。"
+  }
+]

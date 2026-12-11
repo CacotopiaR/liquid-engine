@@ -1,0 +1,888 @@
+[
+  {
+    "slug": "luxardo-limoncello",
+    "nameZh": "路萨朵柠檬利口酒",
+    "nameEn": "Luxardo Limoncello",
+    "category": "liqueur",
+    "abv": 27,
+    "origin": "Italy, Veneto",
+    "tastingNotesZh": "意大利南海岸柠檬皮浸渍萃取，浓郁甜柠檬糖果与鲜活柠檬精油气息扑面而来。",
+    "tastingNotesEn": "Southern Italian lemon peel infusion packed with sweet candied lemon zest and bright citrus oil.",
+    "aromaTags": [
+      "citral",
+      "limonene",
+      "terpinene"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 27% 为官方标示值。"
+  },
+  {
+    "slug": "luxardo-sambuca-dei-cesari",
+    "nameZh": "路萨朵罗马茴香利口酒",
+    "nameEn": "Luxardo Sambuca dei Cesari",
+    "category": "liqueur",
+    "abv": 38,
+    "origin": "Italy, Veneto",
+    "tastingNotesZh": "八角茴香精油纯净浓甜，伴随淡淡接骨木花与黑甘草温暖滑顺余韵。",
+    "tastingNotesEn": "Pure star-anise essential oil sweetness with gentle elderflower and smooth black licorice depth.",
+    "aromaTags": [
+      "anethole",
+      "floral",
+      "estragole"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 38% 为官方标示值。"
+  },
+  {
+    "slug": "luxardo-triplum-triple-sec",
+    "nameZh": "路萨朵三重橙皮甜酒",
+    "nameEn": "Luxardo Triplum Triple Sec",
+    "category": "liqueur",
+    "abv": 39,
+    "origin": "Italy, Veneto",
+    "tastingNotesZh": "融合库拉索、甜橙与柑橘橙花花香，39% 烈度支撑玛格丽特与边车口感干爽明快。",
+    "tastingNotesEn": "Distilled curaçao, sweet orange, and orange blossom at 39% ABV; crisp and bright for Sidecars and Margaritas.",
+    "aromaTags": [
+      "limonene",
+      "sinensal",
+      "nerol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 39% 为官方标示值。"
+  },
+  {
+    "slug": "luxardo-fernet",
+    "nameZh": "路萨朵费奈苦酒",
+    "nameEn": "Luxardo Fernet",
+    "category": "liqueur",
+    "abv": 40,
+    "origin": "Italy, Veneto",
+    "tastingNotesZh": "比 Fernet-Branca 更偏重甘草、藏红花、小豆蔻与药草木本辛香，清凉感克制而层次深远。",
+    "tastingNotesEn": "Distinctly herbaceous fernet emphasizing licorice, saffron, cardamom, and bitter alpine roots with restrained menthol.",
+    "aromaTags": [
+      "bitter_herbal",
+      "anethole",
+      "cineole",
+      "camphor",
+      "menthol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "amaro-sibilla-varnelli",
+    "nameZh": "瓦尔内利西比拉蜂蜜阿玛罗",
+    "nameEn": "Amaro Sibilla Varnelli",
+    "category": "liqueur",
+    "abv": 34,
+    "origin": "Italy, Marche",
+    "tastingNotesZh": "用蒙蒂西比利尼山区野蜂蜜取代精制糖调甜，呈现深沉烟熏药草、龙胆苦根、龙涎木香与焦糖蜂蜜。",
+    "tastingNotesEn": "Sweetened purely with wild mountain honey; smoky alpine roots, gentian bitterness, charred wood, and rich beeswax.",
+    "aromaTags": [
+      "bitter_herbal",
+      "honey",
+      "smoke",
+      "caramel",
+      "camphor"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 34% 为官方标示值。"
+  },
+  {
+    "slug": "amaro-abano-luxardo",
+    "nameZh": "路萨朵阿巴诺阿玛罗",
+    "nameEn": "Luxardo Amaro Abano",
+    "category": "liqueur",
+    "abv": 30,
+    "origin": "Italy, Veneto",
+    "tastingNotesZh": "尤加内亚山丘草药配方，凸显小豆蔻、肉桂皮与塞维利亚苦橙皮的温和甜苦平衡。",
+    "tastingNotesEn": "Gentle Venetian amaro highlighting cardamom, cinnamon bark, bitter orange peel, and soft caramelized herbs.",
+    "aromaTags": [
+      "cineole",
+      "cinnamaldehyde",
+      "sinensal",
+      "bitter_herbal",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 30% 为官方标示值。"
+  },
+  {
+    "slug": "amaro-nardini",
+    "nameZh": "纳尔迪尼薄荷阿玛罗",
+    "nameEn": "Amaro Nardini",
+    "category": "liqueur",
+    "abv": 31,
+    "origin": "Italy, Bassano del Grappa",
+    "tastingNotesZh": "葡萄渣白兰地浸渍胡椒薄荷、龙胆与苦橙皮，兼备顺滑可可焦糖质地与清爽薄荷收尾。",
+    "tastingNotesEn": "Grappa-kissed amaro featuring crisp peppermint, gentian root, bitter orange, and velvety cocoa caramel.",
+    "aromaTags": [
+      "menthol",
+      "menthone",
+      "bitter_herbal",
+      "cocoa",
+      "sinensal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 31% 为官方标示值。"
+  },
+  {
+    "slug": "amaro-dell-erborista",
+    "nameZh": "草药师未过滤阿玛罗",
+    "nameEn": "Amaro Dell'Erborista",
+    "category": "liqueur",
+    "abv": 21,
+    "origin": "Italy, Marche",
+    "tastingNotesZh": "极高艺术感的有机山蜜酿制，带来泥土苔藓、甘草、黑茶叶与清冽树皮苦韵。",
+    "tastingNotesEn": "Unfiltered artisanal amaro sweetened with chestnut honey; earthy moss, licorice root, black tea, and medicinal bark.",
+    "aromaTags": [
+      "bitter_herbal",
+      "geosmin",
+      "honey",
+      "anethole",
+      "smoke"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 21% 为官方标示值。"
+  },
+  {
+    "slug": "dolin-genepy-des-alpes",
+    "nameZh": "多林阿尔卑斯蒿草利口酒",
+    "nameEn": "Dolin Génépy le Chamois",
+    "category": "liqueur",
+    "abv": 45,
+    "origin": "France, Savoie",
+    "tastingNotesZh": "绿查特的经典平替与姐妹风味，阿尔卑斯冰川蒿草带来纯净青草、百里香、薰衣草与干爽松木辛香。",
+    "tastingNotesEn": "Alpine wormwood liqueur with vibrant cut grass, wild thyme, lavender, and crisp dry herbal lift.",
+    "aromaTags": [
+      "cis3hexenol",
+      "thymol",
+      "linalool",
+      "camphor",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 45% 为官方标示值。"
+  },
+  {
+    "slug": "solerno-blood-orange-liqueur",
+    "nameZh": "索莱诺西西里血橙利口酒",
+    "nameEn": "Solerno Blood Orange Liqueur",
+    "category": "liqueur",
+    "abv": 40,
+    "origin": "Italy, Sicily",
+    "tastingNotesZh": "埃特纳火山红血橙与西西里柠檬精粹蒸馏，既有浓郁莓果橙汁甜香，又有微苦柑橘精油深度。",
+    "tastingNotesEn": "Sicilian blood orange and lemon distillate bursting with berry-citrus juice brightness and crisp bitter peel.",
+    "aromaTags": [
+      "sinensal",
+      "limonene",
+      "berry",
+      "citral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "patron-citronge-orange",
+    "nameZh": "培恩青柠橙皮利口酒",
+    "nameEn": "Patrón Citrónge Orange Liqueur",
+    "category": "liqueur",
+    "abv": 35,
+    "origin": "Mexico, Jalisco",
+    "tastingNotesZh": "牙买加与海地甜橙制作，纯净干净、价格友好，专为高流量经典玛格丽特吧台调配打造。",
+    "tastingNotesEn": "Clean, bright sweet-orange liqueur specifically formulated as a crisp Margarita triple sec workhorse.",
+    "aromaTags": [
+      "sinensal",
+      "limonene",
+      "nerol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 35% 为官方标示值。"
+  },
+  {
+    "slug": "borghetti-espresso-liqueur",
+    "nameZh": "博尔盖蒂意大利浓缩咖啡利口酒",
+    "nameEn": "Caffè Borghetti Espresso Liqueur",
+    "category": "liqueur",
+    "abv": 25,
+    "origin": "Italy",
+    "tastingNotesZh": "真实意式浓缩咖啡现煮萃取，焦香深烘咖啡豆、黑巧克力苦甜与轻盈糖感极具意式真味。",
+    "tastingNotesEn": "Brewed with real Italian espresso; intense dark roast coffee bean, bitter cocoa, and balanced sweetness.",
+    "aromaTags": [
+      "coffee",
+      "cocoa",
+      "caramel",
+      "furfural"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 25% 为官方标示值。"
+  },
+  {
+    "slug": "mozart-dark-chocolate-liqueur",
+    "nameZh": "莫扎特黑巧克力利口酒",
+    "nameEn": "Mozart Dark Chocolate Liqueur",
+    "category": "liqueur",
+    "abv": 17,
+    "origin": "Austria, Salzburg",
+    "tastingNotesZh": "87% 纯黑可可浸渍波本香草与微焦糖，口感丝滑如融化黑巧克力酱，甜度克制浓郁。",
+    "tastingNotesEn": "87% dark cocoa macerated with bourbon vanilla and burnt caramel; velvety bittersweet chocolate richness.",
+    "aromaTags": [
+      "cocoa",
+      "vanillin",
+      "caramel",
+      "coffee"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 17% 为官方标示值。"
+  },
+  {
+    "slug": "tempus-fugit-creme-de-menthe",
+    "nameZh": "时间飞逝复古绿薄荷利口酒",
+    "nameEn": "Tempus Fugit Crème de Menthe Glaciale",
+    "category": "liqueur",
+    "abv": 28,
+    "origin": "Switzerland",
+    "tastingNotesZh": "19 世纪古方蒸馏新鲜瑞士薄荷叶，纯正冰凉薄荷脑与甘冽草叶青香，完全告别牙膏感。",
+    "tastingNotesEn": "19th-century recipe distilled from fresh mint leaves; crystalline cooling menthol and crisp green leaf without artificiality.",
+    "aromaTags": [
+      "menthol",
+      "menthone",
+      "cis3hexenol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 28% 为官方标示值。"
+  },
+  {
+    "slug": "tempus-fugit-creme-de-cacao",
+    "nameZh": "时间飞逝复古黑可可利口酒",
+    "nameEn": "Tempus Fugit Crème de Cacao à la Vanille",
+    "category": "liqueur",
+    "abv": 24,
+    "origin": "Switzerland",
+    "tastingNotesZh": "委内瑞拉烘焙可可豆与整根马达加斯加香草荚浸渍蒸馏，布朗尼蛋糕与丝绒可可质感极佳。",
+    "tastingNotesEn": "Venezuelan roasted cacao nibs and whole Madagascar vanilla beans; rich brownie-like depth for Brandy Alexanders.",
+    "aromaTags": [
+      "cocoa",
+      "vanillin",
+      "caramel",
+      "furfural"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 24% 为官方标示值。"
+  },
+  {
+    "slug": "tempus-fugit-creme-de-noyaux",
+    "nameZh": "时间飞逝杏仁桃核利口酒",
+    "nameEn": "Tempus Fugit Crème de Noyaux",
+    "category": "liqueur",
+    "abv": 30,
+    "origin": "Switzerland",
+    "tastingNotesZh": "传统杏仁与李核、桃核蒸馏浸渍，散发浓烈苦杏仁苷糖果、马鞭草樱桃与鲜艳天然绯红色。",
+    "tastingNotesEn": "Traditional apricot- and peach-kernel distillate bursting with sweet marzipan, cherry pit, and warm spice.",
+    "aromaTags": [
+      "benzaldehyde",
+      "stone_fruit",
+      "vanillin",
+      "cinnamaldehyde"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 30% 为官方标示值。"
+  },
+  {
+    "slug": "tempus-fugit-gran-classico-bitter",
+    "nameZh": "时间飞逝复古金巴利（大经典苦酒）",
+    "nameEn": "Tempus Fugit Gran Classico Bitter",
+    "category": "liqueur",
+    "abv": 28,
+    "origin": "Switzerland",
+    "tastingNotesZh": "1860 年代都灵古法苦酒复刻，不使用胭脂虫或人工色素，展现牛膝草、大黄、苦橙皮与苦艾的琥珀深度。",
+    "tastingNotesEn": "1860s Turin bitter revival without artificial dyes; rich bitter orange, rhubarb, hyssop, and alpine wormwood.",
+    "aromaTags": [
+      "bitter_herbal",
+      "sinensal",
+      "camphor",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 28% 为官方标示值。"
+  },
+  {
+    "slug": "marie-brizard-apry-apricot",
+    "nameZh": "玛丽布里扎德杏子白兰地利口酒",
+    "nameEn": "Marie Brizard Apry Apricot Liqueur",
+    "category": "liqueur",
+    "abv": 20.5,
+    "origin": "France, Bordeaux",
+    "tastingNotesZh": "经典法国鲁西永杏子搭配杏核仁微苦与干邑风味，果脯杏酱鲜明，经典 Angel Face 必备。",
+    "tastingNotesEn": "Classic French Roussillon apricot with subtle pit almond bitterness; historic choice for Angel Face and Hotel Nacional.",
+    "aromaTags": [
+      "gamma_decalactone",
+      "stone_fruit",
+      "benzaldehyde",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 20.5% 为官方标示值。"
+  },
+  {
+    "slug": "marie-brizard-parfait-amour",
+    "nameZh": "玛丽布里扎德完美之爱紫罗兰橙花酒",
+    "nameEn": "Marie Brizard Parfait Amour",
+    "category": "liqueur",
+    "abv": 25,
+    "origin": "France, Bordeaux",
+    "tastingNotesZh": "深邃紫罗兰色泽，融合西班牙苦橙、玫瑰花瓣、香草与杏仁香料，Aviation 变体浪漫配色利器。",
+    "tastingNotesEn": "Deep violet liqueur blending bitter orange peel, rose petals, vanilla, and almond spice.",
+    "aromaTags": [
+      "alpha_ionone",
+      "geraniol",
+      "sinensal",
+      "vanillin",
+      "benzaldehyde"
+    ],
+    "confidence": 0.9,
+    "notes": "ABV 25% 为官方标示值。"
+  },
+  {
+    "slug": "marie-brizard-white-cacao",
+    "nameZh": "玛丽布里扎德透明白可可利口酒",
+    "nameEn": "Marie Brizard Crème de Cacao White",
+    "category": "liqueur",
+    "abv": 25,
+    "origin": "France, Bordeaux",
+    "tastingNotesZh": "透明酒体不染深色，保有清透可可豆脂、焦糖与马达加斯加香草，专为 Twentieth Century 保持浅色泽。",
+    "tastingNotesEn": "Crystal-clear distilled cacao and vanilla liqueur preserving pale cocktail color in Twentieth Century drinks.",
+    "aromaTags": [
+      "cocoa",
+      "vanillin",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 25% 为官方标示值。"
+  },
+  {
+    "slug": "giffard-blue-curacao",
+    "nameZh": "吉法蓝橙利口酒",
+    "nameEn": "Giffard Blue Curaçao",
+    "category": "liqueur",
+    "abv": 25,
+    "origin": "France, Angers",
+    "tastingNotesZh": "高质量法国柑橘精油配比，比普通糖水蓝橙更具新鲜苦橙皮油感与干净甜度。",
+    "tastingNotesEn": "Vibrant French bitter-and-sweet orange peel oil character beneath brilliant sapphire blue hue.",
+    "aromaTags": [
+      "limonene",
+      "sinensal",
+      "nerol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 25% 为官方标示值。"
+  },
+  {
+    "slug": "giffard-rhubarb-liqueur",
+    "nameZh": "吉法大黄利口酒",
+    "nameEn": "Giffard Rhubarb Liqueur",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "France, Angers",
+    "tastingNotesZh": "鲜切大黄茎的脆爽酸甜与淡淡草莓苹果果香，带微妙青草收敛感。",
+    "tastingNotesEn": "Tart, crisp fresh rhubarb stalk balanced by bright strawberry-apple fruitiness and gentle green-stem tang.",
+    "aromaTags": [
+      "furaneol",
+      "hexyl_acetate",
+      "cis3hexenol",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "giffard-lychee-liqueur",
+    "nameZh": "吉法荔枝利口酒",
+    "nameEn": "Giffard Lychee Liqueur",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "France, Angers",
+    "tastingNotesZh": "香叶醇与玫瑰芳樟醇构成的饱满鲜荔枝肉汁水甜香，搭配清酒、金酒与伏特加极为出彩。",
+    "tastingNotesEn": "Lush, juicy fresh lychee fruit bursting with rose-geraniol florality; shines with gin, vodka, and sake.",
+    "aromaTags": [
+      "geraniol",
+      "linalool",
+      "phenylethyl_alcohol",
+      "tropical"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "giffard-ginger-of-the-indies",
+    "nameZh": "吉法印度生姜利口酒",
+    "nameEn": "Giffard Ginger of the Indies",
+    "category": "liqueur",
+    "abv": 35,
+    "origin": "France, Angers",
+    "tastingNotesZh": "35% 高酒精度浓缩辣姜根与白胡椒、柑橘皮辛辣感，生姜香气持久凌厉。",
+    "tastingNotesEn": "35% ABV fiery fresh ginger root infusion backed by white pepper, citrus zest, and long spicy warmth.",
+    "aromaTags": [
+      "gingerol",
+      "shogaol",
+      "piperine",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 35% 为官方标示值。"
+  },
+  {
+    "slug": "schladerer-kirschwasser",
+    "nameZh": "施拉德黑森林樱桃生命之水",
+    "nameEn": "Schladerer Kirschwasser",
+    "category": "spirit",
+    "abv": 42,
+    "origin": "Germany, Black Forest",
+    "tastingNotesZh": "不加糖的纯正野生黑樱桃连核发酵蒸馏，散发清冽樱桃核杏仁油与鲜果干香，极适合滴入黑森林/经典特调。",
+    "tastingNotesEn": "Dry, unsweetened Black Forest cherry eau-de-vie with crystalline cherry pit almond and crisp orchard perfume.",
+    "aromaTags": [
+      "benzaldehyde",
+      "stone_fruit",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 42% 为官方标示值。"
+  },
+  {
+    "slug": "massenez-poire-williams",
+    "nameZh": "马塞内威廉姆斯梨生命之水",
+    "nameEn": "Massenez Eau-de-Vie de Poire Williams",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "France, Alsace",
+    "tastingNotesZh": "阿尔萨斯经典无糖梨子蒸馏酒，闻起来仿佛咬开熟透多汁的白梨，果酯极其纯净优雅。",
+    "tastingNotesEn": "Dry Alsace pear eau-de-vie capturing the explosive, pure aroma of ripe, freshly sliced Williams pear.",
+    "aromaTags": [
+      "hexyl_acetate",
+      "isoamyl_acetate",
+      "floral"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "sorel-hibiscus-liqueur",
+    "nameZh": "索雷尔洛神花香料利口酒",
+    "nameEn": "Sorel Hibiscus Liqueur",
+    "category": "liqueur",
+    "abv": 15,
+    "origin": "USA, New York",
+    "tastingNotesZh": "加勒比传统洛神花饮品升级，融入丁香、肉桂、肉豆蔻与生姜，酸香红宝石色泽迷人。",
+    "tastingNotesEn": "Artisanal Caribbean sorrel infusion of tangy hibiscus petals, clove, cassia, nutmeg, and fresh ginger.",
+    "aromaTags": [
+      "berry",
+      "floral",
+      "eugenol",
+      "cinnamaldehyde",
+      "gingerol"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 15% 为官方标示值。"
+  },
+  {
+    "slug": "creme-yvette-liqueur",
+    "nameZh": "伊薇特莓果紫罗兰利口酒",
+    "nameEn": "Crème Yvette Liqueur",
+    "category": "liqueur",
+    "abv": 28,
+    "origin": "France",
+    "tastingNotesZh": "除紫罗兰花瓣外融入黑莓、覆盆子、草莓、黑加仑与蜂蜜香草，比纯紫罗兰酒更具丰腴浆果感。",
+    "tastingNotesEn": "Violet petals enriched with fresh blackberry, raspberry, cassis, strawberry, honey, and vanilla.",
+    "aromaTags": [
+      "alpha_ionone",
+      "berry",
+      "raspberry_ketone",
+      "honey",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 28% 为官方标示值。"
+  },
+  {
+    "slug": "tuaca-vanilla-citrus-liqueur",
+    "nameZh": "图阿卡香草柑橘利口酒",
+    "nameEn": "Tuaca Originale Italiano",
+    "category": "liqueur",
+    "abv": 35,
+    "origin": "Italy, Tuscany",
+    "tastingNotesZh": "意大利白兰地浸泡香草豆荚与地中海柑橘，带有奶油香草糖与温润橙香。",
+    "tastingNotesEn": "Italian brandy spirit infused with sweet vanilla essence and Mediterranean citrus zest.",
+    "aromaTags": [
+      "vanillin",
+      "sinensal",
+      "caramel",
+      "oak_lactone"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 35% 为官方标示值。"
+  },
+  {
+    "slug": "pallini-limoncello",
+    "nameZh": "帕里尼阿马尔菲柠檬利口酒",
+    "nameEn": "Pallini Limoncello",
+    "category": "liqueur",
+    "abv": 26,
+    "origin": "Italy, Rome",
+    "tastingNotesZh": "IGP 阿马尔菲 Sfusato 柠檬手剥浸泡，酸度活泼明亮、果香天然不刺喉。",
+    "tastingNotesEn": "Hand-picked Amalfi Sfusato lemons yielding lively acidity, bright peel oils, and clean natural sweetness.",
+    "aromaTags": [
+      "citral",
+      "limonene",
+      "terpinene"
+    ],
+    "confidence": 0.95,
+    "notes": "ABV 26% 为官方标示值。"
+  },
+  {
+    "slug": "monin-orgeat-syrup",
+    "nameZh": "莫林杏仁糖浆（Orgeat）",
+    "nameEn": "Monin Orgeat Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "商业吧台标准杏仁糖浆，柔和烤甜杏仁与轻微橙花水香气，Mai Tai 必备。",
+    "tastingNotesEn": "Commercial bar standard almond syrup with smooth bitter-almond marzipan and subtle orange blossom.",
+    "aromaTags": [
+      "benzaldehyde",
+      "nerol",
+      "vanillin"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "monin-falernum-syrup",
+    "nameZh": "莫林法勒南糖浆（无酒精）",
+    "nameEn": "Monin Falernum Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "经典 Tiki 风味组合：青柠皮、烘焙杏仁、丁香与生姜辛香兼具，适合低度或无酒精热带特调。",
+    "tastingNotesEn": "Non-alcoholic tiki syrup blending lime zest, almond, clove, and warm ginger spice.",
+    "aromaTags": [
+      "eugenol",
+      "gingerol",
+      "limonene",
+      "benzaldehyde"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "monin-grenadine-syrup",
+    "nameZh": "莫林红石榴糖浆",
+    "nameEn": "Monin Grenadine Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "鲜亮宝石红色泽，混合红色浆果、石榴果酸与淡淡香草甜香，适合 Tequila Sunrise 与 Clover Club。",
+    "tastingNotesEn": "Ruby-red commercial grenadine uniting tart red berry, pomegranate tang, and soft vanilla sweetness.",
+    "aromaTags": [
+      "berry",
+      "furaneol",
+      "vanillin"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "monin-hibiscus-syrup",
+    "nameZh": "莫林洛神花糖浆",
+    "nameEn": "Monin Hibiscus Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "鲜艳紫红色泽与蔓越莓般的清爽花果微酸感，适合玛格丽特、金菲士与无酒精苏打特调。",
+    "tastingNotesEn": "Bright crimson floral syrup delivering crisp cranberry-like tartness and subtle berry aroma.",
+    "aromaTags": [
+      "floral",
+      "berry",
+      "geraniol"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "monin-elderflower-syrup",
+    "nameZh": "莫林接骨木花糖浆",
+    "nameEn": "Monin Elderflower Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "清新荔枝白花与蜂蜜花蜜气息，可作为无酒精版 St-Germain 用于 Hugo Spritz 或白茶特调。",
+    "tastingNotesEn": "Non-alcoholic elderflower syrup with bright lychee-floral notes, white honey, and crisp pear lift.",
+    "aromaTags": [
+      "floral",
+      "geraniol",
+      "linalool",
+      "honey"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "monin-agave-nectar-syrup",
+    "nameZh": "莫林有机龙舌兰蜜糖浆",
+    "nameEn": "Monin Organic Agave Nectar",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France / Mexico",
+    "tastingNotesZh": "温和焦糖蜂蜜甜感中带着一丝草本龙舌兰木香，Tommy's Margarita 标准甜味剂。",
+    "tastingNotesEn": "Clean, rounded agave sweetness with subtle caramel-honey nuance—essential for Tommy's Margarita.",
+    "aromaTags": [
+      "honey",
+      "caramel",
+      "vegetal"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业龙舌兰糖蜜。"
+  },
+  {
+    "slug": "monin-passion-fruit-syrup",
+    "nameZh": "莫林百香果糖浆",
+    "nameEn": "Monin Passion Fruit Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "浓烈热带百香果、芒果与柑橘果酸香，Pornstar Martini 与 Hurricane 商业标准化备料常用。",
+    "tastingNotesEn": "Intense tropical passion fruit acidity and sweet mango-pineapple aroma.",
+    "aromaTags": [
+      "tropical",
+      "ethyl_butyrate",
+      "allyl_hexanoate"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "monin-yuzu-puree-syrup",
+    "nameZh": "莫林日本柚子风味糖浆",
+    "nameEn": "Monin Yuzu Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "兼有柠檬的尖锐酸度、葡萄柚的微苦皮油和柑橘清香，极适合搭配金酒、清酒与威士忌酸。",
+    "tastingNotesEn": "Aromatic Japanese yuzu blending sharp lemon zest, bitter grapefruit pith, and mandarin fragrance.",
+    "aromaTags": [
+      "limonene",
+      "nootkatone",
+      "citral",
+      "linalool"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "monin-lavender-syrup",
+    "nameZh": "莫林薰衣草糖浆",
+    "nameEn": "Monin Lavender Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "雅致薰衣草芳樟醇花香与温和清甜，常用于蓝紫色柠檬气泡特调与香草金酒酸。",
+    "tastingNotesEn": "Fragrant purple lavender syrup offering soothing linalool floral notes for sours and spritzes.",
+    "aromaTags": [
+      "linalool",
+      "floral",
+      "camphor"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "monin-rose-syrup",
+    "nameZh": "莫林玫瑰风味糖浆",
+    "nameEn": "Monin Rose Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "纯净大马士革玫瑰花瓣苯乙醇香气，适合荔枝马天尼与玫瑰覆盆子金菲士。",
+    "tastingNotesEn": "Clean Damask rose petal perfume driven by phenylethyl alcohol and sweet floral elegance.",
+    "aromaTags": [
+      "phenylethyl_alcohol",
+      "geraniol",
+      "floral"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "monin-vanilla-syrup",
+    "nameZh": "莫林马达加斯加香草糖浆",
+    "nameEn": "Monin Vanilla Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "温暖奶油香兰素与轻微焦糖底蕴，Pornstar Martini 与浓缩咖啡马天尼甜味基底。",
+    "tastingNotesEn": "Rich Madagascar vanilla extract sweetness with smooth caramel-cream finish.",
+    "aromaTags": [
+      "vanillin",
+      "ethyl_vanillin",
+      "caramel"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "monin-caramel-syrup",
+    "nameZh": "莫林焦糖风味糖浆",
+    "nameEn": "Monin Caramel Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "France, Bourges",
+    "tastingNotesZh": "深邃烤焦糖太妃糖香，适用于咖啡鸡尾酒、焦糖波本特调与奶盖饮品。",
+    "tastingNotesEn": "Deep cooked-sugar caramel and toffee richness for coffee, bourbon, and dessert cocktails.",
+    "aromaTags": [
+      "caramel",
+      "maltol",
+      "vanillin"
+    ],
+    "confidence": 0.9,
+    "notes": "无酒精商业风味糖浆。"
+  },
+  {
+    "slug": "liber-co-fiery-ginger-syrup",
+    "nameZh": "利伯尔烈焰姜汁糖浆",
+    "nameEn": "Liber & Co. Fiery Ginger Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "USA, Texas",
+    "tastingNotesZh": "冷榨鲜姜汁制成，辣度与姜辣素香气远超一般糖浆，Penicillin 盘尼西林调酒黄金搭档。",
+    "tastingNotesEn": "Cold-pressed fresh ginger syrup delivering intense fiery gingerol punch—ideal for Penicillins.",
+    "aromaTags": [
+      "gingerol",
+      "shogaol",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "notes": "无酒精手工商业糖浆。"
+  },
+  {
+    "slug": "liber-co-almond-orgeat",
+    "nameZh": "利伯尔手工杏仁糖浆",
+    "nameEn": "Liber & Co. Almond Orgeat Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "USA, Texas",
+    "tastingNotesZh": "加州扁桃仁压榨制成，自带天然坚果油脂浑浊质感与橙花玫瑰水尾韵，Mai Tai 风味极浓。",
+    "tastingNotesEn": "Real roasted California almond emulsion finished with orange flower water; rich, creamy tiki body.",
+    "aromaTags": [
+      "benzaldehyde",
+      "nerol",
+      "dairy",
+      "vanillin"
+    ],
+    "confidence": 0.95,
+    "notes": "无酒精手工商业糖浆。"
+  },
+  {
+    "slug": "liber-co-pineapple-gum-syrup",
+    "nameZh": "利伯尔菠萝阿拉伯胶糖浆",
+    "nameEn": "Liber & Co. Pineapple Gum Syrup",
+    "category": "syrup",
+    "abv": 0,
+    "origin": "USA, Texas",
+    "tastingNotesZh": "鲜榨菠萝汁与阿拉伯胶熬制，丝滑浓稠，为经典 Daiquiri 与 Tiki 带来鲜明菠萝酯香与细腻泡沫。",
+    "tastingNotesEn": "Fresh pineapple juice bound with gum arabic; silky mouthfeel and bright tropical pineapple esters.",
+    "aromaTags": [
+      "allyl_hexanoate",
+      "ethyl_butyrate",
+      "tropical"
+    ],
+    "confidence": 0.95,
+    "notes": "无酒精手工商业糖浆。"
+  },
+  {
+    "slug": "fever-tree-indian-tonic",
+    "nameZh": "芬味树印度经典汤力水",
+    "nameEn": "Fever-Tree Premium Indian Tonic Water",
+    "category": "modifier",
+    "abv": 0,
+    "origin": "United Kingdom",
+    "tastingNotesZh": "刚果天然金鸡纳奎宁结合坦桑尼亚苦橙油，气泡绵密持久，苦味清冽不带糖精后味。",
+    "tastingNotesEn": "Natural Congo quinine and Tanzanian bitter orange oil with crisp, fine-grained carbonation.",
+    "aromaTags": [
+      "bitter_herbal",
+      "limonene",
+      "sinensal"
+    ],
+    "confidence": 0.95,
+    "notes": "无酒精商业汤力水。"
+  },
+  {
+    "slug": "fever-tree-mediterranean-tonic",
+    "nameZh": "芬味树地中海花草汤力水",
+    "nameEn": "Fever-Tree Mediterranean Tonic Water",
+    "category": "modifier",
+    "abv": 0,
+    "origin": "United Kingdom",
+    "tastingNotesZh": "降低奎宁苦度，突出普罗旺斯迷迭香、柠檬百里香与天竺葵轻柔花香，适合花香型金酒与伏特加。",
+    "tastingNotesEn": "Delicate quinine softened by rosemary, lemon thyme, and geranium floral oils for delicate gins.",
+    "aromaTags": [
+      "thymol",
+      "camphor",
+      "geraniol",
+      "citral",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "无酒精商业汤力水。"
+  },
+  {
+    "slug": "fever-tree-elderflower-tonic",
+    "nameZh": "芬味树接骨木花汤力水",
+    "nameEn": "Fever-Tree Elderflower Tonic Water",
+    "category": "modifier",
+    "abv": 0,
+    "origin": "United Kingdom",
+    "tastingNotesZh": "英国手采接骨木花融合温和奎宁，白花甜香与微苦气泡达成完美夏季平衡。",
+    "tastingNotesEn": "Hand-picked English elderflower blossom balancing crisp, refreshing quinine tonic bitterness.",
+    "aromaTags": [
+      "floral",
+      "geraniol",
+      "linalool",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "无酒精商业汤力水。"
+  },
+  {
+    "slug": "fever-tree-pink-grapefruit-soda",
+    "nameZh": "芬味树粉红西柚苏打",
+    "nameEn": "Fever-Tree Sparkling Pink Grapefruit",
+    "category": "modifier",
+    "abv": 0,
+    "origin": "United Kingdom",
+    "tastingNotesZh": "佛罗里达粉红西柚鲜汁调制，低糖高果香与微苦西柚皮完美还原 Paloma 灵魂。",
+    "tastingNotesEn": "Real Florida pink grapefruit juice and peel oil; crisp bittersweet citrus fizz tailor-made for Palomas.",
+    "aromaTags": [
+      "nootkatone",
+      "limonene",
+      "bitter_herbal"
+    ],
+    "confidence": 0.95,
+    "notes": "无酒精商业西柚气泡水。"
+  },
+  {
+    "slug": "thomas-henry-tonic-water",
+    "nameZh": "托马斯亨利经典汤力水",
+    "nameEn": "Thomas Henry Tonic Water",
+    "category": "modifier",
+    "abv": 0,
+    "origin": "Germany, Berlin",
+    "tastingNotesZh": "奎宁苦感比多数汤力水更硬朗明晰，搭配轻微柠檬酸爽感，极适合高酒精度伦敦干金酒。",
+    "tastingNotesEn": "Firm, assertive quinine bitterness and brisk citrus acidity favored by European craft bartenders.",
+    "aromaTags": [
+      "bitter_herbal",
+      "citral",
+      "limonene"
+    ],
+    "confidence": 0.95,
+    "notes": "无酒精商业汤力水。"
+  }
+]

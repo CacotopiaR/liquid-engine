@@ -1,0 +1,490 @@
+[
+  {
+    "slug": "cointreau",
+    "nameZh": "君度",
+    "nameEn": "Cointreau",
+    "category": "liqueur",
+    "abv": 40,
+    "origin": "France, Angers",
+    "tastingNotesZh": "苦橙皮与甜橙皮并重，入口明亮干净，中段是糖果般的橙香，尾段转干、带一点草本苦韵。",
+    "tastingNotesEn": "Bitter and sweet orange peel in equal measure; bright clean entry, candied orange mid-palate, drying herbal-bitter finish.",
+    "aromaTags": [
+      "limonene",
+      "sinensal",
+      "nerol",
+      "linalool"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.cointreau.com/",
+    "notes": "ABV 40% 为官方标示值，各市场一致。"
+  },
+  {
+    "slug": "grand-marnier-cordon-rouge",
+    "nameZh": "柑曼怡",
+    "nameEn": "Grand Marnier Cordon Rouge",
+    "category": "liqueur",
+    "abv": 40,
+    "origin": "France, Cognac",
+    "tastingNotesZh": "干邑底子明显，橙皮香外还有橡木与香草，比君度更圆润厚重，收尾有陈年烈酒的暖感。",
+    "tastingNotesEn": "Cognac backbone shows through: orange peel over oak and vanilla, rounder and weightier than a triple sec, warm aged-spirit finish.",
+    "aromaTags": [
+      "limonene",
+      "sinensal",
+      "oak_lactone",
+      "vanillin",
+      "caramel"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.grandmarnier.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "combier-loriginal",
+    "nameZh": "孔比耶橙皮甜酒",
+    "nameEn": "Combier L'Original Triple Sec",
+    "category": "liqueur",
+    "abv": 40,
+    "origin": "France, Saumur",
+    "tastingNotesZh": "三秒里偏干的一支，橙皮香清瘦，甜度克制，带轻微松脂与花香，适合不想让配方变腻的场合。",
+    "tastingNotesEn": "A drier triple sec: lean orange peel, restrained sweetness, faint resin and floral notes; useful when you don't want the drink turning syrupy.",
+    "aromaTags": [
+      "limonene",
+      "sinensal",
+      "nerol",
+      "terpinene"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.combier.fr/",
+    "notes": "ABV 40% 为官方标示值。 中文名原为「孔比耶三秒」，「Sec」是法语「干」，不是「秒」，已订正为「橙皮甜酒」。"
+  },
+  {
+    "slug": "bols-triple-sec",
+    "nameZh": "波士橙皮甜酒",
+    "nameEn": "Bols Triple Sec",
+    "category": "liqueur",
+    "abv": 38,
+    "origin": "Netherlands",
+    "tastingNotesZh": "橙皮香直接、偏甜，结构比高端三秒简单，但胜在便宜稳定，做大批量 pre-batch 很合适。",
+    "tastingNotesEn": "Direct, sweetish orange peel; simpler than premium triple secs, but consistent and cheap, which suits large pre-batches.",
+    "aromaTags": [
+      "limonene",
+      "sinensal",
+      "terpinene"
+    ],
+    "confidence": 0.75,
+    "sourceUrl": "https://www.bols.com/",
+    "notes": "ABV 38% —— 各市场灌装度数不完全一致，上架前请核对手上瓶标。 中文名原为「波士三秒」，「Sec」是法语「干」，不是「秒」，已订正为「橙皮甜酒」。"
+  },
+  {
+    "slug": "bols-blue-curacao",
+    "nameZh": "波士蓝橙利口酒",
+    "nameEn": "Bols Blue Curaçao",
+    "category": "liqueur",
+    "abv": 21,
+    "origin": "Netherlands",
+    "tastingNotesZh": "橙皮香被甜度压得比较低，主要是颜色担当；风味上是发甜的橙味糖水，苦味很淡。",
+    "tastingNotesEn": "Orange peel sits under a lot of sugar; chiefly a colouring agent. Flavour is sweet orange syrup with very little bitterness.",
+    "aromaTags": [
+      "sinensal",
+      "limonene"
+    ],
+    "confidence": 0.75,
+    "sourceUrl": "https://www.bols.com/",
+    "notes": "ABV 21% —— 市场间有 20–24% 的差异，请以瓶标为准。"
+  },
+  {
+    "slug": "campari",
+    "nameZh": "金巴利",
+    "nameEn": "Campari",
+    "category": "liqueur",
+    "abv": 20.5,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "苦味主导，橙皮与草本在中段交叠，甜度只做支撑；尾韵长且干，是苦味开胃酒的基准。",
+    "tastingNotesEn": "Bitterness-led: orange peel and herbs layer through the mid-palate, sugar only as scaffolding; long dry finish. The reference bitter aperitivo.",
+    "aromaTags": [
+      "bitter_herbal",
+      "limonene",
+      "sinensal",
+      "vegetal",
+      "floral"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.campari.com/",
+    "notes": "ABV 20.5% 为欧盟现行标示；部分市场（如美国）历史上曾灌装 24–25%，换产地要重测。"
+  },
+  {
+    "slug": "aperol",
+    "nameZh": "阿佩罗",
+    "nameEn": "Aperol",
+    "category": "liqueur",
+    "abv": 11,
+    "origin": "Italy, Padua",
+    "tastingNotesZh": "度数低、甜度中高，苦味温和，橙味与草本都很轻，整体偏软，主要用来撑体积和颜色。",
+    "tastingNotesEn": "Low strength, medium-high sugar, gentle bitterness; orange and herbs both restrained. Soft overall — it mostly adds volume and colour.",
+    "aromaTags": [
+      "limonene",
+      "sinensal",
+      "bitter_herbal",
+      "vegetal"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.aperol.com/",
+    "notes": "ABV 11% 为官方标示值。"
+  },
+  {
+    "slug": "select-aperitivo",
+    "nameZh": "塞莱克特开胃酒",
+    "nameEn": "Select Aperitivo",
+    "category": "liqueur",
+    "abv": 17.5,
+    "origin": "Italy, Venice",
+    "tastingNotesZh": "威尼斯风格苦酒，比金巴利柔、比阿佩罗挺，杜松与草本感明显，橙皮在中后段出现。",
+    "tastingNotesEn": "Venetian-style bitter: softer than Campari, firmer than Aperol. Juniper and herbs lead, orange peel arrives late.",
+    "aromaTags": [
+      "bitter_herbal",
+      "terpinene",
+      "limonene",
+      "vegetal",
+      "floral"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.selectaperitivo.com/",
+    "notes": "ABV 17.5% —— 与多个渠道一致，未见官方页面直接标注。 中文名为音译 + 品类，非官方中文名；原名为中英混排，已统一为中文。"
+  },
+  {
+    "slug": "cynar",
+    "nameZh": "奇纳",
+    "nameEn": "Cynar",
+    "category": "liqueur",
+    "abv": 16.5,
+    "origin": "Italy, Padua",
+    "tastingNotesZh": "朝鲜蓟带来独特的青苦与植物感，中段有焦糖把苦味裹住，尾段回甘带土质气息。",
+    "tastingNotesEn": "Artichoke gives a distinctive green bitterness and vegetal edge; caramel wraps it mid-palate; earthy-sweet finish.",
+    "aromaTags": [
+      "bitter_herbal",
+      "vegetal",
+      "caramel",
+      "cis3hexenol",
+      "geosmin"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.cynar.com/",
+    "notes": "ABV 16.5% 为官方标示值。"
+  },
+  {
+    "slug": "averna-amaro",
+    "nameZh": "阿维尔纳苦味酒",
+    "nameEn": "Averna Amaro",
+    "category": "liqueur",
+    "abv": 29,
+    "origin": "Italy, Sicily",
+    "tastingNotesZh": "西西里风格，苦甜平衡偏甜，焦糖与香草很突出，草本在背后，质地厚，适合餐后直饮。",
+    "tastingNotesEn": "Sicilian style, balanced toward sweet: caramel and vanilla up front, herbs behind, thick texture. A digestivo by default.",
+    "aromaTags": [
+      "bitter_herbal",
+      "caramel",
+      "vanillin",
+      "vegetal",
+      "cocoa"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.amaroaverna.com/",
+    "notes": "ABV 29% 为官方标示值。"
+  },
+  {
+    "slug": "fernet-branca",
+    "nameZh": "费奈布兰卡苦精酒",
+    "nameEn": "Fernet-Branca",
+    "category": "liqueur",
+    "abv": 39,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "极苦，薄荷脑与樟脑般的凉感很冲，茴香与没药在后段，甜度只是点缀，存在感极强。",
+    "tastingNotesEn": "Intensely bitter with a bracing menthol-camphor coolness; anise and myrrh in the back, sugar only a token. Dominates any drink.",
+    "aromaTags": [
+      "bitter_herbal",
+      "menthol",
+      "camphor",
+      "anethole",
+      "cineole",
+      "myristicin"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.fernetbranca.com/",
+    "notes": "ABV 39% 为官方标示值。"
+  },
+  {
+    "slug": "amaro-montenegro",
+    "nameZh": "蒙特内格罗苦味酒",
+    "nameEn": "Amaro Montenegro",
+    "category": "liqueur",
+    "abv": 23,
+    "origin": "Italy, Bologna",
+    "tastingNotesZh": "苦味最轻的一档阿玛罗，橙皮与花香明显，甜度较高，口感圆润，是入门和调酒都好用的中间派。",
+    "tastingNotesEn": "The gentlest of the well-known amari: orange peel and florals prominent, higher sugar, rounded mouthfeel. An easy-going all-rounder.",
+    "aromaTags": [
+      "bitter_herbal",
+      "limonene",
+      "nerol",
+      "caramel",
+      "floral"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.amaromontenegro.com/",
+    "notes": "ABV 23% 为官方标示值。 中文名原为「黑山」，那是国名直译；品牌 Montenegro 音译为「蒙特内格罗」。"
+  },
+  {
+    "slug": "ramazzotti-amaro",
+    "nameZh": "拉玛佐蒂苦味酒",
+    "nameEn": "Ramazzotti Amaro",
+    "category": "liqueur",
+    "abv": 30,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "橙皮与丁香打头，肉桂与香草在中段，苦味偏中，整体偏暖，是加香料风格的代表。",
+    "tastingNotesEn": "Orange peel and clove lead, cinnamon and vanilla mid-palate, medium bitterness. Warm and spice-forward.",
+    "aromaTags": [
+      "bitter_herbal",
+      "limonene",
+      "eugenol",
+      "cinnamaldehyde",
+      "vanillin",
+      "caramel"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.ramazzotti.com/",
+    "notes": "ABV 30% —— 与多个渠道一致；官方站点未直接给出度数页面。"
+  },
+  {
+    "slug": "nonino-quintessentia",
+    "nameZh": "诺尼诺苦味酒",
+    "nameEn": "Nonino Quintessentia Amaro",
+    "category": "liqueur",
+    "abv": 35,
+    "origin": "Italy, Friuli",
+    "tastingNotesZh": "以格拉帕为底，草本清苦，焦糖与香草收得干净，酒体偏轻盈，比多数阿玛罗更精细。",
+    "tastingNotesEn": "Grappa-based: clean herbal bitterness, caramel and vanilla, notably lighter-bodied and more refined than most amari.",
+    "aromaTags": [
+      "bitter_herbal",
+      "caramel",
+      "vanillin",
+      "vegetal",
+      "floral"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.grappanonino.it/",
+    "notes": "ABV 35% —— 与多个渠道一致。"
+  },
+  {
+    "slug": "pimms-no1-cup",
+    "nameZh": "皮姆斯一号",
+    "nameEn": "Pimm's No. 1 Cup",
+    "category": "liqueur",
+    "abv": 25,
+    "origin": "United Kingdom, London",
+    "tastingNotesZh": "金酒底的水果杯，橙皮与香料明显，甜度中高，草本在后，兑气泡水后香气会打开。",
+    "tastingNotesEn": "Gin-based fruit cup: orange peel and spice prominent, medium-high sugar, herbs behind. Aromatics open up once lengthened with soda.",
+    "aromaTags": [
+      "limonene",
+      "cinnamaldehyde",
+      "caramel",
+      "bitter_herbal",
+      "vegetal"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.anyoneforpimms.com/",
+    "notes": "ABV 25% 为官方标示值。"
+  },
+  {
+    "slug": "lillet-blanc",
+    "nameZh": "利莱白开胃酒",
+    "nameEn": "Lillet Blanc",
+    "category": "modifier",
+    "abv": 17,
+    "origin": "France, Podensac",
+    "tastingNotesZh": "蜂蜜与白花为主，橙皮很轻，苦味收尾干净，质地柔滑，是给烈酒做减法而不是加法。",
+    "tastingNotesEn": "Honey and white flowers lead, orange peel light, clean bitter finish, silky texture. It subtracts from a spirit rather than adding.",
+    "aromaTags": [
+      "honey",
+      "floral",
+      "nerol",
+      "limonene",
+      "vegetal"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.lillet.com/",
+    "notes": "ABV 17% 为官方标示值。"
+  },
+  {
+    "slug": "dubonnet-rouge",
+    "nameZh": "杜本内红开胃酒",
+    "nameEn": "Dubonnet Rouge",
+    "category": "modifier",
+    "abv": 14.8,
+    "origin": "France, Paris",
+    "tastingNotesZh": "加香葡萄酒，红色浆果与橙皮，奎宁带来明显的苦尾，甜度不高，比味美思更有果感。",
+    "tastingNotesEn": "Aromatised wine: red berries and orange peel, pronounced quinine bitterness on the finish, modest sugar. Fruitier than vermouth.",
+    "aromaTags": [
+      "berry",
+      "limonene",
+      "bitter_herbal",
+      "caramel",
+      "floral"
+    ],
+    "confidence": 0.8,
+    "sourceUrl": "https://www.dubonnet.com/",
+    "notes": "ABV 14.8%（美国装瓶标示）；法国本地装瓶度数可能不同，请以瓶标为准。"
+  },
+  {
+    "slug": "suze",
+    "nameZh": "苏兹",
+    "nameEn": "Suze",
+    "category": "liqueur",
+    "abv": 15,
+    "origin": "France, Thuir",
+    "tastingNotesZh": "龙胆根主导，苦得非常直接，带土质与植物感，甜度低；几滴就能改变整杯酒的结构。",
+    "tastingNotesEn": "Gentian-root driven: blunt, direct bitterness with earthy-vegetal depth and low sugar. A few dashes restructure a whole drink.",
+    "aromaTags": [
+      "bitter_herbal",
+      "vegetal",
+      "geosmin",
+      "limonene",
+      "2_mib"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.suze.com/",
+    "notes": "ABV 15% 为官方标示值。"
+  },
+  {
+    "slug": "carpano-antica-formula",
+    "nameZh": "卡帕诺安提卡味美思",
+    "nameEn": "Carpano Antica Formula",
+    "category": "modifier",
+    "abv": 16.5,
+    "origin": "Italy, Milan",
+    "tastingNotesZh": "甜味美思的标杆：香草与可可打头，橙皮与丁香在后，苦甜平衡偏甜，酒体厚，单喝也成立。",
+    "tastingNotesEn": "The benchmark sweet vermouth: vanilla and cocoa first, orange peel and clove behind, balanced toward sweet, full-bodied enough to drink neat.",
+    "aromaTags": [
+      "vanillin",
+      "cocoa",
+      "caramel",
+      "eugenol",
+      "bitter_herbal",
+      "oak_lactone"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.carpano.com/",
+    "notes": "ABV 16.5% 为官方标示值。"
+  },
+  {
+    "slug": "noilly-prat-original-dry",
+    "nameZh": "诺伊普拉干型味美思",
+    "nameEn": "Noilly Prat Original Dry",
+    "category": "modifier",
+    "abv": 18,
+    "origin": "France, Marseillan",
+    "tastingNotesZh": "干型味美思，咸感与矿物感明显，白花和草本在后，苦尾干净；马天尼里的酸度与骨架来源。",
+    "tastingNotesEn": "Dry vermouth with a saline, mineral streak, white florals and herbs behind, clean bitter finish. Provides the spine and acidity in a Martini.",
+    "aromaTags": [
+      "saline",
+      "mineral",
+      "vegetal",
+      "floral",
+      "limonene"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.noillyprat.com/",
+    "notes": "ABV 18% 为官方标示值。 「干型」比单写「干」更清楚，指含糖量低。"
+  },
+  {
+    "slug": "absolut-vodka",
+    "nameZh": "绝对伏特加",
+    "nameEn": "Absolut Vodka",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Sweden, Åhus",
+    "tastingNotesZh": "干净中性，入口略带奶油质地，中段有淡淡谷物甜，尾段干爽、几乎无刺激。",
+    "tastingNotesEn": "Clean and neutral with a faint creamy texture, light grain sweetness mid-palate, dry and nearly burn-free finish.",
+    "aromaTags": [
+      "dairy",
+      "diacetyl",
+      "mineral"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.absolut.com/",
+    "notes": "ABV 40% 为官方标示值。"
+  },
+  {
+    "slug": "espolon-blanco",
+    "nameZh": "埃斯波隆银樽龙舌兰",
+    "nameEn": "Espolòn Blanco Tequila",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Mexico, Jalisco",
+    "tastingNotesZh": "价格友好的高性价比龙舌兰，植物感明显，带烤龙舌兰的焦甜与胡椒收口。",
+    "tastingNotesEn": "Value-priced workhorse with clear agave character, roasted-agave caramel sweetness and a peppery finish.",
+    "aromaTags": [
+      "vegetal",
+      "caramel",
+      "piperine"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.espolontequila.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "plantation-3-stars",
+    "nameZh": "普兰塔森三星白朗姆",
+    "nameEn": "Plantation 3 Stars White Rum",
+    "category": "spirit",
+    "abv": 41.2,
+    "origin": "Blend (Barbados, Jamaica, Trinidad)",
+    "tastingNotesZh": "三国产地调和，兼具巴巴多斯的圆润与牙买加的果酯感；适合需要层次的清爽型配方。",
+    "tastingNotesEn": "Three-origin blend combining Barbadian roundness with Jamaican fruity esters; good for light recipes that need depth.",
+    "aromaTags": [
+      "tropical",
+      "berry",
+      "maltol",
+      "floral"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.plantationrum.com/",
+    "notes": "ABV 41.2% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "bulleit-bourbon",
+    "nameZh": "布雷特波本",
+    "nameEn": "Bulleit Bourbon",
+    "category": "spirit",
+    "abv": 45,
+    "origin": "USA, Kentucky",
+    "tastingNotesZh": "高黑麦比例波本，辛香明显，带焦糖、橡木与橙皮，尾段干爽有咬劲，适合曼哈顿。",
+    "tastingNotesEn": "High-rye bourbon; assertive spice with caramel, oak and orange peel, dry chewy finish — good for Manhattans.",
+    "aromaTags": [
+      "piperine",
+      "caramel",
+      "oak_lactone",
+      "limonene"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.bulleit.com/",
+    "notes": "ABV 45% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "pierre-ferrand-1840",
+    "nameZh": "费朗 1840 干邑",
+    "nameEn": "Pierre Ferrand 1840 Original Formula",
+    "category": "spirit",
+    "abv": 45,
+    "origin": "France, Cognac",
+    "tastingNotesZh": "按 19 世纪配方调高酒精度，专为调酒设计；果香清晰、橡木不过重，是边车的经典选择。",
+    "tastingNotesEn": "Bottled at higher proof following a 19th-century spec and designed for mixing; clear fruit, restrained oak.",
+    "aromaTags": [
+      "stone_fruit",
+      "floral",
+      "oak_lactone",
+      "honey"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.pierreferrand.com/",
+    "notes": "ABV 45% 为官方标示值。中文名为音译，非官方中文名。"
+  }
+]

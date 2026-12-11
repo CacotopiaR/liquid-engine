@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CacotopiaR/liquid-engine/data/schema/recipe.schema.json",
+  "title": "Liquid Engine Drink Recipe List",
+  "description": "Cocktail recipes conforming to @liquid/types Recipe contract.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "name",
+      "technique",
+      "lines"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "categoryId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "technique": {
+        "type": "string",
+        "enum": [
+          "shaken",
+          "stirred",
+          "built",
+          "carbonated",
+          "blended",
+          "custom"
+        ]
+      },
+      "customDilution": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "lines": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "ingredientId",
+            "volumeMl"
+          ],
+          "properties": {
+            "ingredientId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "volumeMl": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "note": {
+              "type": "string"
+            },
+            "optional": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "glassware": {
+        "type": "string"
+      },
+      "glasswareMl": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "iceType": {
+        "type": "string"
+      },
+      "batchLossRate": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 0.95
+      },
+      "clarificationMethod": {
+        "type": "string",
+        "enum": [
+          "clarification_agar",
+          "clarification_milk",
+          "fat_wash",
+          "sous_vide",
+          "n2o_rapid_infusion",
+          "wood_smoke",
+          "centrifuge",
+          "infusion",
+          "syrup",
+          "other"
+        ]
+      },
+      "sopId": {
+        "type": "string"
+      },
+      "servings": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "aromaTags": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      },
+      "isHomemadeComponent": {
+        "type": "boolean",
+        "const": false
+      },
+      "notes": {
+        "type": "string"
+      }
+    }
+  }
+}

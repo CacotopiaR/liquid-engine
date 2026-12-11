@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CacotopiaR/liquid-engine/data/schema/brand-entry.schema.json",
+  "title": "Liquid Engine Commercial Brand Ingredient Shard",
+  "description": "Raw commercial bottle entries stored in data/seeds/brands/brands-*.json. Derived brix/ta/density and extracted aromaTags are computed deterministically by @liquid/core.",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "slug",
+      "nameZh",
+      "nameEn",
+      "category",
+      "abv"
+    ],
+    "properties": {
+      "slug": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "nameZh": {
+        "type": "string",
+        "minLength": 1
+      },
+      "nameEn": {
+        "type": "string",
+        "minLength": 1
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "spirit",
+          "liqueur",
+          "modifier",
+          "bitters",
+          "syrup",
+          "acid_solution",
+          "clarified_juice",
+          "dairy"
+        ]
+      },
+      "abv": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "brix": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "ta": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "origin": {
+        "type": "string"
+      },
+      "tastingNotesZh": {
+        "type": "string"
+      },
+      "tastingNotesEn": {
+        "type": "string"
+      },
+      "aromaTags": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      },
+      "confidence": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "sourceUrl": {
+        "type": "string"
+      },
+      "notes": {
+        "type": "string"
+      }
+    }
+  }
+}

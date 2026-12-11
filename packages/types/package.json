@@ -1,0 +1,15 @@
+{
+  "name": "@liquid/types",
+  "version": "0.2.2",
+  "private": true,
+  "description": "LiquidEngine 共享领域模型（纯类型，零运行时依赖）",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,464 @@
+[
+  {
+    "slug": "kahlua-original",
+    "nameZh": "甘露",
+    "nameEn": "Kahlúa Original",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "Mexico, Veracruz",
+    "tastingNotesZh": "朗姆底的咖啡利口酒，烘焙咖啡与焦糖打头，香草收尾，甜度高但苦味撑得住，质地偏厚。",
+    "tastingNotesEn": "Rum-based coffee liqueur: roasted coffee and caramel up front, vanilla finish, high sugar held in check by real bitterness, viscous body.",
+    "aromaTags": [
+      "coffee",
+      "vanillin",
+      "caramel",
+      "cocoa",
+      "ethyl_maltol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.kahlua.com/",
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "tia-maria",
+    "nameZh": "提亚玛丽亚",
+    "nameEn": "Tia Maria",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "Italy / Jamaica",
+    "tastingNotesZh": "咖啡香比甘露更干燥、更偏深烘，香草与焦糖较轻，整体没那么甜腻，适合需要干尾韵的配方。",
+    "tastingNotesEn": "Drier, darker-roast coffee than Kahlúa; less vanilla and caramel, noticeably less cloying. Better when the drink needs a dry finish.",
+    "aromaTags": [
+      "coffee",
+      "vanillin",
+      "caramel",
+      "cocoa"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.tiamaria.com/",
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "baileys-original-irish-cream",
+    "nameZh": "百利甜",
+    "nameEn": "Baileys Original Irish Cream",
+    "category": "liqueur",
+    "abv": 17,
+    "origin": "Ireland",
+    "tastingNotesZh": "奶油与可可为主，威士忌在后段才浮出来，甜度高、质地稠；遇酸会絮凝，不能直接加柠檬汁。",
+    "tastingNotesEn": "Cream and cocoa first, whiskey surfacing late; very sweet and thick. It curdles on contact with acid — never add citrus directly.",
+    "aromaTags": [
+      "dairy",
+      "cocoa",
+      "vanillin",
+      "diacetyl",
+      "ethyl_maltol"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.baileys.com/",
+    "notes": "ABV 17% 为官方标示值。"
+  },
+  {
+    "slug": "disaronno-amaretto",
+    "nameZh": "帝萨诺",
+    "nameEn": "Disaronno Amaretto",
+    "category": "liqueur",
+    "abv": 28,
+    "origin": "Italy, Saronno",
+    "tastingNotesZh": "杏仁与杏仁糖的强烈甜香，带香草与焦糖，苦味极淡，几毫升就能主导一杯酒的香气走向。",
+    "tastingNotesEn": "Intense almond and marzipan sweetness with vanilla and caramel, barely any bitterness. A few millilitres steer a whole drink's aroma.",
+    "aromaTags": [
+      "benzaldehyde",
+      "vanillin",
+      "caramel",
+      "floral"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.disaronno.com/",
+    "notes": "ABV 28% 为官方标示值。"
+  },
+  {
+    "slug": "frangelico",
+    "nameZh": "弗兰杰利科榛子利口酒",
+    "nameEn": "Frangelico",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "Italy, Piedmont",
+    "tastingNotesZh": "榛子为主，带可可与香草，烘焙坚果的油脂感明显，甜度中等偏高，比杏仁类利口酒更沉稳。",
+    "tastingNotesEn": "Hazelnut-led with cocoa and vanilla; the oily richness of roasted nuts. Medium-high sugar, earthier and steadier than almond liqueurs.",
+    "aromaTags": [
+      "benzaldehyde",
+      "vanillin",
+      "caramel",
+      "cocoa",
+      "dairy"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.frangelico.com/",
+    "notes": "ABV 20% 为官方标示值。 中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "chambord",
+    "nameZh": "香波覆盆子利口酒",
+    "nameEn": "Chambord Raspberry Liqueur",
+    "category": "liqueur",
+    "abv": 16.5,
+    "origin": "France, Loire",
+    "tastingNotesZh": "覆盆子与黑莓混合，带蜂蜜和淡淡花香，甜度高、颜色深；酸度低，需要配方另外补酸。",
+    "tastingNotesEn": "Raspberry and blackberry blend with honey and faint florals; high sugar, deep colour, low acidity — the recipe must supply acid elsewhere.",
+    "aromaTags": [
+      "raspberry_ketone",
+      "berry",
+      "vanillin",
+      "honey",
+      "floral"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.chambordchannel.com/",
+    "notes": "ABV 16.5% 为官方标示值。"
+  },
+  {
+    "slug": "lejay-creme-de-cassis",
+    "nameZh": "莱雅黑加仑利口酒",
+    "nameEn": "Lejay Lagoute Crème de Cassis",
+    "category": "liqueur",
+    "abv": 15,
+    "origin": "France, Dijon",
+    "tastingNotesZh": "黑加仑的果香浓且带一点青涩与土质，甜度高，酸度低；与干白或气泡酒是经典组合。",
+    "tastingNotesEn": "Dense blackcurrant with a green, faintly earthy edge; high sugar, low acid. Classic with dry white wine or sparkling.",
+    "aromaTags": [
+      "berry",
+      "raspberry_ketone",
+      "vegetal",
+      "floral",
+      "geosmin"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.lejay-lagoute.com/",
+    "notes": "ABV 15% —— 克里姆德卡西斯度数区间为 15–20%，不同产品线不同，请以瓶标为准。 中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "giffard-limoncello",
+    "nameZh": "吉法柠檬切罗",
+    "nameEn": "Giffard Limoncello",
+    "category": "liqueur",
+    "abv": 25,
+    "origin": "France, Angers",
+    "tastingNotesZh": "柠檬皮油香很足，几乎没有汁的酸感，甜度高、收尾微苦；用来给酒加柠檬香气而不加酸。",
+    "tastingNotesEn": "Plenty of lemon peel oil, almost no juice acidity, high sugar with a faintly bitter finish. Adds lemon aroma without adding acid.",
+    "aromaTags": [
+      "limonene",
+      "citral",
+      "terpinene",
+      "sinensal"
+    ],
+    "confidence": 0.8,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 25% —— 柠檬切罗区间为 25–32%，各家差异大，请以瓶标为准。"
+  },
+  {
+    "slug": "midori-melon",
+    "nameZh": "蜜多丽",
+    "nameEn": "Midori Melon Liqueur",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "Japan",
+    "tastingNotesZh": "蜜瓜香精感强，酯类果香突出，甜度极高，几乎没有酸和苦；主要用来给酒加颜色和甜果香。",
+    "tastingNotesEn": "Strong melon ester character, extremely sweet, almost no acid or bitterness. Chiefly a source of colour and candied fruit aroma.",
+    "aromaTags": [
+      "tropical",
+      "ethyl_butyrate",
+      "furaneol",
+      "honey"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.suntory.com/",
+    "notes": "ABV 20% 为官方标示值。"
+  },
+  {
+    "slug": "giffard-creme-de-cacao-dark",
+    "nameZh": "吉法黑可可利口酒",
+    "nameEn": "Giffard Crème de Cacao (Dark)",
+    "category": "liqueur",
+    "abv": 24,
+    "origin": "France, Angers",
+    "tastingNotesZh": "深色可可的苦甜，比棕色可可更厚重，香草垫底；甜度高，用时要相应压低其他甜味来源。",
+    "tastingNotesEn": "Dark cocoa bittersweetness, weightier than the brown version, vanilla underneath. High sugar — cut sweetness elsewhere in the recipe.",
+    "aromaTags": [
+      "cocoa",
+      "vanillin",
+      "ethyl_maltol",
+      "coffee"
+    ],
+    "confidence": 0.8,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 24% —— 可可利口酒区间为 20–25%，请以瓶标为准。"
+  },
+  {
+    "slug": "giffard-creme-de-banane",
+    "nameZh": "吉法香蕉利口酒",
+    "nameEn": "Giffard Crème de Banane",
+    "category": "liqueur",
+    "abv": 16,
+    "origin": "France, Angers",
+    "tastingNotesZh": "熟香蕉的酯香很足，带一点糖果感，甜度高、质地厚；用量要小，否则会盖住整杯酒。",
+    "tastingNotesEn": "Ripe banana esters with a candy edge; high sugar, thick body. Use sparingly — it overwhelms easily.",
+    "aromaTags": [
+      "isoamyl_acetate",
+      "tropical",
+      "ethyl_butyrate",
+      "vanillin"
+    ],
+    "confidence": 0.8,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 16% —— Giffard 克里姆系列多为 16%，请以瓶标为准。"
+  },
+  {
+    "slug": "malibu-coconut-rum",
+    "nameZh": "马利宝",
+    "nameEn": "Malibu Coconut Rum",
+    "category": "spirit",
+    "abv": 21,
+    "origin": "Barbados / France",
+    "tastingNotesZh": "椰子内酯的清甜奶香为主，朗姆底子很淡，甜度高、酒体轻，冰镇后更好用。",
+    "tastingNotesEn": "Coconut lactone dominates — clean, creamy, sweet; the rum underneath is faint. Light-bodied and best used well chilled.",
+    "aromaTags": [
+      "coconut_lactone",
+      "vanillin",
+      "dairy",
+      "tropical"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.maliburumdrinks.com/",
+    "notes": "ABV 21% 为官方标示值。"
+  },
+  {
+    "slug": "berentzen-apfelkorn",
+    "nameZh": "贝伦岑苹果谷物烈酒",
+    "nameEn": "Berentzen Apfelkorn",
+    "category": "liqueur",
+    "abv": 18,
+    "origin": "Germany",
+    "tastingNotesZh": "青苹果的清新果香，带一点谷物底子的柔顺，甜度中等，比多数果味利口酒干净。",
+    "tastingNotesEn": "Fresh green-apple aroma over a soft grain base; medium sweetness, cleaner than most fruit liqueurs.",
+    "aromaTags": [
+      "cis3hexenol",
+      "hexanal",
+      "furaneol",
+      "vanillin"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.berentzen.de/",
+    "notes": "ABV 18% —— 与多个渠道一致。 中文名为音译 + 品类，非官方中文名。Apfelkorn 指苹果谷物烈酒。"
+  },
+  {
+    "slug": "giffard-creme-de-peche-de-vigne",
+    "nameZh": "吉法桃味利口酒",
+    "nameEn": "Giffard Crème de Pêche de Vigne",
+    "category": "liqueur",
+    "abv": 16,
+    "origin": "France, Angers",
+    "tastingNotesZh": "桃子的果肉甜香很真实，带一点花香，甜度高、酸度低；比香精型桃味酒自然得多。",
+    "tastingNotesEn": "Convincing ripe-peach flesh with a floral lift; high sugar, low acid. Far more natural than synthetic peach schnapps.",
+    "aromaTags": [
+      "gamma_decalactone",
+      "stone_fruit",
+      "benzaldehyde",
+      "furaneol"
+    ],
+    "confidence": 0.8,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 16% —— Giffard 克里姆系列多为 16%，请以瓶标为准。"
+  },
+  {
+    "slug": "giffard-creme-de-framboise",
+    "nameZh": "吉法覆盆子利口酒",
+    "nameEn": "Giffard Crème de Framboise",
+    "category": "liqueur",
+    "abv": 16,
+    "origin": "France, Angers",
+    "tastingNotesZh": "覆盆子果香集中，带花香和轻微酸感，比香波更纯净、颜色偏红。",
+    "tastingNotesEn": "Concentrated raspberry with a floral lift and a touch of acidity; purer and redder than Chambord.",
+    "aromaTags": [
+      "raspberry_ketone",
+      "berry",
+      "floral",
+      "vanillin"
+    ],
+    "confidence": 0.8,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 16% —— Giffard 克里姆系列多为 16%，请以瓶标为准。"
+  },
+  {
+    "slug": "giffard-creme-de-mure",
+    "nameZh": "吉法黑莓利口酒",
+    "nameEn": "Giffard Crème de Mûre",
+    "category": "liqueur",
+    "abv": 16,
+    "origin": "France, Angers",
+    "tastingNotesZh": "黑莓的深色果香，带一点青涩与土质收尾，甜度高；常用于给酒加深色和浆果尾韵。",
+    "tastingNotesEn": "Dark blackberry fruit with a green, faintly earthy finish; high sugar. Usually deployed for colour and a berry back-note.",
+    "aromaTags": [
+      "berry",
+      "raspberry_ketone",
+      "vegetal",
+      "floral"
+    ],
+    "confidence": 0.8,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 16% —— Giffard 克里姆系列多为 16%，请以瓶标为准。"
+  },
+  {
+    "slug": "bols-advocaat",
+    "nameZh": "波士蛋黄利口酒",
+    "nameEn": "Bols Advocaat",
+    "category": "liqueur",
+    "abv": 15,
+    "origin": "Netherlands",
+    "tastingNotesZh": "蛋黄与奶油质地，香草和焦糖的甜香很厚，酒味弱；遇酸会结块，只能搭配中性或甜的配料。",
+    "tastingNotesEn": "Egg-yolk and cream texture with thick vanilla-caramel sweetness and little alcohol. Curdles with acid — pair only with neutral or sweet mixers.",
+    "aromaTags": [
+      "dairy",
+      "diacetyl",
+      "vanillin",
+      "ethyl_maltol",
+      "acetoin"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.bols.com/",
+    "notes": "ABV 15% —— 与多个渠道一致；荷兰本地装瓶度数可能不同。"
+  },
+  {
+    "slug": "de-kuyper-peachtree",
+    "nameZh": "迪凯堡桃树利口酒",
+    "nameEn": "De Kuyper Peachtree",
+    "category": "liqueur",
+    "abv": 20,
+    "origin": "Netherlands",
+    "tastingNotesZh": "偏香精的桃味，甜度很高，酸度几乎没有；给酒加桃香和甜度，但不会有真实果汁的层次。",
+    "tastingNotesEn": "Synthetic-leaning peach, very sweet, essentially no acid. Adds peach aroma and sugar without the depth of real juice.",
+    "aromaTags": [
+      "gamma_decalactone",
+      "stone_fruit",
+      "furaneol",
+      "benzaldehyde"
+    ],
+    "confidence": 0.85,
+    "sourceUrl": "https://www.dekuyper.com/",
+    "notes": "ABV 20% —— 与多个渠道一致。 中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "giffard-vanille-de-madagascar",
+    "nameZh": "吉法香草利口酒",
+    "nameEn": "Giffard Vanille de Madagascar",
+    "category": "liqueur",
+    "abv": 16,
+    "origin": "France, Angers",
+    "tastingNotesZh": "马达加斯加香草的奶油甜香，带橡木与焦糖的暖感，甜度中高；用来给酒补香草尾韵很直接。",
+    "tastingNotesEn": "Madagascan vanilla in creamy-sweet form with oak and caramel warmth; medium-high sugar. A direct way to add a vanilla back-note.",
+    "aromaTags": [
+      "vanillin",
+      "ethyl_vanillin",
+      "caramel",
+      "dairy",
+      "oak_lactone"
+    ],
+    "confidence": 0.8,
+    "sourceUrl": "https://www.giffard.com/",
+    "notes": "ABV 16% —— Giffard 克里姆系列多为 16%，请以瓶标为准。"
+  },
+  {
+    "slug": "peychauds-bitters",
+    "nameZh": "培乔苦精",
+    "nameEn": "Peychaud's Bitters",
+    "category": "bitters",
+    "abv": 35,
+    "origin": "United States, New Orleans",
+    "tastingNotesZh": "茴香与樱桃为主，比安高天那更甜、更柔，苦味轻；是萨泽拉克不可替代的一味。",
+    "tastingNotesEn": "Anise and cherry forward, sweeter and softer than Angostura with lighter bitterness. Irreplaceable in a Sazerac.",
+    "aromaTags": [
+      "anethole",
+      "bitter_herbal",
+      "benzaldehyde",
+      "eugenol",
+      "floral"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.peychauds.com/",
+    "notes": "ABV 35% 为官方标示值。"
+  },
+  {
+    "slug": "ketel-one-vodka",
+    "nameZh": "坎特一号伏特加",
+    "nameEn": "Ketel One Vodka",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Netherlands, Schiedam",
+    "tastingNotesZh": "小麦基底，质地偏厚，带一点柑橘皮与蜂蜜的圆润感，收口干净。",
+    "tastingNotesEn": "Wheat-based with a thicker texture, hints of citrus peel and honeyed roundness, clean finish.",
+    "aromaTags": [
+      "limonene",
+      "honey",
+      "maltol"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.ketelone.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "havana-club-3",
+    "nameZh": "哈瓦那俱乐部 3 年",
+    "nameEn": "Havana Club Añejo 3 Años",
+    "category": "spirit",
+    "abv": 40,
+    "origin": "Cuba, Santa Cruz del Norte",
+    "tastingNotesZh": "轻陈年白朗姆，甘蔗甜与香草、椰子调清晰，酒体轻，适合大吉利与莫吉托。",
+    "tastingNotesEn": "Lightly aged white rum; clear cane sweetness with vanilla and coconut, light body — built for daiquiris and mojitos.",
+    "aromaTags": [
+      "maltol",
+      "vanillin",
+      "coconut_lactone"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.havana-club.com/",
+    "notes": "ABV 40% 为官方标示值。中文名为音译 + 品类，非官方中文名。"
+  },
+  {
+    "slug": "lagavulin-16",
+    "nameZh": "乐加维林 16 年",
+    "nameEn": "Lagavulin 16 Year Old",
+    "category": "spirit",
+    "abv": 43,
+    "origin": "Scotland, Islay",
+    "tastingNotesZh": "艾雷岛重泥煤代表，碘酒、海藻与烟熏交织，中段有干果甜，尾段长且咸。",
+    "tastingNotesEn": "Islay peat benchmark; iodine, seaweed and smoke with dried-fruit sweetness mid-palate, long salty finish.",
+    "aromaTags": [
+      "smoke",
+      "saline",
+      "guaiacol",
+      "stone_fruit"
+    ],
+    "confidence": 0.95,
+    "sourceUrl": "https://www.malts.com/",
+    "notes": "ABV 43% 为官方标示值。中文名为音译，非官方中文名。"
+  },
+  {
+    "slug": "nikka-from-the-barrel",
+    "nameZh": "一甲橡木桶威士忌",
+    "nameEn": "Nikka From The Barrel",
+    "category": "spirit",
+    "abv": 51.4,
+    "origin": "Japan",
+    "tastingNotesZh": "调和型日本威士忌，原酒感强；焦糖、橡木与果干浓郁，加几滴水后香气会明显打开。",
+    "tastingNotesEn": "Blended Japanese whisky at cask strength; rich caramel, oak and dried fruit — a few drops of water open it up markedly.",
+    "aromaTags": [
+      "caramel",
+      "oak_lactone",
+      "stone_fruit",
+      "maltol"
+    ],
+    "confidence": 0.9,
+    "sourceUrl": "https://www.nikka.com/",
+    "notes": "ABV 51.4% 为官方标示值。中文名为意译，非官方中文名。高酒精度，配方中用量需注意。"
+  }
+]
