@@ -10,3 +10,8 @@ nodeLinker: hoisted
 
 # workspace 内部包互相引用时使用软链接
 linkWorkspacePackages: true
+
+# pnpm 11 默认开启构建脚本白名单校验（strictDepBuilds）；
+# 显式放行 tsx 依赖的 esbuild postinstall，避免 CI 触发 ERR_PNPM_IGNORED_BUILDS。
+allowBuilds:
+  esbuild: true
