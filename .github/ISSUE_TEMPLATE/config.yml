@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 贡献指南与数据规范 / Contributing & Data Schema Docs
+    url: https://github.com/CacotopiaR/liquid-engine/blob/main/CONTRIBUTING.md
+    about: 查看架构规范、本地校验命令与直接提交 JSON 数据 PR 的方式 / Read architecture rules, local checks, and how to open data PRs

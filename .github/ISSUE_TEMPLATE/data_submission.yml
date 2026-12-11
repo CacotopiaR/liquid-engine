@@ -1,0 +1,79 @@
+name: 原料 / 配方数据投稿与纠错 / Ingredient & Recipe Data Submission
+description: 补充开源种子库酒款/原料、修正 ABV/Brix/酸度参数或提交现代工艺 SOP / Submit or correct open-source ingredient, recipe, or SOP seed data
+title: "[Data]: "
+labels:
+  - data
+body:
+  - type: markdown
+    attributes:
+      value: |
+        用于向 `data/seeds/` 公开种子库补充新条目或纠正参数误差。请勿提交私人采购价格或商业保密配方。
+        Submit new entries or parameter corrections for `data/seeds/`. Do not include private pricing or proprietary bar recipes.
+
+  - type: dropdown
+    id: submission_type
+    attributes:
+      label: 投稿或纠错类型 / Submission Type
+      options:
+        - 商业品牌酒款补充 / 纠错 / Brand Bottle (data/seeds/brands/)
+        - 基础原料或辅料 / Base Ingredient or Auxiliary (data/seeds/base-ingredients.json)
+        - 经典 / 示例鸡尾酒配方 / Classic Cocktail Recipe (data/seeds/recipes.json)
+        - 自制原料 / 现代工艺 SOP / Homemade Ingredient or SOP (data/seeds/sops.json)
+    validations:
+      required: true
+
+  - type: input
+    id: item_name
+    attributes:
+      label: 原料 / 酒款名称（中英双语） / Ingredient or Bottle Name (ZH & EN)
+      placeholder: 例如：金巴利开胃酒 / Campari Bitter
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 原料类别 / Ingredient Category
+      options:
+        - 不适用（配方或 SOP） / N/A (Recipe or SOP)
+        - spirit (基酒)
+        - liqueur (利口酒)
+        - syrup (糖浆)
+        - acid_solution (酸汁/酸溶液)
+        - clarified_juice (澄清果汁)
+        - bitters (苦精)
+        - modifier (修饰酒/开胃酒)
+        - dairy (乳制品与澄清辅料)
+    validations:
+      required: true
+
+  - type: textarea
+    id: phys_params
+    attributes:
+      label: 理化参数（ABV / Brix / 酸度 TA / 密度） / Physicochemical Parameters
+      description: 请尽可能给出公制数值与单位（未知项请注明） / Provide metric values where known (mark unknown fields clearly).
+      value: |
+        - ABV (%): 
+        - Brix (°Bx): 
+        - TA (% 柠檬酸当量 / citric equiv.): 
+        - Density (g/ml): 
+        - 风味标签建议 / Aroma Tags: 
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: 参考来源 / Reference Source
+      description: 例如：酒瓶背标、品牌官网营养表、折光仪/pH 计实测记录 / e.g. bottle label, official spec sheet, refractometer measurement.
+      placeholder: 例如：品牌官网规格说明 + 手持折光仪 20°C 实测 Brix 32.0°Bx
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: 开源合规确认 / Open-Source Compliance
+      options:
+        - label: 本次提交为公开事实参数或原创整理，不含商业保密配方与采购价格字段，同意以 MIT 协议开源 / Confirmed public factual data or original summary, free of proprietary recipes or pricing, licensed under MIT.
+          required: true

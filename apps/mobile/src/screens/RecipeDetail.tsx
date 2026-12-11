@@ -1,0 +1,622 @@
+/**
+ * RecipeDetail —— 配方库详情页（OLED 暗光单手拇指优先布局）。
+ *
+ * 职责边界：
+ *   1. 展示配方的完整理化指标（调用 `@liquid/core` 计算，不在 UI 写算式）、投料配比 / 自制 SOP 工序与风味标签。
+ *   2. 底部固定单手拇指操作栏 + 顶部操作触发器，统一挂载 `RecipeActionSheet`，
+ *      集中承接「编辑配方」「进入备料 / Pre-batch 面板」「另存为副本」「移动分类」与「删除配方（二次确认）」。
+ *   3. 所有交互按钮严格满足 >= 48dp 触控热区与 >= 8dp 间距。
+ */
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import type { BalanceVerdict, Recipe, SopStep } from '@liquid/types';
+import {
+  BALANCE_VERDICT_LABELS_EN,
+  BALANCE_VERDICT_LABELS_ZH,
+  CATEGORY_LABELS_ZH,
+  MODERN_TECHNIQUE_LABELS_ZH,
+  TECHNIQUE_LABELS_ZH,
+} from '@liquid/types';
+import { calculateRecipe, resolveDilutionRate } from '@liquid/core';
+import {
+  selectIngredientIndex,
+  selectRecipeById,
+  selectTagRegistry,
+  useLiquidStore,
+} from '@liquid/state';
+import { recipeAccess } from '../storage/localStorage';
+import { BackBar } from '../ui/BackBar';
+import { useFamilyColor } from '../ui/FlavorWeb';
+import { RecipeActionSheet } from '../ui/RecipeActionSheet';
+import {
+  cx,
+  DashedLine,
+  Eyebrow,
+  GlassCard,
+  Mono,
+  PressableRow,
+  ScreenEmpty,
+  useGlow,
+  useVerdictColors,
+} from '../ui/liquid';
+import { useThemeColors } from '../theme/ThemeProvider';
+
+function fmt(value: number, digits = 1): string {
+  return Number.isFinite(value) ? value.toFixed(digits) : '—';
+}
+
+function formatDuration(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(s / 60);
+  const secs = s % 60;
+  return mins > 0 ? (secs > 0 ? `${mins}分${secs}秒` : `${mins}分钟`) : `${secs}秒`;
+}
+
+export function RecipeDetail({
+  backLabel,
+  onBack,
+  onOpenEditor,
+  onOpenBatch,
+  onDeleted,
+  onRegisterBack,
+}: {
+  backLabel: string;
+  onBack: () => void;
+  onOpenEditor: () => void;
+  onOpenBatch: () => void;
+  onDeleted: () => void;
+  onRegisterBack?: (handler: (() => boolean) | null) => void;
+}): React.JSX.Element {
+  const c = useThemeColors();
+  const glow = useGlow();
+  const verdictColors = useVerdictColors();
+  const familyColor = useFamilyColor();
+
+  const selectedRecipeId = useLiquidStore((s) => s.selectedRecipeId);
+  const recipe = useLiquidStore((s) => selectRecipeById(s, s.selectedRecipeId));
+  const ingredientIndex = useLiquidStore(selectIngredientIndex);
+  const categories = useLiquidStore((s) => s.recipeCategories);
+  const registry = useLiquidStore(selectTagRegistry);
+
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!onRegisterBack) return;
+    onRegisterBack(() => {
+      if (sheetOpen) {
+        setSheetOpen(false);
+        return true;
+      }
+      return false;
+    });
+    return () => onRegisterBack(null);
+  }, [onRegisterBack, sheetOpen]);
+
+  const metrics = useMemo(() => {
+    if (!recipe || recipe.isHomemadeComponent === true || recipe.lines.length === 0) {
+      return null;
+    }
+    try {
+      return calculateRecipe(recipe, ingredientIndex, { strictIngredients: false });
+    } catch {
+      return null;
+    }
+  }, [recipe, ingredientIndex]);
+
+  const dilution = useMemo(() => {
+    if (!recipe || recipe.isHomemadeComponent === true) return 0;
+    try {
+      return resolveDilutionRate(recipe.technique, { customRate: recipe.customDilution });
+    } catch {
+      return 0;
+    }
+  }, [recipe]);
+
+  const tags = useMemo(() => {
+    if (!recipe) return [];
+    const set = new Set<string>(recipe.aromaTags ?? []);
+    for (const line of recipe.lines) {
+      const ing = ingredientIndex.get(line.ingredientId);
+      for (const t of ing?.aromaTags ?? []) set.add(t);
+    }
+    return [...set];
+  }, [recipe, ingredientIndex]);
+
+  if (!recipe || !selectedRecipeId) {
+    return (
+      <View className="flex-1 gap-4 bg-bg px-5 pt-5">
+        <BackBar label={backLabel} onBack={onBack} />
+        <ScreenEmpty title="配方不存在或已删除" hint="返回配方库重新选择。" icon="◈" />
+      </View>
+    );
+  }
+
+  const isSop = recipe.isHomemadeComponent === true;
+  const category = categories.find((cat) => cat.id === recipe.categoryId);
+  const liquid = metrics?.liquid ?? null;
+  const balance = metrics?.balance ?? null;
+  const verdict: BalanceVerdict = balance?.verdict ?? 'balanced';
+  const verdictColor = verdictColors[verdict];
+  const sugarAcidRatio =
+    balance && Number.isFinite(balance.sugarAcidRatio) && (liquid?.ta ?? 0) > 0.05
+      ? balance.sugarAcidRatio
+      : null;
+
+  const sopSteps: readonly SopStep[] =
+    recipe.structuredSteps && recipe.structuredSteps.length > 0
+      ? recipe.structuredSteps
+      : (recipe.steps ?? []).map((title, idx) => ({ stepOrder: idx + 1, title }));
+  const sopComps = recipe.prepComponents ?? [];
+
+  const handleEdit = (target: Recipe): void => {
+    recipeAccess.select(target.id);
+    onOpenEditor();
+  };
+
+  const handleBatch = (target: Recipe): void => {
+    recipeAccess.select(target.id);
+    onOpenBatch();
+  };
+
+  const handleDuplicate = async (target: Recipe): Promise<void> => {
+    const copy = await recipeAccess.duplicate(target.id);
+    if (copy) {
+      recipeAccess.select(copy.id);
+    }
+  };
+
+  const handleAssignCategory = async (target: Recipe, categoryId: string | null): Promise<void> => {
+    await recipeAccess.assignCategory(target.id, categoryId);
+  };
+
+  const handleDelete = async (target: Recipe): Promise<void> => {
+    await recipeAccess.remove(target.id);
+    onDeleted();
+  };
+
+  return (
+    <View className="flex-1 bg-bg">
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 20,
+          paddingBottom: 32,
+          gap: 16,
+        }}
+      >
+        <BackBar
+          label={backLabel}
+          title={recipe.name}
+          onBack={onBack}
+          right={
+            <PressableRow
+              onPress={() => setSheetOpen(true)}
+              testID="detail-actions-button"
+              accessibilityRole="button"
+              accessibilityLabel="打开配方操作面板"
+              className="h-12 min-w-[48px] flex-row items-center justify-center rounded-xl border border-veil/15 bg-veil/[0.04] px-3.5"
+            >
+              <Text className="text-[13px] font-bold text-soft">⋯ 操作</Text>
+            </PressableRow>
+          }
+        />
+
+        {/* 标题与元信息 */}
+        <View className="gap-1.5">
+          <Eyebrow>{isSop ? 'Homemade Component · SOP Detail' : 'Liquid Engine · Recipe Detail'}</Eyebrow>
+          <Text className="text-[28px] font-bold tracking-tight text-ink">{recipe.name}</Text>
+          <View className="mt-1 flex-row flex-wrap items-center gap-2">
+            {category ? <DetailChip>{category.name}</DetailChip> : null}
+            {isSop ? (
+              <>
+                <DetailChip>自制原料 SOP</DetailChip>
+                <DetailChip>{sopComps.length} 项成分</DetailChip>
+                <DetailChip>{sopSteps.length} 步工序</DetailChip>
+              </>
+            ) : (
+              <>
+                <DetailChip>{TECHNIQUE_LABELS_ZH[recipe.technique]}</DetailChip>
+                <DetailChip>融水 {(dilution * 100).toFixed(1)}%</DetailChip>
+                <DetailChip>{liquid ? `成品 ${Math.round(liquid.finalVolumeMl)} ml` : '待投料'}</DetailChip>
+                {recipe.clarificationMethod ? (
+                  <DetailChip>{MODERN_TECHNIQUE_LABELS_ZH[recipe.clarificationMethod]}</DetailChip>
+                ) : null}
+              </>
+            )}
+          </View>
+        </View>
+
+        {isSop ? (
+          <>
+            {/* 自制 SOP 工艺规格 */}
+            <GlassCard className="gap-3">
+              <Eyebrow>工艺规格</Eyebrow>
+              <View className="flex-row gap-3">
+                <View className="flex-1 rounded-xl border border-veil/10 bg-veil/[0.03] p-3">
+                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">产出量</Text>
+                  <Mono className="mt-1 text-[20px] font-semibold text-accent">
+                    {recipe.yieldMl ? `${recipe.yieldMl} ml` : '未设定'}
+                  </Mono>
+                </View>
+                <View className="flex-1 rounded-xl border border-veil/10 bg-veil/[0.03] p-3">
+                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">保质期</Text>
+                  <Mono className="mt-1 text-[20px] font-semibold text-ink">
+                    {recipe.shelfLifeDays ? `${recipe.shelfLifeDays} 天` : '未设定'}
+                  </Mono>
+                </View>
+              </View>
+              {recipe.storageCondition ? (
+                <View className="rounded-xl border border-veil/10 bg-veil/[0.03] px-3.5 py-2.5">
+                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">储存要求</Text>
+                  <Text className="mt-1 text-[13px] text-soft">{recipe.storageCondition}</Text>
+                </View>
+              ) : null}
+            </GlassCard>
+
+            {/* 自制 SOP 成分 */}
+            <GlassCard className="gap-3">
+              <Eyebrow>成分 · {sopComps.length} 项</Eyebrow>
+              <DashedLine />
+              {sopComps.length === 0 ? (
+                <Text className="text-[12px] text-dim">暂无成分，点下方「编辑成分与工序」补充。</Text>
+              ) : (
+                sopComps.map((comp, idx) => {
+                  const ing = ingredientIndex.get(comp.ingredientId);
+                  const amountText =
+                    comp.massG !== undefined ? `${comp.massG} g` : `${comp.volumeMl ?? 0} ml`;
+                  return (
+                    <View
+                      key={`${comp.ingredientId}-${idx}`}
+                      className="flex-row items-center justify-between gap-3 border-b border-veil/5 py-2 last:border-b-0"
+                    >
+                      <View className="flex-1 gap-0.5">
+                        <Text className="text-[15px] font-semibold text-ink">
+                          {ing?.name ?? `缺失原料 (${comp.ingredientId})`}
+                        </Text>
+                        <Text className="text-[10px] text-dim">
+                          {ing ? CATEGORY_LABELS_ZH[ing.category] : '原料已删除'}
+                          {comp.note ? ` · ${comp.note}` : ''}
+                        </Text>
+                      </View>
+                      <Mono className="text-[16px] font-bold text-accent">{amountText}</Mono>
+                    </View>
+                  );
+                })
+              )}
+            </GlassCard>
+
+            {/* 自制 SOP 工序 */}
+            <GlassCard className="gap-3">
+              <Eyebrow>制作工序 · {sopSteps.length} 步</Eyebrow>
+              <DashedLine />
+              {sopSteps.length === 0 ? (
+                <Text className="text-[12px] text-dim">暂无工序步骤。</Text>
+              ) : (
+                sopSteps.map((st, idx) => (
+                  <View
+                    key={`detail-step-${idx}`}
+                    className="gap-2 rounded-xl border border-veil/10 bg-veil/[0.02] p-3.5"
+                  >
+                    <View className="flex-row items-center justify-between gap-2">
+                      <Text className="text-[12px] font-bold text-accent">第 {idx + 1} 步</Text>
+                      {st.techniqueType ? (
+                        <Text className="text-[11px] font-semibold text-spirit-forward">
+                          {MODERN_TECHNIQUE_LABELS_ZH[st.techniqueType]}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text className="text-[14px] leading-5 text-ink">
+                      {st.title || '（未填写步骤说明）'}
+                    </Text>
+                    {st.criticalParams ? (
+                      <View className="flex-row flex-wrap gap-2">
+                        {st.criticalParams.temperatureCelsius !== undefined ? (
+                          <DetailChip>{st.criticalParams.temperatureCelsius} ℃</DetailChip>
+                        ) : null}
+                        {st.criticalParams.durationSeconds !== undefined ? (
+                          <DetailChip>{formatDuration(st.criticalParams.durationSeconds)}</DetailChip>
+                        ) : null}
+                        {st.criticalParams.pressureBar !== undefined ? (
+                          <DetailChip>{st.criticalParams.pressureBar} bar</DetailChip>
+                        ) : null}
+                        {st.criticalParams.rpm !== undefined ? (
+                          <DetailChip>{st.criticalParams.rpm} RPM</DetailChip>
+                        ) : null}
+                      </View>
+                    ) : null}
+                    {st.filtrationSpec ? (
+                      <Text className="text-[11px] text-muted">过滤标准：{st.filtrationSpec}</Text>
+                    ) : null}
+                  </View>
+                ))
+              )}
+            </GlassCard>
+          </>
+        ) : (
+          <>
+            {/* 成品配方理化指标 */}
+            <GlassCard className="gap-4">
+              <Eyebrow>Liquid Balance · 理化平衡</Eyebrow>
+              <View className="flex-row items-stretch">
+                <MetricBlock label="ABV" value={fmt(liquid?.abv ?? 0, 1)} unit="%" accent />
+                <View className="mx-3 w-px bg-veil/10" />
+                <MetricBlock label="Brix" value={fmt(liquid?.brix ?? 0, 1)} unit="%" />
+                <View className="mx-3 w-px bg-veil/10" />
+                <MetricBlock label="TA" value={fmt(liquid?.ta ?? 0, 2)} unit="%" />
+              </View>
+
+              {balance ? (
+                <View
+                  className="flex-row items-center justify-between rounded-xl border px-3 py-2.5"
+                  style={{ borderColor: `${verdictColor}55`, backgroundColor: `${verdictColor}14` }}
+                >
+                  <View className="flex-row items-center gap-2">
+                    <View
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: verdictColor }}
+                    />
+                    <Text className="text-[12px] font-bold" style={{ color: verdictColor }}>
+                      {BALANCE_VERDICT_LABELS_EN[verdict]}
+                    </Text>
+                    <Text className="text-[10px]" style={{ color: `${verdictColor}AA` }}>
+                      {BALANCE_VERDICT_LABELS_ZH[verdict].split(' ')[0] ?? ''}
+                    </Text>
+                  </View>
+                  <Mono className="text-[14px] font-semibold" style={{ color: verdictColor }}>
+                    {balance.balanceScore.toFixed(0)}/100
+                  </Mono>
+                </View>
+              ) : null}
+
+              {sugarAcidRatio !== null ? (
+                <View className="flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.03] px-3 py-2">
+                  <Text className="text-[11px] text-muted">糖酸比 Brix / TA</Text>
+                  <Mono className="text-[13px] font-semibold text-ink">
+                    {fmt(sugarAcidRatio, 2)}
+                  </Mono>
+                </View>
+              ) : null}
+
+              {balance?.advice ? (
+                <Text className="text-[12px] leading-5 text-muted">{balance.advice}</Text>
+              ) : null}
+
+              {liquid?.curdlingRisk ? (
+                <View className="gap-1.5 rounded-xl border border-too-sour/60 bg-too-sour/[0.12] p-3">
+                  <Text className="text-[12px] font-bold text-too-sour">⚠ 感官絮凝风险警报</Text>
+                  <Text className="text-[11px] leading-5 text-ink">{liquid.curdlingReason}</Text>
+                </View>
+              ) : null}
+            </GlassCard>
+
+            {/* 投料明细 */}
+            <GlassCard className="gap-3">
+              <Eyebrow>原料配比 · {recipe.lines.length} 行</Eyebrow>
+              <DashedLine />
+              {recipe.lines.length === 0 ? (
+                <Text className="text-[12px] text-dim">
+                  还没有投料，点下方「编辑配方」添加原料。
+                </Text>
+              ) : (
+                recipe.lines.map((line, idx) => {
+                  const ing = ingredientIndex.get(line.ingredientId);
+                  const grams = ing ? line.volumeMl * ing.density : null;
+                  return (
+                    <View
+                      key={`${line.ingredientId}-${idx}`}
+                      className="flex-row items-center justify-between gap-3 border-b border-veil/5 py-2 last:border-b-0"
+                    >
+                      <View className="flex-1 gap-0.5">
+                        <Text className="text-[15px] font-semibold text-ink">
+                          {ing?.name ?? `缺失原料 (${line.ingredientId})`}
+                        </Text>
+                        <Text className="text-[10px] text-dim">
+                          {ing ? `${CATEGORY_LABELS_ZH[ing.category]} · ${ing.abv}% ABV` : '原料已删除'}
+                          {line.note ? ` · ${line.note}` : ''}
+                        </Text>
+                      </View>
+                      <View className="items-end">
+                        <Mono className="text-[15px] font-bold text-accent">
+                          {line.volumeMl.toFixed(1)} ml
+                        </Mono>
+                        {grams !== null ? (
+                          <Mono className="text-[11px] text-muted">{grams.toFixed(1)} g</Mono>
+                        ) : null}
+                      </View>
+                    </View>
+                  );
+                })
+              )}
+
+              {liquid ? (
+                <>
+                  <DashedLine />
+                  <View className="gap-1.5">
+                    <SummaryRow label="原液总量" value={`${liquid.rawVolumeMl.toFixed(1)} ml`} />
+                    <SummaryRow label="融水加入" value={`${liquid.dilutionWaterMl.toFixed(1)} ml`} />
+                    <SummaryRow label="成品总量" value={`${liquid.finalVolumeMl.toFixed(1)} ml`} />
+                    <SummaryRow
+                      label="成品重量"
+                      value={`${liquid.finalWeightG.toFixed(1)} g`}
+                      highlight
+                    />
+                  </View>
+                </>
+              ) : null}
+            </GlassCard>
+          </>
+        )}
+
+        {/* 风味标签 */}
+        {tags.length > 0 ? (
+          <GlassCard className="gap-3">
+            <Eyebrow>风味标签</Eyebrow>
+            <View className="flex-row flex-wrap gap-2">
+              {tags.map((tag) => {
+                const def = registry.get(tag);
+                const color = def ? familyColor(def.family) : c.dim;
+                return (
+                  <View
+                    key={tag}
+                    className="flex-row items-center gap-1.5 rounded-full border px-3 py-1.5"
+                    style={{ borderColor: `${color}55`, backgroundColor: `${color}14` }}
+                  >
+                    <Text className="text-[11px] font-semibold" style={{ color }}>
+                      {def?.zh ?? tag}
+                    </Text>
+                    {def ? <Text className="text-[10px] text-dim">{def.en}</Text> : null}
+                  </View>
+                );
+              })}
+            </View>
+          </GlassCard>
+        ) : null}
+
+        {recipe.notes ? (
+          <GlassCard className="gap-2">
+            <Eyebrow>备注</Eyebrow>
+            <Text className="text-[13px] leading-5 text-soft">{recipe.notes}</Text>
+          </GlassCard>
+        ) : null}
+      </ScrollView>
+
+      {/* 单手拇指置底操作区（48dp+ 热区，>= 12dp 间距） */}
+      <View className="flex-row gap-3 border-t border-veil/10 bg-surface px-5 py-3">
+        {isSop ? (
+          <>
+            <View className="flex-1" style={glow(c.accent, 14, 0.3)}>
+              <PressableRow
+                onPress={() => handleEdit(recipe)}
+                testID="detail-open-editor"
+                accessibilityRole="button"
+                className="min-h-[52px] items-center justify-center rounded-2xl bg-accent px-4"
+              >
+                <Text className="text-[15px] font-bold text-on-accent">✎ 编辑成分与工序</Text>
+              </PressableRow>
+            </View>
+            <PressableRow
+              onPress={() => setSheetOpen(true)}
+              testID="detail-more-actions"
+              accessibilityRole="button"
+              accessibilityLabel="更多操作"
+              className="min-h-[52px] min-w-[112px] items-center justify-center rounded-2xl border border-veil/15 bg-veil/[0.04] px-4"
+            >
+              <Text className="text-[14px] font-semibold text-ink">⋯ 更多操作</Text>
+            </PressableRow>
+          </>
+        ) : (
+          <>
+            <View className="flex-1" style={recipe.lines.length > 0 ? glow(c.accent, 14, 0.3) : undefined}>
+              <PressableRow
+                onPress={() => {
+                  if (recipe.lines.length === 0) return;
+                  handleBatch(recipe);
+                }}
+                disabled={recipe.lines.length === 0}
+                testID="detail-open-batch"
+                accessibilityRole="button"
+                className={cx(
+                  'min-h-[52px] items-center justify-center rounded-2xl bg-accent px-3',
+                  recipe.lines.length === 0 && 'opacity-45',
+                )}
+              >
+                <Text className="text-[14px] font-bold text-on-accent">⊞ 备料 / Pre-batch</Text>
+              </PressableRow>
+            </View>
+
+            <PressableRow
+              onPress={() => handleEdit(recipe)}
+              testID="detail-open-editor"
+              accessibilityRole="button"
+              className="min-h-[52px] flex-1 items-center justify-center rounded-2xl border border-accent/45 bg-accent/[0.08] px-3"
+            >
+              <Text className="text-[14px] font-bold text-accent">✎ 编辑配方</Text>
+            </PressableRow>
+
+            <PressableRow
+              onPress={() => setSheetOpen(true)}
+              testID="detail-more-actions"
+              accessibilityRole="button"
+              accessibilityLabel="更多操作"
+              className="min-h-[52px] w-[52px] items-center justify-center rounded-2xl border border-veil/15 bg-veil/[0.04]"
+            >
+              <Text className="text-[16px] font-bold text-soft">⋯</Text>
+            </PressableRow>
+          </>
+        )}
+      </View>
+
+      <RecipeActionSheet
+        recipe={recipe}
+        visible={sheetOpen}
+        categories={categories}
+        onClose={() => setSheetOpen(false)}
+        onEdit={handleEdit}
+        onBatch={handleBatch}
+        onDuplicate={handleDuplicate}
+        onAssignCategory={handleAssignCategory}
+        onDelete={handleDelete}
+      />
+    </View>
+  );
+}
+
+function DetailChip({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <View className="rounded-full border border-veil/10 bg-veil/[0.03] px-2.5 py-1">
+      <Text className="text-[10px] text-muted">{children}</Text>
+    </View>
+  );
+}
+
+function MetricBlock({
+  label,
+  value,
+  unit,
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  accent?: boolean;
+}): React.JSX.Element {
+  return (
+    <View className="flex-1 gap-1">
+      <View className="flex-row items-baseline gap-0.5">
+        <Mono
+          className={cx(
+            'text-[26px] font-semibold tracking-tight',
+            accent ? 'text-accent' : 'text-ink',
+          )}
+        >
+          {value}
+        </Mono>
+        <Mono className="text-[11px] text-dim">{unit}</Mono>
+      </View>
+      <Text className="text-[10px] font-semibold uppercase tracking-[1.6px] text-dim">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function SummaryRow({
+  label,
+  value,
+  highlight = false,
+}: {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}): React.JSX.Element {
+  return (
+    <View className="flex-row items-center justify-between py-1">
+      <Text className="text-[11px] text-muted">{label}</Text>
+      <Mono className={cx('text-[12px]', highlight ? 'font-semibold text-accent' : 'text-ink')}>
+        {value}
+      </Mono>
+    </View>
+  );
+}

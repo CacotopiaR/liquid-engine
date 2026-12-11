@@ -42,6 +42,13 @@ import type {
 /** 默认上架的原料：内置种子。品牌库需要调酒师自己挑着上架。 */
 const SEED_INGREDIENT_IDS: readonly string[] = SEED_INGREDIENTS.map((i) => i.id);
 
+export interface CreateRecipeInput {
+  name?: string;
+  isHomemadeComponent?: boolean;
+  categoryId?: string;
+  technique?: Technique;
+}
+
 export interface LiquidState {
   // —— 数据 ——
   ingredients: Ingredient[];
@@ -85,6 +92,9 @@ export interface LiquidState {
   setDraftCustomDilution: (rate: number) => void;
   saveDraft: () => Promise<void>;
   saveRecipe: (recipe: Recipe) => Promise<void>;
+  createRecipe: (input?: CreateRecipeInput) => Promise<Recipe>;
+  duplicateRecipe: (id: string, options?: { name?: string }) => Promise<Recipe | null>;
+  getRecipeById: (id: string) => Promise<Recipe | null>;
   deleteRecipe: (id: string) => Promise<void>;
   upsertIngredient: (ingredient: Ingredient) => Promise<void>;
   deleteIngredient: (id: string) => Promise<void>;
@@ -202,6 +212,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
       db.aromaTags.all(),
       db.shelf.all(),
     ]);
+    syncRecipeLookupCache(recipes);
     set({ ingredients, recipes, recipeCategories, history, aromaTags, shelfIds });
   },
 
@@ -291,6 +302,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
         ? get().recipes.map((r) => (r.id === recipe.id ? recipe : r))
         : [...get().recipes, recipe];
 
+      recipeLookupCache.set(recipe.id, recipe);
       // 先改内存 → UI 立刻响应
       set({ recipes: next, selectedRecipeId: recipe.id, draft: cloneRecipe(recipe) });
 
@@ -303,17 +315,92 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
     });
   },
 
+  async createRecipe(input) {
+    const isHomemade = input?.isHomemadeComponent === true;
+    const recipe: Recipe = isHomemade
+      ? {
+          id: newId('recipe'),
+          name: input?.name?.trim() || '未命名自制原料',
+          technique: input?.technique ?? 'built',
+          customDilution: 0,
+          isHomemadeComponent: true,
+          lines: [],
+          prepComponents: [],
+          steps: [],
+          servings: 1,
+          ...(input?.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
+        }
+      : {
+          id: newId('recipe'),
+          name: input?.name?.trim() || '未命名配方',
+          technique: input?.technique ?? 'shaken',
+          lines: [],
+          servings: 1,
+          aromaTags: [],
+          ...(input?.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
+        };
+    await get().saveRecipe(recipe);
+    return recipe;
+  },
+
+  async duplicateRecipe(id, options) {
+    const source = get().recipes.find((r) => r.id === id);
+    if (!source) return null;
+    const copy: Recipe = {
+      ...deepCloneRecipe(source),
+      id: newId('recipe'),
+      name: options?.name?.trim() || `${source.name} 副本`,
+    };
+    await get().saveRecipe(copy);
+    return copy;
+  },
+
+  async getRecipeById(id) {
+    const inMemory = selectRecipeById(get(), id);
+    if (inMemory) {
+      recipeLookupCache.set(id, inMemory);
+      return inMemory;
+    }
+    if (!dbRef || get().ready) {
+      recipeLookupCache.delete(id);
+      return null;
+    }
+    const persisted = await dbRef.recipes.findById(id);
+    if (persisted) {
+      recipeLookupCache.set(id, persisted);
+    }
+    return persisted;
+  },
+
   async deleteRecipe(id) {
     return withWrite(async () => {
       assertNotImporting();
       const db = requireDb();
+
+      // 若被删除的是自制原料 SOP，同步摘除原料上的 recipeId 悬空引用
+      const unlinked = get()
+        .ingredients.filter((ing) => ing.recipeId === id)
+        .map((ing) => {
+          const { recipeId: _drop, ...rest } = ing;
+          return rest as Ingredient;
+        });
+      const unlinkedMap = new Map(unlinked.map((ing) => [ing.id, ing]));
+
+      recipeLookupCache.delete(id);
       set((s) => ({
         recipes: s.recipes.filter((r) => r.id !== id),
         selectedRecipeId: s.selectedRecipeId === id ? null : s.selectedRecipeId,
         draft: s.draft?.id === id ? null : s.draft,
+        ingredients:
+          unlinkedMap.size > 0
+            ? s.ingredients.map((ing) => unlinkedMap.get(ing.id) ?? ing)
+            : s.ingredients,
       }));
       try {
         await db.recipes.remove(id);
+        for (const ing of unlinked) {
+          await db.ingredients.upsert(ing);
+        }
       } catch (err) {
         set((s) => ({ pendingWrites: s.pendingWrites + 1, syncState: 'offline_pending', lastError: toMessage(err) }));
       }
@@ -701,6 +788,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
 
       // —— 盘上成功了，才发布到内存 ——
       // 这一步之后界面才变。之前的状态一直是「导入前」，用户看到的与磁盘一致。
+      syncRecipeLookupCache(merged.recipes);
       set({
         ingredients: merged.ingredients,
         recipes: merged.recipes,
@@ -814,6 +902,44 @@ function cloneRecipe(recipe: Recipe): Recipe {
   return { ...recipe, lines: recipe.lines.map((l) => ({ ...l })) };
 }
 
+function deepCloneRecipe(recipe: Recipe): Recipe {
+  return {
+    ...recipe,
+    lines: recipe.lines.map((l) => ({ ...l })),
+    ...(recipe.prepComponents
+      ? { prepComponents: recipe.prepComponents.map((p) => ({ ...p })) }
+      : {}),
+    ...(recipe.steps ? { steps: [...recipe.steps] } : {}),
+    ...(recipe.structuredSteps
+      ? {
+          structuredSteps: recipe.structuredSteps.map((s) => ({
+            ...s,
+            ...(s.criticalParams ? { criticalParams: { ...s.criticalParams } } : {}),
+          })),
+        }
+      : {}),
+    ...(recipe.aromaTags ? { aromaTags: [...recipe.aromaTags] } : {}),
+  };
+}
+
+/** 本地配方索引缓存，增删改与导入时同步维护/清理，防止幽灵数据 */
+const recipeLookupCache = new Map<string, Recipe>();
+
+function syncRecipeLookupCache(recipes: readonly Recipe[]): void {
+  recipeLookupCache.clear();
+  for (const r of recipes) {
+    recipeLookupCache.set(r.id, r);
+  }
+}
+
+export function clearRecipeLookupCache(id?: string): void {
+  if (id !== undefined) {
+    recipeLookupCache.delete(id);
+  } else {
+    recipeLookupCache.clear();
+  }
+}
+
 /** 稀释率夹取：与引擎的 MIN/MAX_DILUTION 保持一致 */
 const MIN_CUSTOM_DILUTION = 0;
 const MAX_CUSTOM_DILUTION = 0.6;
@@ -892,9 +1018,26 @@ export function selectIngredientSearchIndex(state: LiquidState): IngredientSearc
   return getCachedIngredientIndex(state.ingredients, state.aromaTags);
 }
 
+const recipeIndexCache = new WeakMap<readonly Recipe[], ReadonlyMap<string, Recipe>>();
+
+/** 按 id 索引配方（WeakMap 按数组引用缓存，避免重复线性扫描） */
+export function selectRecipeIndex(state: LiquidState): ReadonlyMap<string, Recipe> {
+  return memoByRef(
+    recipeIndexCache,
+    state.recipes,
+    () => new Map(state.recipes.map((r) => [r.id, r])),
+  );
+}
+
+/** 按 id 查当前配方（优先命中索引） */
+export function selectRecipeById(state: LiquidState, id: string | null): Recipe | null {
+  if (!id) return null;
+  return selectRecipeIndex(state).get(id) ?? null;
+}
+
 /** 当前选中的配方 */
 export function selectActiveRecipe(state: LiquidState): Recipe | null {
-  return state.draft ?? state.recipes.find((r) => r.id === state.selectedRecipeId) ?? null;
+  return state.draft ?? selectRecipeById(state, state.selectedRecipeId);
 }
 
 /** 按 id 查原料 */

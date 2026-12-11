@@ -13,6 +13,7 @@ import { AppState, NativeModules, Platform, Vibration } from 'react-native';
 interface LiquidBarNativeBridge {
   setKeepScreenOn?: (enabled: boolean) => void;
   saveToDownloads?: (filename: string, content: string, mimeType: string) => Promise<string>;
+  copyToClipboard?: (text: string) => Promise<boolean>;
 }
 
 function getNativeBridge(): LiquidBarNativeBridge | null {
@@ -115,4 +116,35 @@ export async function saveBackupToDownloads(
       error: err instanceof Error ? err.message : String(err),
     };
   }
+}
+
+/**
+ * 将文本复制到系统剪贴板（Web 走 navigator.clipboard，Android 走原生 ClipboardManager）。
+ * 无法直接写入剪贴板时返回 false，由上层决定是否回退到系统分享或手动复制提示。
+ */
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.writeText === 'function'
+  ) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // 若浏览器权限限制导致失败，继续尝试原生桥接
+    }
+  }
+
+  const bridge = getNativeBridge();
+  if (bridge?.copyToClipboard) {
+    try {
+      const ok = await bridge.copyToClipboard(text);
+      return ok === true;
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
 }

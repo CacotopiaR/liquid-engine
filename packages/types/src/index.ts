@@ -4,3 +4,4 @@ export * from './liquid';
 export * from './batch';
 export * from './flavor';
 export * from './persistence';
+export * from './feedback';

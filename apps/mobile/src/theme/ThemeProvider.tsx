@@ -21,11 +21,9 @@ import React, {
 } from 'react';
 import { Appearance, useColorScheme, View } from 'react-native';
 import { vars } from 'nativewind';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loadThemePreference, saveThemePreference } from '../storage/localStorage';
 import { THEMES, type Theme, type ThemeColors, type ThemeMode } from './palette';
 import { makePalette, type Palette } from './tokens';
-
-const STORAGE_KEY = 'liquid.themeMode.v1';
 
 interface ThemeContextValue {
   mode: ThemeMode;
@@ -76,7 +74,7 @@ export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.
   // 不额外引入「加载中」状态：读本地 KV 是一帧内的事，为它加一个 loading 屏反而多一次闪烁。
   useEffect(() => {
     let alive = true;
-    void AsyncStorage.getItem(STORAGE_KEY)
+    void loadThemePreference()
       .then((raw) => {
         if (!alive) return;
         if (raw === 'dark' || raw === 'light') {
@@ -109,7 +107,7 @@ export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.
     setStored(next);
     // 让系统层面跟着变（状态栏、原生键盘），否则白底配深色键盘很割裂
     Appearance.setColorScheme(next);
-    void AsyncStorage.setItem(STORAGE_KEY, next).catch(() => undefined);
+    void saveThemePreference(next).catch(() => undefined);
   }, []);
 
   const toggle = useCallback(() => {

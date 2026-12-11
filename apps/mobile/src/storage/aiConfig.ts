@@ -7,6 +7,8 @@
  *   3. 未安装原生 AsyncStorage（如 Web / 测试环境）时自动退回模块内内存兜底，不崩溃。
  */
 
+import { readStorageKey, removeStorageKey, writeStorageKey } from './AsyncStorageAdapter';
+
 export const AI_CONFIG_STORAGE_KEY = 'liquid.ai-config.v1';
 
 export type AiProviderPreset =
@@ -120,21 +122,6 @@ export const DEFAULT_AI_CONFIG: Readonly<AiConfig> = {
   enablePublicFallback: true,
 };
 
-interface AsyncStorageLike {
-  getItem(key: string): Promise<string | null>;
-  setItem(key: string, value: string): Promise<void>;
-  removeItem(key: string): Promise<void>;
-}
-
-let asyncStorage: AsyncStorageLike | null = null;
-try {
-  asyncStorage = require('@react-native-async-storage/async-storage').default as AsyncStorageLike;
-} catch {
-  asyncStorage = null;
-}
-
-let memoryFallback: string | null = null;
-
 function isAiProviderPreset(val: unknown): val is AiProviderPreset {
   return (
     val === 'zhipu' ||
@@ -205,9 +192,7 @@ export function hasConfiguredLlm(config: AiConfig): boolean {
  */
 export async function loadAiConfig(): Promise<AiConfig> {
   try {
-    const raw = asyncStorage
-      ? await asyncStorage.getItem(AI_CONFIG_STORAGE_KEY)
-      : memoryFallback;
+    const raw = await readStorageKey(AI_CONFIG_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_AI_CONFIG };
     const parsed: unknown = JSON.parse(raw);
     return normalizeAiConfig(parsed);
@@ -222,11 +207,7 @@ export async function loadAiConfig(): Promise<AiConfig> {
 export async function saveAiConfig(config: AiConfig): Promise<AiConfig> {
   const normalized = normalizeAiConfig(config);
   const serialized = JSON.stringify(normalized);
-  if (asyncStorage) {
-    await asyncStorage.setItem(AI_CONFIG_STORAGE_KEY, serialized);
-  } else {
-    memoryFallback = serialized;
-  }
+  await writeStorageKey(AI_CONFIG_STORAGE_KEY, serialized);
   return normalized;
 }
 
@@ -234,9 +215,6 @@ export async function saveAiConfig(config: AiConfig): Promise<AiConfig> {
  * 清除本地保存的 AI 配置（包括 API Key），恢复默认状态。
  */
 export async function clearAiConfig(): Promise<AiConfig> {
-  memoryFallback = null;
-  if (asyncStorage) {
-    await asyncStorage.removeItem(AI_CONFIG_STORAGE_KEY);
-  }
+  await removeStorageKey(AI_CONFIG_STORAGE_KEY);
   return { ...DEFAULT_AI_CONFIG };
 }

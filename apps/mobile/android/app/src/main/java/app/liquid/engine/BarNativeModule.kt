@@ -1,6 +1,9 @@
 package app.liquid.engine
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentValues
+import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -83,6 +86,20 @@ class BarNativeModule(reactContext: ReactApplicationContext) :
       promise.resolve(targetFile.absolutePath)
     } catch (e: Throwable) {
       promise.reject("E_DOWNLOADS_EXPORT", e.message ?: "导出至 Downloads/LiquidEngine 失败", e)
+    }
+  }
+
+  @ReactMethod
+  fun copyToClipboard(text: String, promise: Promise) {
+    try {
+      val clipboard =
+        reactApplicationContext.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+          ?: throw IllegalStateException("系统剪贴板服务不可用")
+      val clip = ClipData.newPlainText("LiquidEngine Feedback", text)
+      clipboard.setPrimaryClip(clip)
+      promise.resolve(true)
+    } catch (e: Throwable) {
+      promise.reject("E_CLIPBOARD_COPY", e.message ?: "复制到系统剪贴板失败", e)
     }
   }
 }

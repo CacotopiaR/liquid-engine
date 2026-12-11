@@ -1,0 +1,48 @@
+name: 功能与工艺需求 / Feature & Craft Request
+description: 提出新功能建议、吧台盲操体验优化或现代调酒工艺支持 / Propose new features, bar UX improvements, or modern mixology techniques
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎提出源于真实吧台备料与出品痛点的需求！
+        Feature ideas grounded in real bar prep and service workflows are always welcome!
+
+  - type: textarea
+    id: pain_point
+    attributes:
+      label: 吧台实际痛点场景 / Bar Workflow & Pain Point
+      description: 描述在日常备料、出品或研发中遇到的实际问题或低效环节 / Describe the real bar prep, service, or R&D friction you encountered.
+      placeholder: 例如：高峰期做奶洗澄清时，需要同时记录多批过滤开始时间与冷藏保质期倒计时…
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的新功能或现代工艺支持 / Desired Feature or Modern Technique Support
+      description: 你希望 App 如何解决该问题？若涉及现代工艺（如离心澄清、琼脂澄清、低温慢煮等），请说明关键参数字段 / How should Liquid Engine solve this? Include key parameters if it involves a modern technique.
+      placeholder: 例如：在自制 SOP 中支持多段并行计时器与冷萃温度/时长推荐模板…
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 优先级建议 / Suggested Priority
+      options:
+        - P0 - 高频刚需（影响日常出杯或备料效率） / High (Daily service or prep blocker)
+        - P1 - 重要改进（显著提升体验或计算精度） / Medium (Meaningful UX or accuracy boost)
+        - P2 - 锦上添花（长期探索方向） / Low (Nice to have)
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: 补充说明或参考资料 / Additional Context or References
+      description: 可附上操作设想、行业参考口径或相关链接 / Optional notes, formulas, or references.
+    validations:
+      required: false

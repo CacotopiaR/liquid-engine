@@ -1,15 +1,10 @@
 /**
- * App 外壳 —— 五页导航，没有引 react-navigation。
+ * App 外壳 —— 三页底部主导航（「配方 / 图谱 / 原料」）+ 详情路由栈，无冗余 Tab。
  *
- * 为什么手写：只有五个页面，引 navigation 会带进 react-native-screens /
- * react-native-gesture-handler 两个原生模块，Expo Go 里能跑但打包体积翻倍。
- * 吧台只需要「配方 / 编辑 / 备料 / 图谱 / 原料」五个 Tab，一个 state 足够。
- *
- * —— 2026-11 改版 ——
- * 1. 安全区：改用 safe-area-context 的 inset（原来的 SafeAreaView 在 Android
- *    不处理状态栏，就是主人说的「顶部字嵌进状态栏」）。
- * 2. 导航：加了一层详情层 + 返回，点进配方/原料后能回上级菜单。
- * 3. 配色：底部导航从暖橙统一到电光青。
+ * —— P1 收敛 ——
+ *   1. 取消独立的「编辑」与「备料」底部 Tab，将其收拢到配方详情页（RecipeDetail）与操作面板中。
+ *   2. 底层持久化初始化统一收拢到 `storage/localStorage`（`bootstrapLocalLibrary`），
+ *      App 外壳不直接引用底层存储适配器或数据库实现。
  */
 
 import React, { useCallback, useEffect, useRef } from 'react';
@@ -24,13 +19,15 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { KeyValueDatabase, useLiquidStore } from '@liquid/state';
-import { AsyncStorageAdapter, hasPersistentStorage } from './storage/AsyncStorageAdapter';
+import { useLiquidStore } from '@liquid/state';
+import { bootstrapLocalLibrary, hasPersistentStorage } from './storage/localStorage';
 import { RecipeList } from './screens/RecipeList';
+import { RecipeDetail } from './screens/RecipeDetail';
 import { RecipeEditor } from './screens/RecipeEditor';
 import { BatchGenerator } from './screens/BatchGenerator';
 import { FlavorGraphScreen } from './screens/FlavorGraphScreen';
 import { IngredientLibrary } from './screens/IngredientLibrary';
+import { FeedbackScreen } from './screens/FeedbackScreen';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { InsetsProvider, useAppInsets } from './ui/safeArea';
 import { cx, glow, PressableRow } from './ui/liquid';
@@ -40,8 +37,6 @@ import { ThemeProvider, usePalette, useTheme } from './theme/ThemeProvider';
 
 const TAB_ICONS: Readonly<Record<Tab, string>> = {
   list: '◈',
-  editor: '✦',
-  batch: '⊞',
   graph: '◎',
   library: '❖',
 };
@@ -63,7 +58,6 @@ function AppShell(): React.JSX.Element {
   const insets = useAppInsets();
   const ready = useLiquidStore((s) => s.ready);
   const lastError = useLiquidStore((s) => s.lastError);
-  const bootstrap = useLiquidStore((s) => s.bootstrap);
   const c = usePalette();
   const { mode, toggle: toggleTheme } = useTheme();
   const lastBackPress = useRef(0);
@@ -77,7 +71,7 @@ function AppShell(): React.JSX.Element {
 
   useEffect(() => {
     lastBackPress.current = 0;
-  }, [nav.tab, nav.inDetail]);
+  }, [nav.tab, nav.detail]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
@@ -119,9 +113,8 @@ function AppShell(): React.JSX.Element {
   }, []);
 
   useEffect(() => {
-    // 装了 AsyncStorage 就是真持久化；没装则退回内存，界面必须如实相告
-    void bootstrap(new KeyValueDatabase(new AsyncStorageAdapter()));
-  }, [bootstrap]);
+    void bootstrapLocalLibrary().catch(() => undefined);
+  }, []);
 
   if (!ready) {
     return (
@@ -138,7 +131,7 @@ function AppShell(): React.JSX.Element {
     );
   }
 
-  const tab = nav.tab;
+  const routeKey = nav.detail ? `${nav.tab}:${nav.detail}` : nav.tab;
 
   return (
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
@@ -154,51 +147,56 @@ function AppShell(): React.JSX.Element {
             borderBottomColor: 'rgba(255, 176, 32, 0.35)',
           }}
         >
-          {/* 这是错误提示条，读不清等于没提示：caption + 行高 20 */}
           <Text style={{ color: palette.tooSweet, fontSize: typography.caption, lineHeight: 20 }}>
             未安装持久化存储 —— 当前改动只存在内存里，刷新或重启就会丢失。
           </Text>
         </View>
       ) : null}
 
-      {/* 内容区单独包一层错误边界：某一页崩了不影响底部导航，
-          用户能切走、也能点重试，而不是整屏卡死只能杀进程。
-          key={tab} 让切页时自动清掉错误状态，重新开始。 */}
       <View className="flex-1">
-        <ErrorBoundary key={tab} resetKey={tab}>
-          {tab === 'list' ? (
-            <RecipeList
-              onOpenEditor={() => nav.enterDetail('editor')}
-              onOpenBatch={() => nav.enterDetail('batch')}
+        <ErrorBoundary key={routeKey} resetKey={routeKey}>
+          {nav.detail === 'detail' ? (
+            <RecipeDetail
+              backLabel={nav.backLabel}
+              onBack={nav.goBack}
+              onOpenEditor={() => nav.pushDetail('editor')}
+              onOpenBatch={() => nav.pushDetail('batch')}
+              onDeleted={nav.resetDetail}
               onRegisterBack={registerBackHandler}
             />
-          ) : tab === 'editor' ? (
+          ) : nav.detail === 'editor' ? (
             <RecipeEditor
-              {...(nav.inDetail
-                ? {
-                    backLabel:
-                      nav.backTo === 'library' && nav.returnIngredientId !== null
-                        ? '返回原料编辑'
-                        : `返回${TAB_LABELS[nav.backTo]}`,
-                    onBack: nav.goBack,
-                  }
-                : {})}
-              onOpenBatch={() => nav.enterDetail('batch')}
-              onLeave={() => nav.go('list')}
+              backLabel={nav.backLabel}
+              onBack={nav.goBack}
+              onOpenBatch={() => nav.pushDetail('batch')}
               onRegisterBack={registerBackHandler}
             />
-          ) : tab === 'batch' ? (
+          ) : nav.detail === 'batch' ? (
             <BatchGenerator
-              {...(nav.inDetail ? { backLabel: `返回${TAB_LABELS[nav.backTo]}`, onBack: nav.goBack } : {})}
-              onLeave={() => nav.go('list')}
+              backLabel={nav.backLabel}
+              onBack={nav.goBack}
               onRegisterBack={registerBackHandler}
             />
-          ) : tab === 'graph' ? (
+          ) : nav.detail === 'feedback' ? (
+            <FeedbackScreen
+              backLabel={nav.backLabel}
+              onBack={nav.goBack}
+              onRegisterBack={registerBackHandler}
+            />
+          ) : nav.tab === 'list' ? (
+            <RecipeList
+              onOpenDetail={() => nav.pushDetail('detail')}
+              onOpenEditor={() => nav.pushDetail('editor')}
+              onOpenBatch={() => nav.pushDetail('batch')}
+              onOpenFeedback={() => nav.pushDetail('feedback')}
+              onRegisterBack={registerBackHandler}
+            />
+          ) : nav.tab === 'graph' ? (
             <FlavorGraphScreen onRegisterBack={registerBackHandler} />
           ) : (
             <IngredientLibrary
               onOpenRecipe={(ingredientId) =>
-                nav.enterDetail(
+                nav.pushDetail(
                   'editor',
                   ingredientId !== undefined ? { returnIngredientId: ingredientId } : undefined,
                 )
@@ -227,13 +225,13 @@ function AppShell(): React.JSX.Element {
         </View>
       ) : null}
 
-      {/* 底部导航 */}
+      {/* 底部主导航：收敛为「配方 / 图谱 / 原料」+ 主题切换 */}
       <View
         className="flex-row items-center border-t border-veil/10 bg-surface px-1.5 pt-1"
         style={{ paddingBottom: Math.max(insets.bottom, 6) }}
       >
         {TAB_ORDER.map((key: Tab) => {
-          const active = tab === key;
+          const active = nav.tab === key;
           return (
             <PressableRow
               key={key}
@@ -266,11 +264,6 @@ function AppShell(): React.JSX.Element {
           );
         })}
 
-        {/*
-          主题切换放在导航最右侧，而不是塞进设置页：
-          吧台光线会变（白天亮、夜里暗），切主题得像开灯一样快 ——
-          埋进两层菜单，等于逼用户在刺眼光线下先找一遍路。
-        */}
         <PressableRow
           onPress={toggleTheme}
           accessibilityRole="button"

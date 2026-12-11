@@ -35,6 +35,29 @@ try {
   asyncStorage = null;
 }
 
+const sharedMemoryFallback = new Map<string, string>();
+
+export async function readStorageKey(key: string): Promise<string | null> {
+  if (asyncStorage) return asyncStorage.getItem(key);
+  return sharedMemoryFallback.get(key) ?? null;
+}
+
+export async function writeStorageKey(key: string, value: string): Promise<void> {
+  if (asyncStorage) {
+    await asyncStorage.setItem(key, value);
+    return;
+  }
+  sharedMemoryFallback.set(key, value);
+}
+
+export async function removeStorageKey(key: string): Promise<void> {
+  if (asyncStorage) {
+    await asyncStorage.removeItem(key);
+    return;
+  }
+  sharedMemoryFallback.delete(key);
+}
+
 export class AsyncStorageAdapter implements KeyValueStore {
   private readonly fallback = new Map<string, string>();
 

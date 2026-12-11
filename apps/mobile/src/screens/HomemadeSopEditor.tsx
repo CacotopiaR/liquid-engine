@@ -132,13 +132,10 @@ export function isRecipeDirty(draft: Recipe | null, saved: Recipe | undefined): 
 export function HomemadeSopEditor({
   backLabel,
   onBack,
-  onLeave,
   onRegisterBack,
 }: {
   backLabel?: string;
   onBack?: () => void;
-  /** 非详情层下按安卓返回键离开编辑页时的回调（默认回配方库） */
-  onLeave?: () => void;
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 } = {}): React.JSX.Element {
   const c = useThemeColors();
@@ -324,12 +321,12 @@ export function HomemadeSopEditor({
         return true;
       }
       if (isDirty) {
-        return confirmOrLeave(onBack ?? onLeave);
+        return confirmOrLeave(onBack);
       }
       return false;
     });
     return () => onRegisterBack(null);
-  }, [onRegisterBack, saving, executing, confirmExitExecution, adding, isDirty, confirmOrLeave, onBack, onLeave]);
+  }, [onRegisterBack, saving, executing, confirmExitExecution, adding, isDirty, confirmOrLeave, onBack]);
 
   const comps = draft?.prepComponents ?? EMPTY_COMPONENTS;
 

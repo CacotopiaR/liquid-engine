@@ -23,7 +23,6 @@ import type {
   BalanceVerdict,
   ComponentCategory,
   ModernTechniqueType,
-  Recipe,
   Technique,
 } from '@liquid/types';
 import {
@@ -37,11 +36,11 @@ import {
 } from '@liquid/types';
 import { MAX_DILUTION, MIN_DILUTION, resolveDilutionRate } from '@liquid/core';
 import {
-  newId,
   selectTagRegistry,
   useLiquidStore,
   useLiveMetrics,
 } from '@liquid/state';
+import { recipeAccess } from '../storage/localStorage';
 import { triggerHaptic } from '../native/barNative';
 import { HomemadeSopEditor, isRecipeDirty } from './HomemadeSopEditor';
 import { BackBar } from '../ui/BackBar';
@@ -102,16 +101,13 @@ function fmt(value: number, digits = 1): string {
 export function RecipeEditor({
   backLabel,
   onBack,
-  onLeave,
   onOpenBatch,
   onRegisterBack,
   onCreated,
 }: {
-  /** 有值说明是从列表点进来的，顶部显示返回上级 */
+  /** 详情栈返回提示文案 */
   backLabel?: string;
   onBack?: () => void;
-  /** 非详情层下按安卓返回键离开编辑页时的回调（默认回配方库） */
-  onLeave?: () => void;
   /** 从编辑页一键直达备料单 */
   onOpenBatch?: () => void;
   onRegisterBack?: (handler: (() => boolean) | null) => void;
@@ -130,7 +126,6 @@ export function RecipeEditor({
   const removeDraftLine = useLiquidStore((s) => s.removeDraftLine);
   const addDraftLine = useLiquidStore((s) => s.addDraftLine);
   const saveDraft = useLiquidStore((s) => s.saveDraft);
-  const saveRecipe = useLiquidStore((s) => s.saveRecipe);
   const selectRecipe = useLiquidStore((s) => s.selectRecipe);
   const setDraft = useLiquidStore((s) => s.setDraft);
   const setDraftTechnique = useLiquidStore((s) => s.setDraftTechnique);
@@ -228,12 +223,12 @@ export function RecipeEditor({
         return true;
       }
       if (isDirty) {
-        return confirmOrLeave(onBack ?? onLeave);
+        return confirmOrLeave(onBack);
       }
       return false;
     });
     return () => onRegisterBack(null);
-  }, [onRegisterBack, draft?.isHomemadeComponent, saving, showAdd, isDirty, confirmOrLeave, onBack, onLeave]);
+  }, [onRegisterBack, draft?.isHomemadeComponent, saving, showAdd, isDirty, confirmOrLeave, onBack]);
 
   const draftTags = useMemo(() => {
     if (!draft) return [];
@@ -304,7 +299,6 @@ export function RecipeEditor({
       <HomemadeSopEditor
         backLabel={backLabel}
         onBack={onBack}
-        onLeave={onLeave}
         onRegisterBack={onRegisterBack}
       />
     );
@@ -327,55 +321,35 @@ export function RecipeEditor({
    * 关掉 App 就全没了。
    */
   const createRecipe = (): void => {
-    const recipe: Recipe = {
-      id: newId('recipe'),
-      name: '未命名配方',
-      technique: 'shaken',
-      lines: [],
-      servings: 1,
-      aromaTags: [],
-      ...(draft.categoryId !== undefined ? { categoryId: draft.categoryId } : {}),
-    };
-    void saveRecipe(recipe);
-    selectRecipe(recipe.id);
-    onCreated?.();
+    void (async () => {
+      const created = await recipeAccess.create({
+        isHomemadeComponent: false,
+        ...(draft.categoryId !== undefined ? { categoryId: draft.categoryId } : {}),
+      });
+      recipeAccess.select(created.id);
+      onCreated?.();
+    })();
   };
 
   const createComponent = (): void => {
-    const recipe: Recipe = {
-      id: newId('recipe'),
-      name: '未命名自制原料',
-      technique: 'built',
-      customDilution: 0,
-      isHomemadeComponent: true,
-      lines: [],
-      prepComponents: [],
-      steps: [],
-      servings: 1,
-      ...(draft.categoryId !== undefined ? { categoryId: draft.categoryId } : {}),
-    };
-    void saveRecipe(recipe);
-    selectRecipe(recipe.id);
-    onCreated?.();
+    void (async () => {
+      const created = await recipeAccess.create({
+        isHomemadeComponent: true,
+        ...(draft.categoryId !== undefined ? { categoryId: draft.categoryId } : {}),
+      });
+      recipeAccess.select(created.id);
+      onCreated?.();
+    })();
   };
 
   const duplicateAsNew = async (): Promise<void> => {
     if (saving) return;
     setSaving(true);
     try {
-      const copy: Recipe = {
-        ...draft,
-        id: newId('recipe'),
-        name: `${draft.name} 副本`,
-        lines: draft.lines.map((l) => ({ ...l })),
-        ...(draft.prepComponents
-          ? { prepComponents: draft.prepComponents.map((p) => ({ ...p })) }
-          : {}),
-        ...(draft.steps ? { steps: [...draft.steps] } : {}),
-        ...(draft.aromaTags ? { aromaTags: [...draft.aromaTags] } : {}),
-      };
-      await saveRecipe(copy);
-      selectRecipe(copy.id);
+      const copy = await recipeAccess.duplicate(draft.id);
+      if (copy) {
+        recipeAccess.select(copy.id);
+      }
     } finally {
       setSaving(false);
     }

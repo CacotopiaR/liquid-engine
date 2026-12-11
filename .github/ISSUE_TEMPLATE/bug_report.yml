@@ -1,0 +1,73 @@
+name: Bug 反馈 / Bug Report
+description: 报告计算异常、离线存储故障或界面显示问题 / Report calculation bugs, offline storage issues, or UI glitches
+title: "[Bug]: "
+labels:
+  - bug
+  - triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢帮助改进 **Liquid Engine**！请在提交前确认**不要**粘贴店内未公开的保密配方、采购价格或个人 API Key。
+        Thank you for helping improve **Liquid Engine**! Please do **not** paste confidential house recipes, pricing, or personal API keys.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述 / Problem Description
+      description: 简述遇到了什么异常，以及你期望的正常表现 / Briefly describe what happened and what you expected to happen.
+      placeholder: 例如：Pre-batch 称重页切换融水方式后，总克重显示未刷新…
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现步骤 / Steps to Reproduce
+      description: 请按操作顺序列出可复现该问题的步骤 / List the steps to reproduce this behavior.
+      value: |
+        1. 打开页面 / Go to '...'
+        2. 点击或操作 / Tap or edit '...'
+        3. 观察到异常 / See error '...'
+    validations:
+      required: true
+
+  - type: dropdown
+    id: offline_mode
+    attributes:
+      label: 是否处于离线 / 飞行模式 / Offline or Airplane Mode?
+      description: 吧台或地下室常处于弱网/断网状态，这有助于我们排查离线存储与网络降级逻辑 / Helps us diagnose offline persistence and fallback behavior.
+      options:
+        - 是（纯离线 / 飞行模式） / Yes (Offline / Airplane mode)
+        - 否（Wi-Fi 或移动网络在线） / No (Online via Wi-Fi or Cellular)
+        - 弱网 / 间歇性断网 / Weak or intermittent network
+        - 不确定 / Unknown
+    validations:
+      required: true
+
+  - type: input
+    id: device_android
+    attributes:
+      label: 设备型号与 Android 版本 / Device & Android Version
+      description: 如设备型号、系统版本（App 内自动预填仅含脱敏平台信息） / Device model and OS version.
+      placeholder: 例如：Xiaomi 14 / Android 14 (API 34)
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: App 版本 / App Version
+      description: 可在 App 反馈页诊断信息中查看 / Found in the in-app Feedback diagnostics panel.
+      placeholder: 例如：0.2.9 (schema v1)
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志与脱敏诊断补充 / Logs & Sanitized Diagnostics
+      description: 可直接粘贴 App 内生成的脱敏环境诊断信息或报错提示 / Paste sanitized diagnostics or error banners from the app (optional).
+      render: markdown
+    validations:
+      required: false

@@ -1,106 +1,141 @@
 /**
- * 页面栈 —— 五页导航 + 可返回的详情层。
+ * 页面栈 —— 三页底部主导航 + 可嵌套返回的配方详情栈。
  *
- * 为什么手写：只有五个 Tab，引 react-navigation 会带进
- * react-native-screens / react-native-gesture-handler 两个原生模块，
- * Expo Go 里能跑但打包体积翻倍。
- *
- * 这里比原来多了一层「历史栈」：从列表点进某个配方 / 原料后，
- * 顶部会出现返回键，回到进入前的那个 Tab 和它的筛选状态
- * —— 主人要的是「点进条目后能返回上级菜单」。
+ * —— P1 交互收敛 ——
+ *   1. 底部主导航收敛为「配方 / 图谱 / 原料」3 个一级入口，取消独立的「编辑」与「备料」Tab。
+ *   2. 配方详情（detail）、配方编辑 / SOP 编辑（editor）、Pre-batch 备料面板（batch）
+ *      统一作为二级详情栈挂在主导航之上，彻底消除「未选配方」的孤立空态路由与冗余跳转。
  */
 
 import { useCallback, useMemo, useState } from 'react';
 
-export type Tab = 'list' | 'editor' | 'batch' | 'graph' | 'library';
+export type Tab = 'list' | 'graph' | 'library';
+
+export type DetailScreen = 'detail' | 'editor' | 'batch' | 'feedback';
 
 export const TAB_LABELS: Readonly<Record<Tab, string>> = {
   list: '配方',
-  editor: '编辑',
-  batch: '备料',
   graph: '图谱',
   library: '原料',
 };
 
-export const TAB_ORDER: readonly Tab[] = ['list', 'editor', 'batch', 'graph', 'library'];
+export const TAB_ORDER: readonly Tab[] = ['list', 'graph', 'library'];
+
+const DETAIL_BACK_LABELS: Readonly<Record<DetailScreen, string>> = {
+  detail: '返回配方详情',
+  editor: '返回配方编辑',
+  batch: '返回备料单',
+  feedback: '返回反馈',
+};
 
 export interface DetailOptions {
   /** 从原料编辑页跳去编辑 SOP 时，记住正在编辑的原料 id，返回时恢复到该原料编辑页 */
   returnIngredientId?: string;
 }
 
+interface DetailEntry {
+  screen: DetailScreen;
+  returnIngredientId?: string;
+}
+
 export interface NavState {
-  /** 当前 Tab */
+  /** 当前底部 Tab */
   tab: Tab;
-  /** 是否处在「详情」层：从列表点进来的，需要返回 */
+  /** 当前栈顶详情页；null 表示处于一级 Tab 根层 */
+  detail: DetailScreen | null;
+  /** 是否处在详情层 */
   inDetail: boolean;
-  /** 返回键要回到的 Tab */
-  backTo: Tab;
+  /** 详情页顶部返回键提示文案 */
+  backLabel: string;
   /** 返回到 library 时需要恢复编辑态的原料 id */
   returnIngredientId: string | null;
+  /** 切换底部 Tab（清空详情栈） */
   go: (tab: Tab) => void;
-  /** 进入详情层（点进某个配方 / 原料） */
-  enterDetail: (tab: Tab, options?: DetailOptions) => void;
+  /** 压入详情页 */
+  pushDetail: (screen: DetailScreen, options?: DetailOptions) => void;
   /** 返回上一级 */
   goBack: () => void;
+  /** 清空详情栈，回到当前 Tab 根层（如删除配方后） */
+  resetDetail: () => void;
   /** 消费并清空待恢复的原料 id */
   clearReturnIngredient: () => void;
 }
 
-/**
- * 导航状态。
- *
- * 规则很简单，但每条都有原因：
- *   - 点底部 Tab = 回到该 Tab 的根层，不保留详情状态（否则返回键会指向错的层级）
- *   - 点条目进详情 = 记住现在的 Tab 作为 backTo；若从原料编辑页跳 SOP，同时记住 returnIngredientId
- *   - 返回 = 回到 backTo，并清掉 inDetail
- *
- * 不存整个历史数组：这个 App 只有一层详情，多级栈反而会让「返回」
- * 的行为变得不可预测（尤其是从图谱跳到配方再跳到原料的时候）。
- */
 export function useNavigation(initial: Tab = 'list'): NavState {
   const [tab, setTab] = useState<Tab>(initial);
-  const [inDetail, setInDetail] = useState(false);
-  const [backTo, setBackTo] = useState<Tab>(initial);
+  const [stack, setStack] = useState<readonly DetailEntry[]>([]);
   const [returnIngredientId, setReturnIngredientId] = useState<string | null>(null);
 
   const go = useCallback((next: Tab) => {
     setTab(next);
-    setInDetail(false);
-    setBackTo(next);
+    setStack([]);
     setReturnIngredientId(null);
   }, []);
 
-  const enterDetail = useCallback(
-    (next: Tab, options?: DetailOptions) => {
-      setBackTo(tab);
-      setTab(next);
-      setInDetail(true);
-      setReturnIngredientId(options?.returnIngredientId ?? null);
-    },
-    [tab],
-  );
+  const pushDetail = useCallback((screen: DetailScreen, options?: DetailOptions) => {
+    if (options?.returnIngredientId !== undefined) {
+      setReturnIngredientId(options.returnIngredientId);
+    }
+    setStack((prev) => {
+      const top = prev[prev.length - 1];
+      if (top?.screen === screen) return prev;
+      return [...prev, { screen, ...(options?.returnIngredientId ? { returnIngredientId: options.returnIngredientId } : {}) }];
+    });
+  }, []);
 
   const goBack = useCallback(() => {
-    setTab(backTo);
-    setInDetail(false);
-  }, [backTo]);
+    setStack((prev) => (prev.length > 0 ? prev.slice(0, -1) : prev));
+  }, []);
+
+  const resetDetail = useCallback(() => {
+    setStack([]);
+  }, []);
 
   const clearReturnIngredient = useCallback(() => {
     setReturnIngredientId(null);
   }, []);
 
+  const topEntry = stack.length > 0 ? stack[stack.length - 1]! : null;
+  const detail = topEntry ? topEntry.screen : null;
+  const inDetail = detail !== null;
+
+  const backLabel = useMemo(() => {
+    if (stack.length === 0) return '';
+    if (stack.length === 1) {
+      const only = stack[0]!;
+      if (tab === 'library' && only.returnIngredientId) {
+        return '返回原料编辑';
+      }
+      return tab === 'list' ? '返回配方库' : `返回${TAB_LABELS[tab]}`;
+    }
+    const prev = stack[stack.length - 2]!;
+    return DETAIL_BACK_LABELS[prev.screen];
+  }, [stack, tab]);
+
   return useMemo(
     () => ({
       tab,
+      detail,
       inDetail,
-      backTo,
+      backLabel,
       returnIngredientId,
       go,
-      enterDetail,
+      pushDetail,
       goBack,
+      resetDetail,
       clearReturnIngredient,
     }),
-    [tab, inDetail, backTo, returnIngredientId, go, enterDetail, goBack, clearReturnIngredient],
+    [
+      tab,
+      detail,
+      inDetail,
+      backLabel,
+      returnIngredientId,
+      go,
+      pushDetail,
+      goBack,
+      resetDetail,
+      clearReturnIngredient,
+    ],
   );
 }

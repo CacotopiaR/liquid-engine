@@ -93,12 +93,10 @@ function buildReceiptText(sheet: PrepSheet): string {
 export function BatchGenerator({
   backLabel,
   onBack,
-  onLeave,
   onRegisterBack,
 }: {
   backLabel?: string;
   onBack?: () => void;
-  onLeave?: () => void;
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 } = {}): React.JSX.Element {
   const c = useThemeColors();
@@ -226,12 +224,12 @@ export function BatchGenerator({
     if (!onRegisterBack) return;
     onRegisterBack(() => {
       if (checkedCount > 0) {
-        return confirmLeaveIfWeighing(onBack ?? onLeave);
+        return confirmLeaveIfWeighing(onBack);
       }
       return false;
     });
     return () => onRegisterBack(null);
-  }, [onRegisterBack, checkedCount, confirmLeaveIfWeighing, onBack, onLeave]);
+  }, [onRegisterBack, checkedCount, confirmLeaveIfWeighing, onBack]);
 
   if (!draft) {
     return (
