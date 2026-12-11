@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/CacotopiaR/liquid-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/CacotopiaR/liquid-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](./LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](https://nodejs.org/)
+[![Node](https://img.shields.io/badge/node-%3E%3D22.13-brightgreen.svg)](https://nodejs.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-11-orange.svg)](https://pnpm.io/)
 
 面向专业调酒师与酒吧研发实验室的 **离线优先（Offline-First）** 鸡尾酒研发引擎与 Android 吧台工作台 —— 集成**液态物理化学计算**、**商业级 Pre-batch 预调反推**、**78 芳香分子风味搭配图谱**与**现代调酒工艺 SOP 执行器**。
@@ -65,7 +65,7 @@ liquid-engine/
 
 ### 环境要求
 
-- Node.js `>= 20`
+- Node.js `>= 22.13`（推荐 Node 24 LTS，满足 `pnpm@11` 运行要求）
 - pnpm `>= 10`（推荐使用 `corepack enable` 自动对齐 `packageManager` 版本）
 
 ### 安装与验证

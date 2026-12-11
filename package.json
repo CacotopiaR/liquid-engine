@@ -5,7 +5,7 @@
   "description": "LiquidEngine — 酒吧鸡尾酒研发与 Pre-batch 智能系统",
   "packageManager": "pnpm@11.28.5",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "scripts": {
     "typecheck": "pnpm -r --if-present typecheck",
