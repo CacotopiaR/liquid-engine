@@ -14,7 +14,7 @@ import appConfig from '../../../app.json';
 const APP_VERSION: string =
   typeof appConfig?.expo?.version === 'string' && appConfig.expo.version.trim().length > 0
     ? appConfig.expo.version.trim()
-    : '0.2.9';
+    : '0.2.10';
 
 const SCHEMA_VERSION = `transfer-v${TRANSFER_VERSION}`;
 

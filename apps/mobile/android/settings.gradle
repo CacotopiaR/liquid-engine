@@ -1,8 +1,3 @@
-def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
-def nodeCmd = { List<String> args ->
-    return isWindows ? (['cmd', '/c', 'node-utf8.cmd'] + args) : (['node'] + args)
-}
-
 pluginManagement {
     def isWin = System.getProperty('os.name').toLowerCase().contains('windows')
     def cmd = isWin
@@ -11,6 +6,11 @@ pluginManagement {
     includeBuild(new File(cmd.execute(null, rootDir).text.trim()).getParentFile().toString())
 }
 plugins { id("com.facebook.react.settings") }
+
+def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+def nodeCmd = { List<String> args ->
+    return isWindows ? (['cmd', '/c', 'node-utf8.cmd'] + args) : (['node'] + args)
+}
 
 extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
   if (System.getenv('EXPO_USE_COMMUNITY_AUTOLINKING') == '1') {

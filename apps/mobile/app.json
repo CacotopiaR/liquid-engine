@@ -2,7 +2,7 @@
   "expo": {
     "name": "LiquidEngine",
     "slug": "liquid-engine",
-    "version": "0.2.9",
+    "version": "0.2.10",
     "orientation": "portrait",
     "scheme": "liquidengine",
     "userInterfaceStyle": "dark",
@@ -20,7 +20,7 @@
     },
     "android": {
       "package": "app.liquid.engine",
-      "versionCode": 11,
+      "versionCode": 12,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0B0E14"
