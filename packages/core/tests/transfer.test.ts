@@ -11,17 +11,29 @@
 
 import type { AromaTagDefinition, Ingredient, Recipe, RecipeCategory } from '@liquid/types';
 import {
+  AROMA_TAG_ALLOWED_KEYS,
   buildExportPayload,
   categoryFingerprint,
   exportFileName,
+  INGREDIENT_ALLOWED_KEYS,
   ingredientFingerprint,
   mergeImport,
   parseTransfer,
+  PREP_COMPONENT_ALLOWED_KEYS,
+  PROVENANCE_ALLOWED_KEYS,
+  RECIPE_ALLOWED_KEYS,
+  RECIPE_CATEGORY_ALLOWED_KEYS,
+  RECIPE_LINE_ALLOWED_KEYS,
   recipeFingerprint,
+  SOP_CRITICAL_PARAMS_ALLOWED_KEYS,
+  SOP_STEP_ALLOWED_KEYS,
   summarizeImport,
+  TRANSFER_ENVELOPE_ALLOWED_KEYS,
   TRANSFER_FORMAT,
   TRANSFER_VERSION,
   TransferFormatError,
+  VISUAL_LIQUID_LAYER_ALLOWED_KEYS,
+  VISUAL_OVERRIDE_ALLOWED_KEYS,
   type TransferPayload,
 } from '../src/transfer/transfer';
 
@@ -730,5 +742,454 @@ describe('回归 · 严格校验拒绝畸形结构', () => {
       ],
     });
     expect(() => parseTransfer(JSON.stringify(p2))).toThrow(TransferFormatError);
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════
+// 安全 · 导出/导入显式字段白名单与防泄密守卫（T0-1a）
+// ════════════════════════════════════════════════════════════════════
+
+describe('安全 · 导出/导入字段白名单与防泄密', () => {
+  const SENSITIVE_KEYS = [
+    'apiKey',
+    'APIKey',
+    'token',
+    'accessToken',
+    'secret',
+    'clientSecret',
+    'password',
+    'Password',
+    'authorization',
+    'Authorization',
+  ] as const;
+
+  const SENSITIVE_VALUES = [
+    'SENTINEL_API_KEY_VAL_01',
+    'SENTINEL_UPPER_APIKEY_VAL_02',
+    'SENTINEL_TOKEN_VAL_03',
+    'SENTINEL_ACCESS_TOKEN_VAL_04',
+    'SENTINEL_SECRET_VAL_05',
+    'SENTINEL_CLIENT_SECRET_VAL_06',
+    'SENTINEL_PASSWORD_VAL_07',
+    'SENTINEL_UPPER_PASSWORD_VAL_08',
+    'SENTINEL_AUTH_HEADER_VAL_09',
+    'SENTINEL_UPPER_AUTH_VAL_10',
+    'SENTINEL_NESTED_AUTH_VAL_11',
+    'SENTINEL_OPTION_LEAK_VAL_12',
+    'SENTINEL_PROVENANCE_LEAK_13',
+    'SENTINEL_LINE_LEAK_14',
+    'SENTINEL_PREP_LEAK_15',
+    'SENTINEL_VISUAL_LEAK_16',
+    'SENTINEL_LAYER_LEAK_17',
+    'SENTINEL_SOP_STEP_LEAK_18',
+    'SENTINEL_SOP_PARAM_LEAK_19',
+    'SENTINEL_CAT_LEAK_20',
+    'SENTINEL_TAG_LEAK_21',
+  ] as const;
+
+  function collectAllKeys(node: unknown, acc = new Set<string>()): Set<string> {
+    if (Array.isArray(node)) {
+      for (const item of node) collectAllKeys(item, acc);
+    } else if (node !== null && typeof node === 'object') {
+      for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+        acc.add(k);
+        collectAllKeys(v, acc);
+      }
+    }
+    return acc;
+  }
+
+  function assertNoSensitiveLeak(serializedJson: string, parsedObj: unknown): void {
+    const keys = collectAllKeys(parsedObj);
+    for (const key of SENSITIVE_KEYS) {
+      expect(serializedJson).not.toContain(`"${key}"`);
+      expect(keys.has(key)).toBe(false);
+    }
+    for (const k of keys) {
+      expect(k.toLowerCase()).not.toMatch(/apikey|token|secret|password|authorization/);
+    }
+    for (const val of SENSITIVE_VALUES) {
+      expect(serializedJson).not.toContain(val);
+    }
+  }
+
+  function buildFullValidFixture() {
+    const fullIngredient: Ingredient = {
+      id: 'ing-full-1',
+      name: '伦敦干金酒',
+      nameEn: 'London Dry Gin',
+      category: 'spirit',
+      subCategory: 'gin',
+      abv: 43,
+      brix: 0,
+      ta: 0,
+      density: 0.94,
+      aromaTags: ['limonene', 'tag-custom-1'],
+      isHomemade: false,
+      recipeId: 'rec-sop-1',
+      bitterness: 12,
+      vendor: 'House Distillery',
+      packSizeMl: 700,
+      shelfLifeDays: 365,
+      storageCondition: '常温避光',
+      notes: '经典干金基酒',
+      isCustom: true,
+      provenance: {
+        source: 'curated',
+        sourceUrl: 'https://example.org/gin',
+        license: 'CC-BY-SA-4.0',
+        retrievedAt: '2026-11-01T00:00:00.000Z',
+        confidence: 0.95,
+        tagOrigin: 'manual',
+      },
+      barcode: '0123456789012',
+      origin: 'UK, London',
+      ph: 6.5,
+      allergens: ['juniper'],
+      isUnclarifiedDairy: false,
+      colorHex: '#F4F8FA',
+    };
+
+    const fullRecipeRoot: Recipe = {
+      id: 'rec-full-1',
+      name: '经典马天尼',
+      familyId: 'fam-martini',
+      parentRecipeId: null,
+      versionLabel: '经典版',
+      variantType: 'classic',
+      isCanonical: true,
+      technique: 'stirred',
+      customDilution: 0.22,
+      lines: [{ ingredientId: 'ing-full-1', volumeMl: 60, note: '冰镇杯注入', optional: false }],
+      glassware: 'Nick & Nora',
+      glasswareMl: 150,
+      iceType: '无冰',
+      batchLossRate: 0.05,
+      clarificationMethod: 'clarification_milk',
+      sopId: 'rec-sop-1',
+      visualOverride: {
+        glasswareShape: 'nick_nora',
+        liquidColorHex: '#F2F7FA',
+        topColorHex: '#FFFFFF',
+        opacity: 0.35,
+        fillRatio: 0.78,
+        layers: [{ colorHex: '#F2F7FA', ratio: 1, opacity: 0.35 }],
+        iceVisual: 'none',
+        foamLayer: false,
+        garnish: 'olive',
+      },
+      servings: 1,
+      aromaTags: ['limonene'],
+      isHomemadeComponent: false,
+      notes: '搅拌 20 秒出杯',
+      categoryId: 'cat-full-1',
+      prepComponents: [{ ingredientId: 'ing-full-1', massG: 50, volumeMl: 53, note: '浸泡基底' }],
+      steps: ['加冰搅拌', '滤冰入杯'],
+      structuredSteps: [
+        {
+          stepOrder: 1,
+          title: '低温澄清静置',
+          techniqueType: 'clarification_milk',
+          criticalParams: {
+            temperatureCelsius: 4,
+            durationSeconds: 3600,
+            pressureBar: 1.5,
+            rpm: 3000,
+          },
+          filtrationSpec: '咖啡滤纸精滤',
+          notes: '缓慢滴滤保持清澈',
+        },
+      ],
+      yieldMl: 100,
+      shelfLifeDays: 14,
+      storageCondition: '2-4℃ 密封冷藏',
+    };
+
+    const fullRecipeChild: Recipe = {
+      id: 'rec-sop-1',
+      name: '自制澄清基液',
+      familyId: 'fam-martini',
+      parentRecipeId: 'rec-full-1',
+      versionLabel: 'SOP v1',
+      variantType: 'house',
+      isCanonical: false,
+      technique: 'built',
+      lines: [{ ingredientId: 'ing-full-1', volumeMl: 30 }],
+      isHomemadeComponent: true,
+    };
+
+    const fullCategory: RecipeCategory = {
+      id: 'cat-full-1',
+      name: '招牌经典',
+      order: 1,
+      kind: 'drink',
+      color: '#FFB020',
+    };
+
+    const customTag: AromaTagDefinition = {
+      id: 'tag-custom-1',
+      en: 'Yuzu Zest',
+      zh: '柚子皮',
+      family: 'citrus',
+      noteZh: '清新柑橘皮油香气',
+      noteEn: 'Bright citrus peel oil',
+      isCustom: true,
+    };
+
+    return {
+      ingredients: [fullIngredient],
+      recipes: [fullRecipeRoot, fullRecipeChild],
+      recipeCategories: [fullCategory],
+      aromaTags: [customTag],
+    };
+  }
+
+  function buildPoisonedState() {
+    const valid = buildFullValidFixture();
+    const poisonedIngredient = {
+      ...valid.ingredients[0]!,
+      apiKey: SENSITIVE_VALUES[0],
+      APIKey: SENSITIVE_VALUES[1],
+      token: SENSITIVE_VALUES[2],
+      accessToken: SENSITIVE_VALUES[3],
+      secret: SENSITIVE_VALUES[4],
+      password: SENSITIVE_VALUES[6],
+      authorization: SENSITIVE_VALUES[8],
+      credentials: {
+        apiKey: SENSITIVE_VALUES[0],
+        accessToken: SENSITIVE_VALUES[3],
+        nested: { Authorization: SENSITIVE_VALUES[9], clientSecret: SENSITIVE_VALUES[5] },
+      },
+      provenance: {
+        ...valid.ingredients[0]!.provenance!,
+        apiKey: SENSITIVE_VALUES[12],
+        token: SENSITIVE_VALUES[2],
+      },
+    };
+
+    const poisonedRecipe = {
+      ...valid.recipes[0]!,
+      apiKey: SENSITIVE_VALUES[0],
+      accessToken: SENSITIVE_VALUES[3],
+      secret: SENSITIVE_VALUES[4],
+      Password: SENSITIVE_VALUES[7],
+      Authorization: SENSITIVE_VALUES[9],
+      authContext: { bearerToken: SENSITIVE_VALUES[10], secret: SENSITIVE_VALUES[4] },
+      lines: [
+        {
+          ...valid.recipes[0]!.lines[0]!,
+          token: SENSITIVE_VALUES[13],
+          apiKey: SENSITIVE_VALUES[0],
+        },
+      ],
+      prepComponents: [
+        {
+          ...valid.recipes[0]!.prepComponents![0]!,
+          secret: SENSITIVE_VALUES[14],
+          password: SENSITIVE_VALUES[6],
+        },
+      ],
+      visualOverride: {
+        ...valid.recipes[0]!.visualOverride!,
+        authorization: SENSITIVE_VALUES[15],
+        layers: [
+          {
+            ...valid.recipes[0]!.visualOverride!.layers![0]!,
+            APIKey: SENSITIVE_VALUES[16],
+          },
+        ],
+      },
+      structuredSteps: [
+        {
+          ...valid.recipes[0]!.structuredSteps![0]!,
+          accessToken: SENSITIVE_VALUES[17],
+          criticalParams: {
+            ...valid.recipes[0]!.structuredSteps![0]!.criticalParams!,
+            password: SENSITIVE_VALUES[18],
+            secret: SENSITIVE_VALUES[4],
+          },
+        },
+      ],
+    };
+
+    const poisonedCategory = {
+      ...valid.recipeCategories[0]!,
+      apiKey: SENSITIVE_VALUES[19],
+      authorization: SENSITIVE_VALUES[8],
+    };
+
+    const poisonedTag = {
+      ...valid.aromaTags[0]!,
+      token: SENSITIVE_VALUES[20],
+      clientSecret: SENSITIVE_VALUES[5],
+    };
+
+    const poisonedState = {
+      ingredients: [poisonedIngredient] as unknown as Ingredient[],
+      recipes: [poisonedRecipe, valid.recipes[1]!] as unknown as Recipe[],
+      recipeCategories: [poisonedCategory] as unknown as RecipeCategory[],
+      aromaTags: [poisonedTag] as unknown as AromaTagDefinition[],
+      // 模拟把整个 store state（含敏感键/本机配置）直接传入 buildExportPayload
+      apiKey: SENSITIVE_VALUES[0],
+      APIKey: SENSITIVE_VALUES[1],
+      token: SENSITIVE_VALUES[2],
+      accessToken: SENSITIVE_VALUES[3],
+      secret: SENSITIVE_VALUES[4],
+      password: SENSITIVE_VALUES[6],
+      authorization: SENSITIVE_VALUES[8],
+      llmConfig: {
+        apiKey: SENSITIVE_VALUES[0],
+        Authorization: SENSITIVE_VALUES[9],
+      },
+      history: [{ id: 'h1', secret: SENSITIVE_VALUES[4] }],
+      cabinet: ['ing-full-1'],
+    };
+
+    return { valid, poisonedState };
+  }
+
+  it('buildExportPayload 严格按白名单导出：剥离所有顶层/实体/嵌套敏感键及其值', () => {
+    const { valid, poisonedState } = buildPoisonedState();
+    const poisonedOptions = {
+      exportedBy: '调酒师A',
+      now: new Date('2026-11-05T12:00:00.000Z'),
+      apiKey: SENSITIVE_VALUES[11],
+      accessToken: SENSITIVE_VALUES[3],
+      authorization: SENSITIVE_VALUES[8],
+    } as unknown as { exportedBy?: string; now?: Date };
+
+    const exported = buildExportPayload(poisonedState, poisonedOptions);
+    const json = JSON.stringify(exported);
+
+    assertNoSensitiveLeak(json, exported);
+    expect(Object.keys(exported).sort()).toEqual([...TRANSFER_ENVELOPE_ALLOWED_KEYS].sort());
+    expect(exported.exportedBy).toBe('调酒师A');
+
+    // 正常业务字段完整保留，往返解析一致
+    const roundTripped = parseTransfer(json);
+    expect(roundTripped.ingredients).toEqual(valid.ingredients);
+    expect(roundTripped.recipes).toEqual(valid.recipes);
+    expect(roundTripped.recipeCategories).toEqual(valid.recipeCategories);
+    expect(roundTripped.aromaTags).toEqual(valid.aromaTags);
+    expect(roundTripped.recipes[0]!.parentRecipeId).toBeNull();
+    expect(roundTripped.recipes[1]!.parentRecipeId).toBe('rec-full-1');
+  });
+
+  it('buildExportPayload 对嵌套对象与数组做深拷贝，修改导出结果不影响原状态', () => {
+    const valid = buildFullValidFixture();
+    const exported = buildExportPayload(valid);
+
+    exported.ingredients[0]!.aromaTags.push('mutated');
+    exported.ingredients[0]!.provenance!.license = 'MUTATED';
+    exported.recipes[0]!.lines[0]!.volumeMl = 999;
+    exported.recipes[0]!.visualOverride!.garnish = 'cherry';
+    exported.recipes[0]!.structuredSteps![0]!.criticalParams!.rpm = 9999;
+
+    expect(valid.ingredients[0]!.aromaTags).toEqual(['limonene', 'tag-custom-1']);
+    expect(valid.ingredients[0]!.provenance!.license).toBe('CC-BY-SA-4.0');
+    expect(valid.recipes[0]!.lines[0]!.volumeMl).toBe(60);
+    expect(valid.recipes[0]!.visualOverride!.garnish).toBe('olive');
+    expect(valid.recipes[0]!.structuredSteps![0]!.criticalParams!.rpm).toBe(3000);
+  });
+
+  it('buildExportPayload 阻止嵌套对象借壳原始类型字段或字符串数组透传', () => {
+    const disguised = {
+      ...empty(),
+      ingredients: [
+        {
+          ...ing({ id: 'i-disguised', name: '金酒' }),
+          notes: { apiKey: SENSITIVE_VALUES[0], token: SENSITIVE_VALUES[2] } as unknown as string,
+          aromaTags: ['limonene', { secret: SENSITIVE_VALUES[4] }] as unknown as string[],
+        },
+      ],
+    };
+    const exported = buildExportPayload(disguised, {
+      exportedBy: { authorization: SENSITIVE_VALUES[8] } as unknown as string,
+    });
+    const json = JSON.stringify(exported);
+
+    assertNoSensitiveLeak(json, exported);
+    expect(exported.exportedBy).toBeUndefined();
+    expect(exported.ingredients[0]!.notes).toBeUndefined();
+    expect(exported.ingredients[0]!.aromaTags).toEqual(['limonene']);
+  });
+
+  it('parseTransfer 导入路径同样按白名单清洗，不将敏感键带入解析结果', () => {
+    const { valid, poisonedState } = buildPoisonedState();
+    const poisonedEnvelope = {
+      format: TRANSFER_FORMAT,
+      version: TRANSFER_VERSION,
+      exportedAt: '2026-11-05T12:00:00.000Z',
+      exportedBy: '外部来源',
+      apiKey: SENSITIVE_VALUES[0],
+      APIKey: SENSITIVE_VALUES[1],
+      token: SENSITIVE_VALUES[2],
+      accessToken: SENSITIVE_VALUES[3],
+      secret: SENSITIVE_VALUES[4],
+      password: SENSITIVE_VALUES[6],
+      authorization: SENSITIVE_VALUES[8],
+      nestedAuth: { Authorization: SENSITIVE_VALUES[9], clientSecret: SENSITIVE_VALUES[5] },
+      ingredients: poisonedState.ingredients,
+      recipes: poisonedState.recipes,
+      recipeCategories: poisonedState.recipeCategories,
+      aromaTags: poisonedState.aromaTags,
+    };
+
+    const parsed = parseTransfer(JSON.stringify(poisonedEnvelope));
+    const parsedJson = JSON.stringify(parsed);
+
+    assertNoSensitiveLeak(parsedJson, parsed);
+    expect(parsed.ingredients).toEqual(valid.ingredients);
+    expect(parsed.recipes).toEqual(valid.recipes);
+    expect(parsed.recipeCategories).toEqual(valid.recipeCategories);
+    expect(parsed.aromaTags).toEqual(valid.aromaTags);
+  });
+
+  it('mergeImport 即使绕过 parseTransfer 直接接收含敏感键的 payload，也不得将敏感键带入状态', () => {
+    const { valid, poisonedState } = buildPoisonedState();
+    const rawIncoming = {
+      format: TRANSFER_FORMAT,
+      version: TRANSFER_VERSION,
+      exportedAt: '2026-11-05T12:00:00.000Z',
+      apiKey: SENSITIVE_VALUES[0],
+      token: SENSITIVE_VALUES[2],
+      ingredients: poisonedState.ingredients,
+      recipes: poisonedState.recipes,
+      recipeCategories: poisonedState.recipeCategories,
+      aromaTags: poisonedState.aromaTags,
+    } as unknown as TransferPayload;
+
+    const merged = mergeImport(empty(), rawIncoming);
+    const mergedJson = JSON.stringify(merged);
+
+    assertNoSensitiveLeak(mergedJson, merged);
+    expect(merged.ingredients).toEqual(valid.ingredients);
+    expect(merged.recipes).toEqual(valid.recipes);
+    expect(merged.recipeCategories).toEqual(valid.recipeCategories);
+    expect(merged.aromaTags).toEqual(valid.aromaTags);
+  });
+
+  it('导出的白名单键集合完整覆盖实体合法字段且不含任何敏感键名', () => {
+    const allAllowedKeyLists = [
+      TRANSFER_ENVELOPE_ALLOWED_KEYS,
+      INGREDIENT_ALLOWED_KEYS,
+      PROVENANCE_ALLOWED_KEYS,
+      RECIPE_ALLOWED_KEYS,
+      RECIPE_LINE_ALLOWED_KEYS,
+      PREP_COMPONENT_ALLOWED_KEYS,
+      VISUAL_OVERRIDE_ALLOWED_KEYS,
+      VISUAL_LIQUID_LAYER_ALLOWED_KEYS,
+      SOP_STEP_ALLOWED_KEYS,
+      SOP_CRITICAL_PARAMS_ALLOWED_KEYS,
+      RECIPE_CATEGORY_ALLOWED_KEYS,
+      AROMA_TAG_ALLOWED_KEYS,
+    ];
+
+    for (const list of allAllowedKeyLists) {
+      expect(list.length).toBeGreaterThan(0);
+      for (const k of list) {
+        expect(String(k).toLowerCase()).not.toMatch(/apikey|token|secret|password|authorization/);
+      }
+    }
   });
 });

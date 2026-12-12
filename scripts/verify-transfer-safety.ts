@@ -1,8 +1,15 @@
 // Supervisor acceptance probe. Run: node --import tsx scripts/verify-transfer-safety.ts
 // In-memory only: never reads or writes a user's database.
 import assert from 'node:assert/strict';
-import { mergeImport, parseTransfer, TransferFormatError } from '../packages/core/src/transfer/transfer';
-import type { Ingredient, Recipe } from '../packages/types/src';
+import {
+  buildExportPayload,
+  mergeImport,
+  parseTransfer,
+  TRANSFER_FORMAT,
+  TRANSFER_VERSION,
+  TransferFormatError,
+} from '../packages/core/src/transfer/transfer';
+import type { AromaTagDefinition, Ingredient, Recipe, RecipeCategory } from '../packages/types/src';
 import type { TransferPayload } from '../packages/core/src/transfer/transfer';
 
 const ingredient: Ingredient = {
@@ -23,8 +30,10 @@ const payload = (): TransferPayload => ({
   ingredients: [{ ...structuredClone(ingredient), abv: 47 }],
   recipes: [{ ...structuredClone(recipe), name: '导入SOP' }], recipeCategories: [],
 });
+let total = 0;
 let failed = 0;
 function check(name: string, run: () => void) {
+  total++;
   try { run(); console.log(`PASS ${name}`); }
   catch (error) { failed++; console.error(`FAIL ${name}: ${error instanceof Error ? error.message : String(error)}`); }
 }
@@ -78,5 +87,149 @@ for (const [name, alter] of [
     assert.throws(() => parseTransfer(JSON.stringify(incoming)), TransferFormatError);
   });
 }
-console.log(`Supervisor transfer probes: ${8 - failed}/8 passed`);
+
+// ———— T0-1a: Export & import allowlist secret-leak probes ————
+const secretKeys = ['apiKey', 'APIKey', 'token', 'accessToken', 'secret', 'password', 'authorization', 'Authorization'] as const;
+const secretValues = [
+  'PROBE_FAKE_APIKEY_01',
+  'PROBE_FAKE_UPPER_APIKEY_02',
+  'PROBE_FAKE_TOKEN_03',
+  'PROBE_FAKE_ACCESS_TOKEN_04',
+  'PROBE_FAKE_SECRET_05',
+  'PROBE_FAKE_PASSWORD_06',
+  'PROBE_FAKE_AUTH_07',
+  'PROBE_FAKE_NESTED_AUTH_08',
+] as const;
+
+function assertNoSecretLeak(serialized: string) {
+  for (const key of secretKeys) {
+    assert.ok(!serialized.includes(`"${key}"`), `serialized output must not contain sensitive key "${key}"`);
+  }
+  for (const val of secretValues) {
+    assert.ok(!serialized.includes(val), `serialized output must not contain sensitive value "${val}"`);
+  }
+}
+
+function buildPoisonedTransferEntities() {
+  const cleanCategory: RecipeCategory = { id: 'probe-cat', name: '探针分类', order: 1, kind: 'drink', color: '#FFB020' };
+  const cleanTag: AromaTagDefinition = { id: 'probe-tag', en: 'Probe', zh: '探针香', family: 'citrus', isCustom: true };
+  const cleanIng: Ingredient = {
+    ...structuredClone(ingredient),
+    subCategory: 'gin',
+    provenance: { source: 'curated', confidence: 0.9 },
+  };
+  const cleanRec: Recipe = {
+    ...structuredClone(recipe),
+    categoryId: 'probe-cat',
+    visualOverride: { glasswareShape: 'rocks', layers: [{ colorHex: '#FFB020', ratio: 1 }] },
+    structuredSteps: [{ stepOrder: 1, title: '控温静置', criticalParams: { temperatureCelsius: 4 } }],
+  };
+
+  const poisonedIng = {
+    ...structuredClone(cleanIng),
+    apiKey: secretValues[0],
+    APIKey: secretValues[1],
+    token: secretValues[2],
+    accessToken: secretValues[3],
+    provenance: { ...cleanIng.provenance!, secret: secretValues[4], authorization: secretValues[6] },
+  } as unknown as Ingredient;
+
+  const poisonedRec = {
+    ...structuredClone(cleanRec),
+    password: secretValues[5],
+    Authorization: secretValues[6],
+    nestedCredentials: { apiKey: secretValues[0], accessToken: secretValues[3], Authorization: secretValues[7] },
+    lines: [{ ...cleanRec.lines[0]!, token: secretValues[2] }],
+    visualOverride: {
+      ...cleanRec.visualOverride!,
+      secret: secretValues[4],
+      layers: [{ ...cleanRec.visualOverride!.layers![0]!, apiKey: secretValues[0] }],
+    },
+    structuredSteps: [{
+      ...cleanRec.structuredSteps![0]!,
+      password: secretValues[5],
+      criticalParams: { ...cleanRec.structuredSteps![0]!.criticalParams!, authorization: secretValues[6] },
+    }],
+  } as unknown as Recipe;
+
+  const poisonedCat = { ...cleanCategory, apiKey: secretValues[0], token: secretValues[2] } as unknown as RecipeCategory;
+  const poisonedTag = { ...cleanTag, secret: secretValues[4], password: secretValues[5] } as unknown as AromaTagDefinition;
+
+  return { cleanIng, cleanRec, cleanCategory, cleanTag, poisonedIng, poisonedRec, poisonedCat, poisonedTag };
+}
+
+check('export allowlist strips sensitive keys and values while preserving valid fields', () => {
+  const f = buildPoisonedTransferEntities();
+  const poisonedState = {
+    ingredients: [f.poisonedIng],
+    recipes: [f.poisonedRec],
+    recipeCategories: [f.poisonedCat],
+    aromaTags: [f.poisonedTag],
+    apiKey: secretValues[0],
+    token: secretValues[2],
+    secret: secretValues[4],
+    password: secretValues[5],
+    authorization: secretValues[6],
+  };
+  const exported = buildExportPayload(poisonedState, {
+    exportedBy: 'probe',
+    apiKey: secretValues[0],
+  } as unknown as { exportedBy?: string });
+  const json = JSON.stringify(exported);
+  assertNoSecretLeak(json);
+  const roundTripped = parseTransfer(json);
+  assert.deepEqual(roundTripped.ingredients, [f.cleanIng]);
+  assert.deepEqual(roundTripped.recipes, [f.cleanRec]);
+  assert.deepEqual(roundTripped.recipeCategories, [f.cleanCategory]);
+  assert.deepEqual(roundTripped.aromaTags, [f.cleanTag]);
+});
+
+check('parseTransfer strips sensitive and unknown keys from imported JSON', () => {
+  const f = buildPoisonedTransferEntities();
+  const poisonedPayload = {
+    format: TRANSFER_FORMAT,
+    version: TRANSFER_VERSION,
+    exportedAt: '2026-11-04T00:00:00Z',
+    apiKey: secretValues[0],
+    APIKey: secretValues[1],
+    accessToken: secretValues[3],
+    authorization: secretValues[6],
+    ingredients: [f.poisonedIng],
+    recipes: [f.poisonedRec],
+    recipeCategories: [f.poisonedCat],
+    aromaTags: [f.poisonedTag],
+  };
+  const parsed = parseTransfer(JSON.stringify(poisonedPayload));
+  assertNoSecretLeak(JSON.stringify(parsed));
+  assert.deepEqual(parsed.ingredients, [f.cleanIng]);
+  assert.deepEqual(parsed.recipes, [f.cleanRec]);
+  assert.deepEqual(parsed.recipeCategories, [f.cleanCategory]);
+  assert.deepEqual(parsed.aromaTags, [f.cleanTag]);
+});
+
+check('mergeImport strips sensitive keys even when called directly without parseTransfer', () => {
+  const f = buildPoisonedTransferEntities();
+  const directIncoming = {
+    format: TRANSFER_FORMAT,
+    version: TRANSFER_VERSION,
+    exportedAt: '2026-11-04T00:00:00Z',
+    apiKey: secretValues[0],
+    secret: secretValues[4],
+    ingredients: [f.poisonedIng],
+    recipes: [f.poisonedRec],
+    recipeCategories: [f.poisonedCat],
+    aromaTags: [f.poisonedTag],
+  } as unknown as TransferPayload;
+  const merged = mergeImport(
+    { ingredients: [], recipes: [], recipeCategories: [], aromaTags: [] },
+    directIncoming,
+  );
+  assertNoSecretLeak(JSON.stringify(merged));
+  assert.deepEqual(merged.ingredients, [{ ...f.cleanIng, isCustom: true }]);
+  assert.deepEqual(merged.recipes, [f.cleanRec]);
+  assert.deepEqual(merged.recipeCategories, [f.cleanCategory]);
+  assert.deepEqual(merged.aromaTags, [f.cleanTag]);
+});
+
+console.log(`Supervisor transfer probes: ${total - failed}/${total} passed`);
 if (failed) process.exitCode = 1;
