@@ -15,10 +15,11 @@ import {
   BALANCE_VERDICT_LABELS_EN,
   BALANCE_VERDICT_LABELS_ZH,
   CATEGORY_LABELS_ZH,
+  GLASSWARE_SHAPE_LABELS_ZH,
   MODERN_TECHNIQUE_LABELS_ZH,
   TECHNIQUE_LABELS_ZH,
 } from '@liquid/types';
-import { calculateRecipe, resolveDilutionRate } from '@liquid/core';
+import { calculateRecipe, deriveCocktailVisualSpec, resolveDilutionRate } from '@liquid/core';
 import {
   selectIngredientIndex,
   selectRecipeById,
@@ -29,6 +30,7 @@ import { recipeAccess } from '../storage/localStorage';
 import { BackBar } from '../ui/BackBar';
 import { useFamilyColor } from '../ui/FlavorWeb';
 import { RecipeActionSheet } from '../ui/RecipeActionSheet';
+import { CocktailGlassThumbnail } from '../ui/CocktailGlassThumbnail';
 import {
   cx,
   DashedLine,
@@ -112,6 +114,15 @@ export function RecipeDetail({
       return 0;
     }
   }, [recipe]);
+
+  const visualSpec = useMemo(() => {
+    if (!recipe || recipe.isHomemadeComponent === true) return null;
+    return deriveCocktailVisualSpec(
+      recipe,
+      ingredientIndex,
+      metrics?.liquid ? { liquid: metrics.liquid } : undefined,
+    );
+  }, [recipe, ingredientIndex, metrics?.liquid]);
 
   const tags = useMemo(() => {
     if (!recipe) return [];
@@ -203,28 +214,45 @@ export function RecipeDetail({
           }
         />
 
-        {/* 标题与元信息 */}
-        <View className="gap-1.5">
-          <Eyebrow>{isSop ? 'Homemade Component · SOP Detail' : 'Liquid Engine · Recipe Detail'}</Eyebrow>
-          <Text className="text-[28px] font-bold tracking-tight text-ink">{recipe.name}</Text>
-          <View className="mt-1 flex-row flex-wrap items-center gap-2">
-            {category ? <DetailChip>{category.name}</DetailChip> : null}
-            {isSop ? (
-              <>
-                <DetailChip>自制原料 SOP</DetailChip>
-                <DetailChip>{sopComps.length} 项成分</DetailChip>
-                <DetailChip>{sopSteps.length} 步工序</DetailChip>
-              </>
-            ) : (
-              <>
-                <DetailChip>{TECHNIQUE_LABELS_ZH[recipe.technique]}</DetailChip>
-                <DetailChip>融水 {(dilution * 100).toFixed(1)}%</DetailChip>
-                <DetailChip>{liquid ? `成品 ${Math.round(liquid.finalVolumeMl)} ml` : '待投料'}</DetailChip>
-                {recipe.clarificationMethod ? (
-                  <DetailChip>{MODERN_TECHNIQUE_LABELS_ZH[recipe.clarificationMethod]}</DetailChip>
-                ) : null}
-              </>
-            )}
+        {/* 标题与元信息（成品配方头部集成参数化矢量酒液缩略图） */}
+        <View className="flex-row items-start gap-3.5">
+          {!isSop && visualSpec ? (
+            <View className="h-[92px] w-[84px] shrink-0 items-center justify-center rounded-2xl border border-veil/10 bg-surface/95">
+              <CocktailGlassThumbnail
+                spec={visualSpec}
+                size={76}
+                testID="detail-cocktail-thumbnail"
+              />
+            </View>
+          ) : null}
+
+          <View className="min-w-0 flex-1 gap-1.5">
+            <Eyebrow>{isSop ? 'Homemade Component · SOP Detail' : 'Liquid Engine · Recipe Detail'}</Eyebrow>
+            <Text className="text-[26px] font-bold tracking-tight text-ink">{recipe.name}</Text>
+            <View className="mt-1 flex-row flex-wrap items-center gap-2">
+              {category ? <DetailChip>{category.name}</DetailChip> : null}
+              {isSop ? (
+                <>
+                  <DetailChip>自制原料 SOP</DetailChip>
+                  <DetailChip>{sopComps.length} 项成分</DetailChip>
+                  <DetailChip>{sopSteps.length} 步工序</DetailChip>
+                </>
+              ) : (
+                <>
+                  <DetailChip>{TECHNIQUE_LABELS_ZH[recipe.technique]}</DetailChip>
+                  <DetailChip>融水 {(dilution * 100).toFixed(1)}%</DetailChip>
+                  <DetailChip>{liquid ? `成品 ${Math.round(liquid.finalVolumeMl)} ml` : '待投料'}</DetailChip>
+                  {visualSpec ? (
+                    <DetailChip>
+                      {recipe.glassware?.trim() || GLASSWARE_SHAPE_LABELS_ZH[visualSpec.glasswareShape]}
+                    </DetailChip>
+                  ) : null}
+                  {recipe.clarificationMethod ? (
+                    <DetailChip>{MODERN_TECHNIQUE_LABELS_ZH[recipe.clarificationMethod]}</DetailChip>
+                  ) : null}
+                </>
+              )}
+            </View>
           </View>
         </View>
 

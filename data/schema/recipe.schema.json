@@ -103,6 +103,100 @@
       "sopId": {
         "type": "string"
       },
+      "visualOverride": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "glasswareShape": {
+            "type": "string",
+            "enum": [
+              "rocks",
+              "coupe",
+              "nick_nora",
+              "highball",
+              "collins",
+              "martini",
+              "flute",
+              "tiki",
+              "mug",
+              "generic"
+            ]
+          },
+          "liquidColorHex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "topColorHex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "opacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "fillRatio": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "colorHex",
+                "ratio"
+              ],
+              "properties": {
+                "colorHex": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-Fa-f]{6}$"
+                },
+                "ratio": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 1
+                },
+                "opacity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          },
+          "iceVisual": {
+            "type": "string",
+            "enum": [
+              "none",
+              "large_cube",
+              "cubes",
+              "spear",
+              "crushed",
+              "pebble"
+            ]
+          },
+          "foamLayer": {
+            "type": "boolean"
+          },
+          "garnish": {
+            "type": "string",
+            "enum": [
+              "none",
+              "citrus_wheel",
+              "citrus_twist",
+              "cherry",
+              "olive",
+              "mint_sprig",
+              "salt_rim",
+              "espresso_beans",
+              "foam_art"
+            ]
+          }
+        }
+      },
       "servings": {
         "type": "number",
         "exclusiveMinimum": 0

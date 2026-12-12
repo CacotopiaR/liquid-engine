@@ -919,6 +919,16 @@ function deepCloneRecipe(recipe: Recipe): Recipe {
         }
       : {}),
     ...(recipe.aromaTags ? { aromaTags: [...recipe.aromaTags] } : {}),
+    ...(recipe.visualOverride
+      ? {
+          visualOverride: {
+            ...recipe.visualOverride,
+            ...(recipe.visualOverride.layers
+              ? { layers: recipe.visualOverride.layers.map((l) => ({ ...l })) }
+              : {}),
+          },
+        }
+      : {}),
   };
 }
 

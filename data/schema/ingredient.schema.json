@@ -124,6 +124,10 @@
       "isUnclarifiedDairy": {
         "type": "boolean"
       },
+      "colorHex": {
+        "type": "string",
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
       "provenance": {
         "type": "object",
         "additionalProperties": false,

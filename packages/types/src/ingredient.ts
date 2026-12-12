@@ -220,6 +220,8 @@ export interface Ingredient {
   allergens?: string[];
   /** 是否为未澄清乳制品或高蛋白植物奶（与高酸混调触发絮凝预警） */
   isUnclarifiedDairy?: boolean;
+  /** 可选固有液色（#RRGGBB），用于参数化酒液缩略图光学混色 */
+  colorHex?: string;
 }
 
 /** 按 id 索引的原料表 */

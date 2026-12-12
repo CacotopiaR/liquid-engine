@@ -218,6 +218,7 @@ function validateIngredients(input: unknown): Ingredient[] {
     optionalBool(o, 'isHomemade', where);
     optionalBool(o, 'isCustom', where);
     optionalBool(o, 'isUnclarifiedDairy', where);
+    optionalString(o, 'colorHex', where);
 
     const tags = optionalArray(o, 'aromaTags', where);
     if (tags.some((t) => typeof t !== 'string')) {
@@ -318,6 +319,33 @@ function validateRecipes(input: unknown): Recipe[] {
     optionalFinite(o, 'yieldMl', where);
     optionalFinite(o, 'shelfLifeDays', where);
     optionalBool(o, 'isHomemadeComponent', where);
+    if (o.visualOverride !== undefined && o.visualOverride !== null) {
+      if (!isPlainObject(o.visualOverride)) {
+        throw new TransferFormatError(`${where}的「visualOverride」格式不正确，文件可能已损坏。`);
+      }
+      const vo = o.visualOverride as Record<string, unknown>;
+      const vw = `${where}的视觉配置`;
+      optionalString(vo, 'glasswareShape', vw);
+      optionalString(vo, 'liquidColorHex', vw);
+      optionalString(vo, 'topColorHex', vw);
+      optionalFinite(vo, 'opacity', vw);
+      optionalFinite(vo, 'fillRatio', vw);
+      optionalString(vo, 'iceVisual', vw);
+      optionalBool(vo, 'foamLayer', vw);
+      optionalString(vo, 'garnish', vw);
+      if (vo.layers !== undefined && vo.layers !== null) {
+        const layers = optionalArray(vo, 'layers', vw);
+        for (let li = 0; li < layers.length; li += 1) {
+          const item = layers[li];
+          if (!isPlainObject(item)) {
+            throw new TransferFormatError(`${vw}的第 ${li + 1} 层液面格式不正确，文件可能已损坏。`);
+          }
+          requireString(item, 'colorHex', `${vw}液层`);
+          requireFinite(item, 'ratio', `${vw}液层`);
+          optionalFinite(item, 'opacity', `${vw}液层`);
+        }
+      }
+    }
 
     const structuredSteps =
       o.structuredSteps === undefined || o.structuredSteps === null
@@ -539,6 +567,7 @@ export function ingredientFingerprint(i: Ingredient): string {
     v(i.origin),
     v(i.ph),
     v(i.isUnclarifiedDairy),
+    v(i.colorHex),
     [...(i.allergens ?? [])].sort().map(v).join(','),
   ].join('|');
 }
@@ -588,6 +617,7 @@ export function recipeFingerprint(r: Recipe): string {
     v(r.yieldMl),
     v(r.shelfLifeDays),
     v(r.storageCondition),
+    v(r.visualOverride),
   ].join('|');
 }
 

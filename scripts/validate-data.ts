@@ -174,6 +174,7 @@ const INGREDIENT_KEYS = new Set([
   'ph',
   'allergens',
   'isUnclarifiedDairy',
+  'colorHex',
 ]);
 
 function validateIngredientArray(
@@ -241,6 +242,9 @@ function validateIngredientArray(
     }
     if (row.isUnclarifiedDairy !== undefined && typeof row.isUnclarifiedDairy !== 'boolean') {
       fail(ctx, 'isUnclarifiedDairy must be boolean');
+    }
+    if (row.colorHex !== undefined && (!isNonEmptyString(row.colorHex) || !HEX_COLOR_RE.test(row.colorHex))) {
+      fail(ctx, 'colorHex must be a #RRGGBB hex string');
     }
     if (row.allergens !== undefined) {
       if (!Array.isArray(row.allergens) || row.allergens.some((a) => !isNonEmptyString(a))) {
@@ -398,6 +402,7 @@ const RECIPE_KEYS = new Set([
   'batchLossRate',
   'clarificationMethod',
   'sopId',
+  'visualOverride',
   'servings',
   'aromaTags',
   'isHomemadeComponent',

@@ -22,3 +22,4 @@ export * from './data/seedAuxiliaries';
 export * from './data/brands';
 export * from './library/rows';
 export * from './scan/bottleEnrichment';
+export * from './visual/cocktailVisual';

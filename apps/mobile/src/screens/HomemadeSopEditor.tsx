@@ -119,6 +119,10 @@ export function isRecipeDirty(draft: Recipe | null, saved: Recipe | undefined): 
     return true;
   }
 
+  if (JSON.stringify(draft.visualOverride ?? null) !== JSON.stringify(saved.visualOverride ?? null)) {
+    return true;
+  }
+
   const draftTags = draft.aromaTags ?? [];
   const savedTags = saved.aromaTags ?? [];
   if (draftTags.length !== savedTags.length) return true;

@@ -10,13 +10,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
-import type { Ingredient, Recipe, RecipeCategory } from '@liquid/types';
+import type { CocktailVisualSpec, Ingredient, Recipe, RecipeCategory } from '@liquid/types';
 import {
   BALANCE_VERDICT_LABELS_ZH,
   TECHNIQUE_LABELS_ZH,
   UNCATEGORIZED_ID,
 } from '@liquid/types';
-import { calculateRecipe } from '@liquid/core';
+import { calculateRecipe, deriveCocktailVisualSpec } from '@liquid/core';
 import { filterRecipes, selectIngredientIndex, useLiquidStore } from '@liquid/state';
 import { recipeAccess } from '../storage/localStorage';
 import {
@@ -35,6 +35,7 @@ import { useThemeColors } from '../theme/ThemeProvider';
 import { LibraryTransferButtons } from '../ui/LibraryTransfer';
 import { useLibraryTransfer } from '../ui/useLibraryTransfer';
 import { RecipeActionSheet } from '../ui/RecipeActionSheet';
+import { CocktailGlassThumbnail } from '../ui/CocktailGlassThumbnail';
 
 export function RecipeList({
   onOpenDetail,
@@ -108,17 +109,24 @@ export function RecipeList({
   }, [onRegisterBack, transfer, sheetRecipe, renamingId, managing]);
 
   const previews = useMemo(() => {
-    const map = new Map<string, { abv: number; verdict: string; volume: number } | null>();
+    const map = new Map<
+      string,
+      { abv: number; verdict: string; volume: number; visualSpec: CocktailVisualSpec } | { visualSpec: CocktailVisualSpec }
+    >();
     for (const r of recipes) {
-      if (r.isHomemadeComponent === true || r.lines.length === 0) {
-        map.set(r.id, null);
+      if (r.isHomemadeComponent === true) {
+        continue;
+      }
+      if (r.lines.length === 0) {
+        map.set(r.id, { visualSpec: deriveCocktailVisualSpec(r, ingredientById) });
         continue;
       }
       try {
         const { liquid, balance } = calculateRecipe(r, ingredientById, { strictIngredients: false });
-        map.set(r.id, { abv: liquid.abv, verdict: balance.verdict, volume: liquid.finalVolumeMl });
+        const visualSpec = deriveCocktailVisualSpec(r, ingredientById, { liquid });
+        map.set(r.id, { abv: liquid.abv, verdict: balance.verdict, volume: liquid.finalVolumeMl, visualSpec });
       } catch {
-        map.set(r.id, null);
+        map.set(r.id, { visualSpec: deriveCocktailVisualSpec(r, ingredientById) });
       }
     }
     return map;
@@ -579,23 +587,28 @@ function SectionTitle({
 
 // ———————————————————— 卡片 ————————————————————
 
-function RecipeCard({
+type RecipePreview =
+  | { abv: number; verdict: string; volume: number; visualSpec: CocktailVisualSpec }
+  | { visualSpec: CocktailVisualSpec };
+
+const RecipeCard = React.memo(function RecipeCard({
   recipe,
   preview,
   onOpenDetail,
   onOpenActions,
 }: {
   recipe: Recipe;
-  preview: { abv: number; verdict: string; volume: number } | null;
+  preview: RecipePreview | null;
   onOpenDetail: () => void;
   onOpenActions: () => void;
 }): React.JSX.Element {
   const c = useThemeColors();
   const verdictColors = useVerdictColors();
-  const color = preview
+  const hasMetrics = preview !== null && 'abv' in preview;
+  const color = hasMetrics
     ? verdictColors[preview.verdict as keyof typeof verdictColors]
     : c.dim;
-  const label = preview
+  const label = hasMetrics
     ? BALANCE_VERDICT_LABELS_ZH[preview.verdict as keyof typeof BALANCE_VERDICT_LABELS_ZH]
     : '空配方';
 
@@ -606,36 +619,48 @@ function RecipeCard({
         testID={`open-${recipe.id}`}
         accessibilityRole="button"
         accessibilityLabel={`查看配方详情 ${recipe.name}`}
-        className="flex-1 gap-2 px-4 py-4"
+        className="flex-1 flex-row items-center gap-3 px-3.5 py-3.5"
       >
-        <View className="flex-row items-start justify-between gap-2">
-          <View className="flex-1 gap-0.5">
-            <Text className="text-[17px] font-bold text-ink">{recipe.name}</Text>
-            <Text className="text-[10px] text-dim">
-              {TECHNIQUE_LABELS_ZH[recipe.technique]} · {recipe.lines.length} 行原料
-              {preview ? ` · ${Math.round(preview.volume)} ml` : ''}
-            </Text>
-          </View>
-          <View
-            className="shrink-0 rounded-full border px-2 py-0.5"
-            style={{ borderColor: `${color}55`, backgroundColor: `${color}14` }}
-          >
-            <Text className="text-[10px] font-bold" style={{ color }}>
-              {label}
-            </Text>
-          </View>
+        <View className="h-[60px] w-[54px] shrink-0 items-center justify-center rounded-xl border border-veil/10 bg-bg/70">
+          <CocktailGlassThumbnail
+            spec={preview?.visualSpec}
+            size={48}
+            testID={`thumb-${recipe.id}`}
+          />
         </View>
 
-        {preview ? (
-          <View className="flex-row items-baseline gap-1">
-            <Mono className="text-[22px] font-semibold tracking-tight text-accent">
-              {preview.abv.toFixed(1)}
-            </Mono>
-            <Text className="text-[10px] text-dim">% ABV</Text>
+        <View className="min-w-0 flex-1 gap-1.5">
+          <View className="flex-row items-start justify-between gap-2">
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text className="text-[16px] font-bold text-ink" numberOfLines={1}>
+                {recipe.name}
+              </Text>
+              <Text className="text-[10px] text-dim" numberOfLines={1}>
+                {TECHNIQUE_LABELS_ZH[recipe.technique]} · {recipe.lines.length} 行原料
+                {hasMetrics ? ` · ${Math.round(preview.volume)} ml` : ''}
+              </Text>
+            </View>
+            <View
+              className="shrink-0 rounded-full border px-2 py-0.5"
+              style={{ borderColor: `${color}55`, backgroundColor: `${color}14` }}
+            >
+              <Text className="text-[10px] font-bold" style={{ color }}>
+                {label}
+              </Text>
+            </View>
           </View>
-        ) : (
-          <Text className="text-[10px] text-faint">还没有投料 · 点按查看详情</Text>
-        )}
+
+          {hasMetrics ? (
+            <View className="flex-row items-baseline gap-1">
+              <Mono className="text-[20px] font-semibold tracking-tight text-accent">
+                {preview.abv.toFixed(1)}
+              </Mono>
+              <Text className="text-[10px] text-dim">% ABV</Text>
+            </View>
+          ) : (
+            <Text className="text-[10px] text-faint">还没有投料 · 点按查看详情</Text>
+          )}
+        </View>
       </PressableRow>
 
       <View className="pr-3">
@@ -651,7 +676,7 @@ function RecipeCard({
       </View>
     </View>
   );
-}
+});
 
 function SopCard({
   recipe,

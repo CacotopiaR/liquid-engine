@@ -5,6 +5,8 @@
  * （此时被 `Ingredient.recipeId` 引用）。
  */
 
+import type { RecipeVisualOverride } from './visual';
+
 /** 制备技法 —— 直接决定融水稀释率 D */
 export type Technique = 'shaken' | 'stirred' | 'built' | 'carbonated' | 'blended' | 'custom';
 
@@ -167,6 +169,8 @@ export interface Recipe {
   clarificationMethod?: ModernTechniqueType;
   /** 关联的工艺 SOP（Recipe.id） */
   sopId?: string;
+  /** 可选视觉覆写配置（手动指定杯型、液色、分层、冰型或装饰） */
+  visualOverride?: RecipeVisualOverride;
   /** 出品杯数基准，默认 1 */
   servings?: number;
   /** 风味标签（作者手动标注，参与图谱） */
