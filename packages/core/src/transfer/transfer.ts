@@ -23,8 +23,15 @@ import {
   RECIPE_VARIANT_TYPES,
   type AromaTagDefinition,
   type Ingredient,
+  type IngredientProvenance,
+  type PrepComponent,
   type Recipe,
   type RecipeCategory,
+  type RecipeLine,
+  type RecipeVisualOverride,
+  type SopCriticalParams,
+  type SopStep,
+  type VisualLiquidLayer,
 } from '@liquid/types';
 import { resolveIngredientTaxonomy } from '../taxonomy/ingredientTaxonomy';
 
@@ -103,6 +110,378 @@ export class TransferFormatError extends Error {
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+// ———————————————————— 显式字段白名单（导出 & 导入防泄密边界）————————————————————
+//
+// 设计原则：
+//   1. `AllowlistSpec<T>` 通过 `{ readonly [K in keyof Required<T>]: FieldKind }`
+//      与 `@liquid/types` 绑定。若领域模型新增/删除字段，TypeScript 编译期会强制要求同步白名单。
+//   2. 运行期仅按白名单逐键拷贝并对原始类型做守护：任何未列出的键（如 apiKey / token /
+//      secret / password / authorization / 大小写变体 / 嵌套对象）一律丢弃，绝不透传到导出
+//      JSON 或导入后的应用状态中。
+
+type AllowlistFieldKind =
+  | 'string'
+  | 'nullableString'
+  | 'number'
+  | 'boolean'
+  | 'stringArray'
+  | 'custom';
+
+type AllowlistSpec<T> = { readonly [K in keyof Required<T>]: AllowlistFieldKind };
+
+const TRANSFER_ENVELOPE_ALLOWLIST_SPEC: AllowlistSpec<TransferPayload> = {
+  format: 'string',
+  version: 'number',
+  exportedAt: 'string',
+  exportedBy: 'string',
+  ingredients: 'custom',
+  recipes: 'custom',
+  recipeCategories: 'custom',
+  aromaTags: 'custom',
+};
+
+const PROVENANCE_ALLOWLIST_SPEC: AllowlistSpec<IngredientProvenance> = {
+  source: 'string',
+  sourceUrl: 'string',
+  license: 'string',
+  retrievedAt: 'string',
+  confidence: 'number',
+  tagOrigin: 'string',
+};
+
+const INGREDIENT_ALLOWLIST_SPEC: AllowlistSpec<Ingredient> = {
+  id: 'string',
+  name: 'string',
+  nameEn: 'string',
+  category: 'string',
+  subCategory: 'string',
+  abv: 'number',
+  brix: 'number',
+  ta: 'number',
+  density: 'number',
+  aromaTags: 'stringArray',
+  isHomemade: 'boolean',
+  recipeId: 'string',
+  bitterness: 'number',
+  vendor: 'string',
+  packSizeMl: 'number',
+  shelfLifeDays: 'number',
+  storageCondition: 'string',
+  notes: 'string',
+  isCustom: 'boolean',
+  provenance: 'custom',
+  barcode: 'string',
+  origin: 'string',
+  ph: 'number',
+  allergens: 'stringArray',
+  isUnclarifiedDairy: 'boolean',
+  colorHex: 'string',
+};
+
+const RECIPE_LINE_ALLOWLIST_SPEC: AllowlistSpec<RecipeLine> = {
+  ingredientId: 'string',
+  volumeMl: 'number',
+  note: 'string',
+  optional: 'boolean',
+};
+
+const PREP_COMPONENT_ALLOWLIST_SPEC: AllowlistSpec<PrepComponent> = {
+  ingredientId: 'string',
+  massG: 'number',
+  volumeMl: 'number',
+  note: 'string',
+};
+
+const VISUAL_LIQUID_LAYER_ALLOWLIST_SPEC: AllowlistSpec<VisualLiquidLayer> = {
+  colorHex: 'string',
+  ratio: 'number',
+  opacity: 'number',
+};
+
+const RECIPE_VISUAL_OVERRIDE_ALLOWLIST_SPEC: AllowlistSpec<RecipeVisualOverride> = {
+  glasswareShape: 'string',
+  liquidColorHex: 'string',
+  topColorHex: 'string',
+  opacity: 'number',
+  fillRatio: 'number',
+  layers: 'custom',
+  iceVisual: 'string',
+  foamLayer: 'boolean',
+  garnish: 'string',
+};
+
+const SOP_CRITICAL_PARAMS_ALLOWLIST_SPEC: AllowlistSpec<SopCriticalParams> = {
+  temperatureCelsius: 'number',
+  durationSeconds: 'number',
+  pressureBar: 'number',
+  rpm: 'number',
+};
+
+const SOP_STEP_ALLOWLIST_SPEC: AllowlistSpec<SopStep> = {
+  stepOrder: 'number',
+  title: 'string',
+  techniqueType: 'string',
+  criticalParams: 'custom',
+  filtrationSpec: 'string',
+  notes: 'string',
+};
+
+const RECIPE_ALLOWLIST_SPEC: AllowlistSpec<Recipe> = {
+  id: 'string',
+  name: 'string',
+  familyId: 'string',
+  parentRecipeId: 'nullableString',
+  versionLabel: 'string',
+  variantType: 'string',
+  isCanonical: 'boolean',
+  technique: 'string',
+  customDilution: 'number',
+  lines: 'custom',
+  glassware: 'string',
+  glasswareMl: 'number',
+  iceType: 'string',
+  batchLossRate: 'number',
+  clarificationMethod: 'string',
+  sopId: 'string',
+  visualOverride: 'custom',
+  servings: 'number',
+  aromaTags: 'stringArray',
+  isHomemadeComponent: 'boolean',
+  notes: 'string',
+  categoryId: 'string',
+  prepComponents: 'custom',
+  steps: 'stringArray',
+  structuredSteps: 'custom',
+  yieldMl: 'number',
+  shelfLifeDays: 'number',
+  storageCondition: 'string',
+};
+
+const RECIPE_CATEGORY_ALLOWLIST_SPEC: AllowlistSpec<RecipeCategory> = {
+  id: 'string',
+  name: 'string',
+  order: 'number',
+  kind: 'string',
+  color: 'string',
+};
+
+const AROMA_TAG_ALLOWLIST_SPEC: AllowlistSpec<AromaTagDefinition> = {
+  id: 'string',
+  en: 'string',
+  zh: 'string',
+  family: 'string',
+  noteZh: 'string',
+  noteEn: 'string',
+  isCustom: 'boolean',
+};
+
+export const TRANSFER_ENVELOPE_ALLOWED_KEYS = Object.freeze(
+  Object.keys(TRANSFER_ENVELOPE_ALLOWLIST_SPEC) as (keyof TransferPayload)[],
+);
+export const INGREDIENT_ALLOWED_KEYS = Object.freeze(
+  Object.keys(INGREDIENT_ALLOWLIST_SPEC) as (keyof Ingredient)[],
+);
+export const PROVENANCE_ALLOWED_KEYS = Object.freeze(
+  Object.keys(PROVENANCE_ALLOWLIST_SPEC) as (keyof IngredientProvenance)[],
+);
+export const RECIPE_ALLOWED_KEYS = Object.freeze(
+  Object.keys(RECIPE_ALLOWLIST_SPEC) as (keyof Recipe)[],
+);
+export const RECIPE_LINE_ALLOWED_KEYS = Object.freeze(
+  Object.keys(RECIPE_LINE_ALLOWLIST_SPEC) as (keyof RecipeLine)[],
+);
+export const PREP_COMPONENT_ALLOWED_KEYS = Object.freeze(
+  Object.keys(PREP_COMPONENT_ALLOWLIST_SPEC) as (keyof PrepComponent)[],
+);
+export const VISUAL_OVERRIDE_ALLOWED_KEYS = Object.freeze(
+  Object.keys(RECIPE_VISUAL_OVERRIDE_ALLOWLIST_SPEC) as (keyof RecipeVisualOverride)[],
+);
+export const VISUAL_LIQUID_LAYER_ALLOWED_KEYS = Object.freeze(
+  Object.keys(VISUAL_LIQUID_LAYER_ALLOWLIST_SPEC) as (keyof VisualLiquidLayer)[],
+);
+export const SOP_STEP_ALLOWED_KEYS = Object.freeze(
+  Object.keys(SOP_STEP_ALLOWLIST_SPEC) as (keyof SopStep)[],
+);
+export const SOP_CRITICAL_PARAMS_ALLOWED_KEYS = Object.freeze(
+  Object.keys(SOP_CRITICAL_PARAMS_ALLOWLIST_SPEC) as (keyof SopCriticalParams)[],
+);
+export const RECIPE_CATEGORY_ALLOWED_KEYS = Object.freeze(
+  Object.keys(RECIPE_CATEGORY_ALLOWLIST_SPEC) as (keyof RecipeCategory)[],
+);
+export const AROMA_TAG_ALLOWED_KEYS = Object.freeze(
+  Object.keys(AROMA_TAG_ALLOWLIST_SPEC) as (keyof AromaTagDefinition)[],
+);
+
+function pickAllowlistedPrimitives<T extends object>(
+  raw: Record<string, unknown>,
+  spec: AllowlistSpec<T>,
+): Partial<T> {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(spec) as (keyof Required<T> & string)[]) {
+    if (!Object.prototype.hasOwnProperty.call(raw, key)) continue;
+    const val = raw[key];
+    if (val === undefined) continue;
+    const kind = spec[key];
+    if (kind === 'string') {
+      if (typeof val === 'string') out[key] = val;
+    } else if (kind === 'nullableString') {
+      if (typeof val === 'string' || val === null) out[key] = val;
+    } else if (kind === 'number') {
+      if (typeof val === 'number' && Number.isFinite(val)) out[key] = val;
+    } else if (kind === 'boolean') {
+      if (typeof val === 'boolean') out[key] = val;
+    } else if (kind === 'stringArray') {
+      if (Array.isArray(val)) {
+        out[key] = val.filter((item): item is string => typeof item === 'string');
+      }
+    }
+  }
+  return out as Partial<T>;
+}
+
+function sanitizeProvenance(raw: Record<string, unknown>): IngredientProvenance {
+  return pickAllowlistedPrimitives(raw, PROVENANCE_ALLOWLIST_SPEC) as IngredientProvenance;
+}
+
+function sanitizeIngredient(raw: Ingredient | Record<string, unknown>): Ingredient {
+  const o = raw as Record<string, unknown>;
+  const out = pickAllowlistedPrimitives(o, INGREDIENT_ALLOWLIST_SPEC) as Record<string, unknown>;
+  if (Object.prototype.hasOwnProperty.call(o, 'provenance')) {
+    const prov = o.provenance;
+    if (typeof prov === 'string') {
+      out.provenance = prov;
+    } else if (isPlainObject(prov)) {
+      const cleaned = sanitizeProvenance(prov);
+      if (Object.keys(cleaned).length > 0) {
+        out.provenance = cleaned;
+      }
+    }
+  }
+  return out as unknown as Ingredient;
+}
+
+function sanitizeRecipeLine(raw: RecipeLine | Record<string, unknown>): RecipeLine {
+  return pickAllowlistedPrimitives(
+    raw as Record<string, unknown>,
+    RECIPE_LINE_ALLOWLIST_SPEC,
+  ) as RecipeLine;
+}
+
+function sanitizePrepComponent(raw: PrepComponent | Record<string, unknown>): PrepComponent {
+  return pickAllowlistedPrimitives(
+    raw as Record<string, unknown>,
+    PREP_COMPONENT_ALLOWLIST_SPEC,
+  ) as PrepComponent;
+}
+
+function sanitizeVisualLiquidLayer(
+  raw: VisualLiquidLayer | Record<string, unknown>,
+): VisualLiquidLayer {
+  return pickAllowlistedPrimitives(
+    raw as Record<string, unknown>,
+    VISUAL_LIQUID_LAYER_ALLOWLIST_SPEC,
+  ) as VisualLiquidLayer;
+}
+
+function sanitizeVisualOverride(
+  raw: RecipeVisualOverride | Record<string, unknown>,
+): RecipeVisualOverride {
+  const o = raw as Record<string, unknown>;
+  const out = pickAllowlistedPrimitives(
+    o,
+    RECIPE_VISUAL_OVERRIDE_ALLOWLIST_SPEC,
+  ) as Record<string, unknown>;
+  if (Array.isArray(o.layers)) {
+    out.layers = o.layers.filter(isPlainObject).map((layer) => sanitizeVisualLiquidLayer(layer));
+  }
+  return out as RecipeVisualOverride;
+}
+
+function sanitizeSopCriticalParams(
+  raw: SopCriticalParams | Record<string, unknown>,
+): SopCriticalParams {
+  return pickAllowlistedPrimitives(
+    raw as Record<string, unknown>,
+    SOP_CRITICAL_PARAMS_ALLOWLIST_SPEC,
+  ) as SopCriticalParams;
+}
+
+function sanitizeSopStep(raw: SopStep | Record<string, unknown>): SopStep {
+  const o = raw as Record<string, unknown>;
+  const out = pickAllowlistedPrimitives(o, SOP_STEP_ALLOWLIST_SPEC) as Record<string, unknown>;
+  if (isPlainObject(o.criticalParams)) {
+    const cleaned = sanitizeSopCriticalParams(o.criticalParams);
+    if (Object.keys(cleaned).length > 0) {
+      out.criticalParams = cleaned;
+    }
+  }
+  return out as unknown as SopStep;
+}
+
+function sanitizeRecipe(raw: Recipe | Record<string, unknown>): Recipe {
+  const o = raw as Record<string, unknown>;
+  const out = pickAllowlistedPrimitives(o, RECIPE_ALLOWLIST_SPEC) as Record<string, unknown>;
+  if (Array.isArray(o.lines)) {
+    out.lines = o.lines.filter(isPlainObject).map((line) => sanitizeRecipeLine(line));
+  } else {
+    out.lines = [];
+  }
+  if (Array.isArray(o.prepComponents)) {
+    out.prepComponents = o.prepComponents
+      .filter(isPlainObject)
+      .map((comp) => sanitizePrepComponent(comp));
+  }
+  if (isPlainObject(o.visualOverride)) {
+    const cleaned = sanitizeVisualOverride(o.visualOverride);
+    if (Object.keys(cleaned).length > 0) {
+      out.visualOverride = cleaned;
+    }
+  }
+  if (Array.isArray(o.structuredSteps)) {
+    out.structuredSteps = o.structuredSteps
+      .filter(isPlainObject)
+      .map((step) => sanitizeSopStep(step));
+  }
+  return out as unknown as Recipe;
+}
+
+function sanitizeRecipeCategory(raw: RecipeCategory | Record<string, unknown>): RecipeCategory {
+  return pickAllowlistedPrimitives(
+    raw as Record<string, unknown>,
+    RECIPE_CATEGORY_ALLOWLIST_SPEC,
+  ) as RecipeCategory;
+}
+
+function sanitizeAromaTag(raw: AromaTagDefinition | Record<string, unknown>): AromaTagDefinition {
+  return pickAllowlistedPrimitives(
+    raw as Record<string, unknown>,
+    AROMA_TAG_ALLOWLIST_SPEC,
+  ) as AromaTagDefinition;
+}
+
+function sanitizeTransferEnvelope(raw: TransferPayload): TransferPayload {
+  const o = raw as unknown as Record<string, unknown>;
+  const out = pickAllowlistedPrimitives(
+    o,
+    TRANSFER_ENVELOPE_ALLOWLIST_SPEC,
+  ) as Record<string, unknown>;
+  out.format = TRANSFER_FORMAT;
+  out.version = raw.version;
+  out.exportedAt = typeof raw.exportedAt === 'string' ? raw.exportedAt : '';
+  if (typeof raw.exportedBy === 'string') {
+    out.exportedBy = raw.exportedBy;
+  } else {
+    delete out.exportedBy;
+  }
+  out.ingredients = raw.ingredients.map((i) => sanitizeIngredient(i));
+  out.recipes = raw.recipes.map((r) => sanitizeRecipe(r));
+  out.recipeCategories = raw.recipeCategories.map((c) => sanitizeRecipeCategory(c));
+  if (raw.aromaTags !== undefined) {
+    out.aromaTags = raw.aromaTags.map((t) => sanitizeAromaTag(t));
+  }
+  return out as unknown as TransferPayload;
 }
 
 // ———————————————— 严格校验（坏结构整批拒绝）————————————————
@@ -248,8 +627,8 @@ function validateIngredients(input: unknown): Ingredient[] {
       throw new TransferFormatError(`${where}的过敏原标签应当都是文本，文件可能已损坏。`);
     }
 
-    const rawIng = {
-      ...(o as unknown as Ingredient),
+    const rawIng: Ingredient = {
+      ...sanitizeIngredient(o),
       id,
       name,
       abv,
@@ -300,7 +679,7 @@ function validateRecipes(input: unknown): Recipe[] {
       const volumeMl = requireFinite(lo, 'volumeMl', lw);
       optionalString(lo, 'note', lw);
       optionalBool(lo, 'optional', lw);
-      return { ...(lo as unknown as Recipe['lines'][number]), ingredientId, volumeMl };
+      return { ...sanitizeRecipeLine(lo), ingredientId, volumeMl };
     });
 
     const prepComponents =
@@ -316,7 +695,7 @@ function validateRecipes(input: unknown): Recipe[] {
             optionalFinite(co, 'massG', cw);
             optionalFinite(co, 'volumeMl', cw);
             optionalString(co, 'note', cw);
-            return { ...(co as unknown as NonNullable<Recipe['prepComponents']>[number]), ingredientId };
+            return { ...sanitizePrepComponent(co), ingredientId };
           });
 
     const steps = optionalArray(o, 'steps', where);
@@ -410,11 +789,11 @@ function validateRecipes(input: unknown): Recipe[] {
               optionalFinite(cp, 'pressureBar', `${sw}参数`);
               optionalFinite(cp, 'rpm', `${sw}参数`);
             }
-            return { ...(so as unknown as NonNullable<Recipe['structuredSteps']>[number]), stepOrder, title };
+            return { ...sanitizeSopStep(so), stepOrder, title };
           });
 
     return {
-      ...(o as unknown as Recipe),
+      ...sanitizeRecipe(o),
       id,
       name,
       lines,
@@ -451,7 +830,7 @@ function validateCategories(input: unknown): RecipeCategory[] {
       throw new TransferFormatError(`${where}的类型「${String(kind)}」不认识，文件可能已损坏。`);
     }
 
-    return { ...(o as unknown as RecipeCategory), id, name };
+    return { ...sanitizeRecipeCategory(o), id, name };
   });
 
   assertUniqueIds(out, '分类');
@@ -471,7 +850,13 @@ function validateAromaTags(input: unknown): AromaTagDefinition[] {
     }
     const o = raw as Record<string, unknown>;
     const id = requireString(o, 'id', where);
-    return { ...(o as unknown as AromaTagDefinition), id };
+    optionalString(o, 'en', where);
+    optionalString(o, 'zh', where);
+    optionalString(o, 'family', where);
+    optionalString(o, 'noteZh', where);
+    optionalString(o, 'noteEn', where);
+    optionalBool(o, 'isCustom', where);
+    return { ...sanitizeAromaTag(o), id };
   });
 
   assertUniqueIds(out, '风味标签');
@@ -531,7 +916,7 @@ export function parseTransfer(json: string): TransferPayload {
     throw new TransferFormatError('文件里没有配方也没有原料，可能是空导出。');
   }
 
-  return {
+  return sanitizeTransferEnvelope({
     format: TRANSFER_FORMAT,
     version,
     exportedAt: typeof raw.exportedAt === 'string' ? raw.exportedAt : '',
@@ -540,7 +925,7 @@ export function parseTransfer(json: string): TransferPayload {
     recipes,
     recipeCategories,
     aromaTags,
-  };
+  });
 }
 
 // ———————————————————————————————— 指纹 ————————————————————————————————
@@ -801,11 +1186,20 @@ export function mergeImport(
     return id;
   };
 
+  // 入口防线：即使调用方绕过 parseTransfer 直接传内存对象给 mergeImport，
+  // 也要先按白名单剥离所有未知/敏感键，避免污染应用状态。
+  const incomingCategories = (incoming.recipeCategories ?? []).map((c) =>
+    sanitizeRecipeCategory(c),
+  );
+  const incomingIngredients = (incoming.ingredients ?? []).map((i) => sanitizeIngredient(i));
+  const incomingRecipes = (incoming.recipes ?? []).map((r) => sanitizeRecipe(r));
+  const incomingAromaTags = (incoming.aromaTags ?? []).map((t) => sanitizeAromaTag(t));
+
   // —— 1. 分类（配方要引用它，必须最先定 id）——
   const categoryIdMap = new Map<string, string>();
   const nextCategories: RecipeCategory[] = [...current.recipeCategories];
 
-  for (const inc of incoming.recipeCategories) {
+  for (const inc of incomingCategories) {
     const existing = nextCategories.find((c) => c.id === inc.id);
     if (!existing) {
       nextCategories.push({ ...inc });
@@ -856,7 +1250,7 @@ export function mergeImport(
   const ingredientIdMap = new Map<string, string>();
   const nextIngredients: Ingredient[] = [...current.ingredients];
 
-  for (const inc of incoming.ingredients) {
+  for (const inc of incomingIngredients) {
     const existing = nextIngredients.find((i) => i.id === inc.id);
     if (!existing) {
       nextIngredients.push({ ...inc, isCustom: inc.isCustom ?? true });
@@ -972,7 +1366,7 @@ export function mergeImport(
     };
   };
 
-  for (const inc of incoming.recipes) {
+  for (const inc of incomingRecipes) {
     const existing = nextRecipes.find((r) => r.id === inc.id);
 
     // ⚠️ 指纹必须基于**重映射之后**的候选，不能直接拿 `inc` 比。
@@ -1055,7 +1449,7 @@ export function mergeImport(
     }
   }
 
-  for (const inc of incoming.recipes) {
+  for (const inc of incomingRecipes) {
     const mappedId = recipeIdMap.get(inc.id);
     if (!mappedId || mappedId === inc.id) continue;
     const rawFam = inc.familyId?.trim();
@@ -1150,7 +1544,7 @@ export function mergeImport(
 
   // —— 5. 风味标签 ——
   const nextTags: AromaTagDefinition[] = [...current.aromaTags];
-  for (const tag of incoming.aromaTags ?? []) {
+  for (const tag of incomingAromaTags) {
     if (nextTags.some((t) => t.id === tag.id)) {
       summary.aromaTags.skipped += 1;
       continue;
@@ -1188,18 +1582,21 @@ export function buildExportPayload(
   },
   options: { exportedBy?: string; now?: Date } = {},
 ): TransferPayload {
-  const now = options.now ?? new Date();
-  return {
+  const now = options.now instanceof Date ? options.now : new Date();
+  const exportedBy = typeof options.exportedBy === 'string' ? options.exportedBy : undefined;
+  return sanitizeTransferEnvelope({
     format: TRANSFER_FORMAT,
     version: TRANSFER_VERSION,
     exportedAt: now.toISOString(),
-    ...(options.exportedBy === undefined ? {} : { exportedBy: options.exportedBy }),
-    ingredients: data.ingredients.map((i) => ({ ...i })),
-    recipes: data.recipes.map((r) => ({ ...r })),
-    recipeCategories: data.recipeCategories.map((c) => ({ ...c })),
+    ...(exportedBy === undefined ? {} : { exportedBy }),
+    ingredients: data.ingredients.map((i) => sanitizeIngredient(i)),
+    recipes: data.recipes.map((r) => sanitizeRecipe(r)),
+    recipeCategories: data.recipeCategories.map((c) => sanitizeRecipeCategory(c)),
     // 内置标签不导：对方本来就有，导过去只会重复
-    aromaTags: data.aromaTags.filter((t) => t.isCustom === true).map((t) => ({ ...t })),
-  };
+    aromaTags: data.aromaTags
+      .filter((t) => t.isCustom === true)
+      .map((t) => sanitizeAromaTag(t)),
+  });
 }
 
 /** 给用户看的文件名：`液剂引擎-配方库-20261103-2355.json`，一眼知道是什么、什么时候的 */
