@@ -14,6 +14,7 @@
     "verify:engine": "node scripts/verify-engine-purity.cjs",
     "verify:ui": "node scripts/verify-error-boundary.cjs",
     "verify:hygiene": "node scripts/verify-oss-hygiene.cjs",
+    "verify:transfer": "tsx scripts/verify-transfer-safety.ts",
     "validate:data": "tsx scripts/validate-data.ts",
     "seed:check": "tsx scripts/validate-data.ts",
     "test:core": "pnpm --filter @liquid/core test",
