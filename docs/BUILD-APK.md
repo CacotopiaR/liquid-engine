@@ -42,6 +42,20 @@ $sdk = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
 
 ---
 
+## 原生维护规范
+
+本仓库已锁定为 **Expo Bare 原生工作流**：
+
+- **唯一真源**：`apps/mobile/android/` 由人工直接维护，包含自定义原生模块（`BarNativeModule`）、Gradle 外置签名、ABI 裁剪、阿里云镜像前置、Kotlin 版本强锁以及 Windows UTF-8 适配等定制逻辑，不通过 CNG / Prebuild 生成。
+- **严禁执行 `expo prebuild`（含 `--clean`）**：运行 `prebuild` 会覆盖或破坏上述原生定制。`apps/mobile/package.json` 已添加 `prebuild` 拦截脚本用于防误触。
+- **改动登记流程**：
+  1. 所有对 `apps/mobile/android/` 的新增、修改或删除，必须在同一提交中同步登记到 [NATIVE-CHANGES.md](./NATIVE-CHANGES.md)（写明文件、改动、原因及与 `app.json` 的关系）。
+  2. 所有 `*.gradle` 与 `gradle.properties` 文件仅允许纯 ASCII（英文注释），避免 Windows GBK 解码异常。
+  3. 涉及版本升级时，须同步更新 `apps/mobile/app.json` 与 `apps/mobile/android/app/build.gradle`（见下方「版本号」章节）。
+  4. 提交前须通过 [AGENTS.md](../AGENTS.md) 中的全部 8 道质量门禁。
+
+---
+
 ## 十二个必须知道的问题
 
 ### 1. 项目路径含中文或非 ASCII 字符 —— AGP 直接拒绝构建
