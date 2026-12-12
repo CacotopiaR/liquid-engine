@@ -31,7 +31,7 @@ import { IngredientLibrary } from './screens/IngredientLibrary';
 import { FeedbackScreen } from './screens/FeedbackScreen';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { InsetsProvider, useAppInsets } from './ui/safeArea';
-import { cx, glow, PressableRow } from './ui/liquid';
+import { cx, PressableRow } from './ui/liquid';
 import { TAB_LABELS, TAB_ORDER, useNavigation, type Tab } from './nav/useNavigation';
 import { palette, typography, warnWash } from './theme/tokens';
 import { ThemeProvider, usePalette, useTheme } from './theme/ThemeProvider';
@@ -248,7 +248,7 @@ function AppShell(): React.JSX.Element {
 
       {/* 底部主导航：收敛为「配方 / 图谱 / 原料」+ 主题切换 */}
       <View
-        className="flex-row items-center border-t border-veil/10 bg-surface px-1.5 pt-1"
+        className="flex-row items-center border-t border-line bg-surface px-1.5 pt-1"
         style={{ paddingBottom: Math.max(insets.bottom, 6) }}
       >
         {TAB_ORDER.map((key: Tab) => {
@@ -260,8 +260,8 @@ function AppShell(): React.JSX.Element {
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               className={cx(
-                'min-h-[54px] flex-1 items-center justify-center rounded-xl py-1',
-                active ? 'bg-accent/[0.10]' : 'bg-transparent',
+                'min-h-[54px] min-w-0 flex-1 items-center justify-center rounded-xl py-1',
+                active ? 'border border-accent/25 bg-accent/[0.10]' : 'border border-transparent bg-transparent',
               )}
             >
               <Text
@@ -269,11 +269,11 @@ function AppShell(): React.JSX.Element {
                   'text-[13px] leading-4',
                   active ? 'text-accent' : 'text-dim',
                 )}
-                style={active ? glow(c.accent, 8, 0.5) : undefined}
               >
                 {TAB_ICONS[key]}
               </Text>
               <Text
+                numberOfLines={1}
                 className={cx(
                   'mt-0.5 text-[11px] font-semibold',
                   active ? 'text-accent' : 'text-dim',
@@ -290,10 +290,10 @@ function AppShell(): React.JSX.Element {
           accessibilityRole="button"
           accessibilityLabel={mode === 'dark' ? '切换到亮色主题' : '切换到暗色主题'}
           testID="toggle-theme"
-          className="ml-1 h-12 w-12 items-center justify-center rounded-xl border border-veil/10 bg-veil/[0.03]"
+          className="ml-1 h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2"
         >
           <Text className="text-[14px] text-soft">{mode === 'dark' ? '☀' : '☾'}</Text>
-          <Text className="text-[9px] font-medium text-dim">
+          <Text numberOfLines={1} className="text-[9px] font-medium text-dim">
             {mode === 'dark' ? '亮色' : '暗色'}
           </Text>
         </PressableRow>

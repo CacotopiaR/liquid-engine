@@ -248,14 +248,15 @@ export function RecipeActionSheet({
                             : 'border-veil/10 bg-veil/[0.03]',
                         )}
                       >
-                        <View className="flex-row items-center gap-2.5">
+                        <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
                           <View
-                            className="h-2.5 w-2.5 rounded-full"
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
                             style={{ backgroundColor: cat.color ?? c.accent }}
                           />
                           <Text
+                            numberOfLines={1}
                             className={cx(
-                              'text-[14px] font-semibold',
+                              'min-w-0 flex-1 text-[14px] font-semibold',
                               active ? 'text-accent' : 'text-ink',
                             )}
                           >
@@ -263,7 +264,7 @@ export function RecipeActionSheet({
                           </Text>
                         </View>
                         {active ? (
-                          <Text className="text-[12px] font-bold text-accent">当前</Text>
+                          <Text className="shrink-0 text-[12px] font-bold text-accent">当前</Text>
                         ) : null}
                       </PressableRow>
                     );
@@ -354,8 +355,10 @@ export function RecipeActionSheet({
                   accessibilityRole="button"
                   className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-veil/10 bg-veil/[0.03] px-4"
                 >
-                  <Text className="text-[14px] font-semibold text-soft">◈ 移动到分类</Text>
-                  <Text className="text-[11px] text-dim">
+                  <Text className="min-w-0 flex-1 text-[14px] font-semibold text-soft" numberOfLines={1}>
+                    ◈ 移动到分类
+                  </Text>
+                  <Text className="max-w-[45%] shrink-0 text-[11px] text-dim" numberOfLines={1}>
                     {categories.find((cat) => cat.id === recipe.categoryId)?.name ?? '未分类'}
                   </Text>
                 </PressableRow>

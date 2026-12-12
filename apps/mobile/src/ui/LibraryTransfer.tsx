@@ -42,9 +42,11 @@ export function LibraryTransferButtons({
           disabled={busy}
           accessibilityRole="button"
           accessibilityLabel="分享我的配方库"
-          className="h-12 flex-1 items-center justify-center rounded-xl border border-accent/45 bg-accent/[0.10]"
+          className="h-12 min-w-0 flex-1 items-center justify-center rounded-xl border border-accent/45 bg-accent/10 px-2.5"
         >
-          <Text className="text-[12px] font-bold text-accent">↗ 分享我的库</Text>
+          <Text className="text-[12px] font-bold text-accent" numberOfLines={1}>
+            ↗ 分享我的库
+          </Text>
         </PressableRow>
 
         <PressableRow
@@ -52,9 +54,11 @@ export function LibraryTransferButtons({
           disabled={busy}
           accessibilityRole="button"
           accessibilityLabel="导入别人的配方库"
-          className="h-12 flex-1 items-center justify-center rounded-xl border border-veil/15 bg-veil/[0.04]"
+          className="h-12 min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-2.5"
         >
-          <Text className="text-[12px] font-bold text-muted">↙ 导入别人的库</Text>
+          <Text className="text-[12px] font-bold text-soft" numberOfLines={1}>
+            ↙ 导入别人的库
+          </Text>
         </PressableRow>
       </View>
 
@@ -63,10 +67,10 @@ export function LibraryTransferButtons({
         disabled={busy}
         accessibilityRole="button"
         accessibilityLabel="备份 JSON 和 CSV 到本地下载目录"
-        className="mt-2 h-12 items-center justify-center rounded-xl border border-balanced/35 bg-balanced/[0.08]"
+        className="mt-2 h-12 items-center justify-center rounded-xl border border-balanced/35 bg-balanced/[0.08] px-3"
       >
-        <Text className="text-[12px] font-semibold text-balanced">
-          ↓ 一键备份至 Downloads/LiquidEngine（JSON + CSV）
+        <Text className="text-[12px] font-semibold text-balanced" numberOfLines={1}>
+          ↓ 备份至 Downloads/LiquidEngine (JSON/CSV)
         </Text>
       </PressableRow>
 

@@ -155,8 +155,6 @@ export function IngredientLibrary({
   backLabel?: string;
   onBack?: () => void;
 } = {}): React.JSX.Element {
-  const c = useThemeColors();
-  const glow = useGlow();
   const ingredients = useLiquidStore((s) => s.ingredients);
   const customTags = useLiquidStore((s) => s.aromaTags);
   const shelfIds = useLiquidStore((s) => s.shelfIds);
@@ -407,7 +405,7 @@ export function IngredientLibrary({
               }
               active={shelfFilter === f.value}
               onPress={() => changeShelfFilter(f.value)}
-              className="flex-1"
+              className="min-w-0 flex-1"
             />
           ))}
         </View>
@@ -420,13 +418,14 @@ export function IngredientLibrary({
           <PressableRow
             onPress={() => changeCategoryFilter('all')}
             className={cx(
-              'h-8 items-center justify-center rounded-full border px-3',
+              'min-h-[40px] shrink-0 items-center justify-center rounded-xl border px-3',
               categoryFilter === 'all'
-                ? 'border-accent/65 bg-accent/15'
-                : 'border-veil/10 bg-veil/[0.03]',
+                ? 'border-accent/65 bg-accent/12'
+                : 'border-line bg-surface',
             )}
           >
             <Text
+              numberOfLines={1}
               className={cx(
                 'text-[11px] font-semibold',
                 categoryFilter === 'all' ? 'text-accent' : 'text-muted',
@@ -442,13 +441,14 @@ export function IngredientLibrary({
                 key={cat}
                 onPress={() => changeCategoryFilter(active ? 'all' : cat)}
                 className={cx(
-                  'h-8 items-center justify-center rounded-full border px-3',
+                  'min-h-[40px] shrink-0 items-center justify-center rounded-xl border px-3',
                   active
-                    ? 'border-accent/65 bg-accent/15'
-                    : 'border-veil/10 bg-veil/[0.03]',
+                    ? 'border-accent/65 bg-accent/12'
+                    : 'border-line bg-surface',
                 )}
               >
                 <Text
+                  numberOfLines={1}
                   className={cx(
                     'text-[11px] font-semibold',
                     active ? 'text-accent' : 'text-muted',
@@ -462,33 +462,35 @@ export function IngredientLibrary({
         </ScrollView>
 
         {/* 主动作：新建原料 + 拍照识酒入库 */}
-        <View className="flex-row gap-2.5">
-          <View className="flex-1" style={glow(c.accent, 16, 0.3)}>
-            <PressableRow
-              onPress={startNew}
-              accessibilityRole="button"
-              className="h-[48px] flex-row items-center justify-center gap-1.5 rounded-2xl bg-accent"
-            >
-              <Text className="text-[17px] font-bold leading-5 text-on-accent">＋</Text>
-              <Text className="text-[14px] font-bold text-on-accent">新建原料</Text>
-            </PressableRow>
-          </View>
+        <View className="flex-row gap-2">
+          <PressableRow
+            onPress={startNew}
+            accessibilityRole="button"
+            className="h-[48px] min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-accent px-3"
+          >
+            <Text className="text-[17px] font-bold leading-5 text-on-accent">＋</Text>
+            <Text className="text-[14px] font-bold text-on-accent" numberOfLines={1}>
+              新建原料
+            </Text>
+          </PressableRow>
 
           <PressableRow
             onPress={openScan}
             testID="open-bottle-scan"
             accessibilityRole="button"
-            className="h-[48px] flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl border border-accent/55 bg-accent/[0.10]"
+            className="h-[48px] min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-accent/50 bg-accent/10 px-3"
           >
             <Text className="text-[14px]">📷</Text>
-            <Text className="text-[14px] font-bold text-accent">拍照识酒</Text>
+            <Text className="text-[14px] font-bold text-accent" numberOfLines={1}>
+              拍照识酒
+            </Text>
           </PressableRow>
         </View>
 
         <View className="flex-row gap-1.5">
           <PressableRow
             onPress={putAllMatchedOnShelf}
-            className="h-9 flex-1 items-center justify-center rounded-xl border border-veil/10 bg-veil/[0.03] px-2"
+            className="h-9 min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-2"
           >
             <Text className="text-[10px] font-semibold text-soft" numberOfLines={1}>
               {deferredQuery.trim() === '' && categoryFilter === 'all'
@@ -498,21 +500,27 @@ export function IngredientLibrary({
           </PressableRow>
           <PressableRow
             onPress={handleClearShelf}
-            className="h-9 flex-1 items-center justify-center rounded-xl border border-veil/10 bg-veil/[0.03] px-2"
+            className="h-9 min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-2"
           >
-            <Text className="text-[10px] font-semibold text-muted">清空酒架</Text>
+            <Text className="text-[10px] font-semibold text-muted" numberOfLines={1}>
+              清空酒架
+            </Text>
           </PressableRow>
           <PressableRow
             onPress={expandAll}
-            className="h-9 items-center justify-center rounded-xl border border-veil/[0.08] bg-veil/[0.02] px-3"
+            className="h-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-2.5"
           >
-            <Text className="text-[10px] font-semibold text-muted">展开</Text>
+            <Text className="text-[10px] font-semibold text-muted" numberOfLines={1}>
+              展开
+            </Text>
           </PressableRow>
           <PressableRow
             onPress={collapseAll}
-            className="h-9 items-center justify-center rounded-xl border border-veil/[0.08] bg-veil/[0.02] px-3"
+            className="h-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-2.5"
           >
-            <Text className="text-[10px] font-semibold text-muted">收起</Text>
+            <Text className="text-[10px] font-semibold text-muted" numberOfLines={1}>
+              收起
+            </Text>
           </PressableRow>
         </View>
 
@@ -535,8 +543,6 @@ export function IngredientLibrary({
       changeShelfFilter,
       categoryFilter,
       changeCategoryFilter,
-      glow,
-      c.accent,
       startNew,
       openScan,
       putAllMatchedOnShelf,
@@ -653,18 +659,18 @@ const CategoryHeaderRow = React.memo(function CategoryHeaderRow({
       accessibilityRole="button"
       accessibilityState={{ expanded: !collapsed }}
       accessibilityLabel={`${collapsed ? '展开' : '收起'}${CATEGORY_LABELS_ZH[cat]}，共 ${total} 种`}
-      className="mt-3 mb-1 min-h-[44px] flex-row items-center gap-2.5 rounded-xl border border-veil/[0.06] bg-veil/[0.02] px-3"
+      className="mt-3 mb-1 min-h-[44px] flex-row items-center gap-2 rounded-xl border border-line bg-surface px-3"
     >
-      <Text className="w-4 text-center text-[11px] text-accent">
+      <Text className="w-4 shrink-0 text-center text-[11px] text-accent">
         {collapsed ? '▸' : '▾'}
       </Text>
-      <Text className="flex-1 text-[12px] font-bold text-soft">
+      <Text className="min-w-0 flex-1 text-[12px] font-bold text-soft" numberOfLines={1}>
         {CATEGORY_LABELS_ZH[cat]}
         <Text className="text-[10px] font-normal text-dim">
           {`  · ${CATEGORY_LABELS_EN[cat]}`}
         </Text>
       </Text>
-      <Mono className="text-[10px] text-dim">
+      <Mono className="shrink-0 text-[10px] text-dim">
         {collapsed ? `${total} 种` : `${shown} / ${total}`}
       </Mono>
     </PressableRow>
@@ -684,6 +690,7 @@ const IngredientRow = React.memo(function IngredientRow({
   onEdit: (ingredient: Ingredient) => void;
   onToggleShelf: (id: string) => void;
 }): React.JSX.Element {
+  const c = useThemeColors();
   const source = ingredient.provenance?.source;
   const lowConfidence = (ingredient.provenance?.confidence ?? 1) < 0.75;
 
@@ -698,29 +705,32 @@ const IngredientRow = React.memo(function IngredientRow({
   return (
     <View
       className={cx(
-        'mb-3 overflow-hidden rounded-2xl border',
-        onShelf ? 'border-accent/30 bg-surface/80' : 'border-veil/10 bg-surface/80',
+        'mb-3 overflow-hidden rounded-2xl border bg-surface',
+        onShelf ? 'border-accent/40' : 'border-line',
       )}
     >
-      {/* 条目本体：点哪都能进编辑，不再只有一个小按钮 */}
       <PressableRow
         onPress={handleEdit}
         accessibilityRole="button"
         accessibilityLabel={`编辑 ${ingredient.name}`}
-        className="gap-2 px-4 pt-4 pb-3"
+        className="gap-2 px-4 pt-3.5 pb-3"
       >
-        <View className="flex-row flex-wrap items-center gap-1.5">
-          <Text className="shrink text-[16px] font-bold text-ink">{ingredient.name}</Text>
-          {ingredient.isCustom ? <RowTag label="自建" color="#00F2FE" /> : null}
-          {ingredient.isHomemade ? <RowTag label="自制" color="#B26CFF" /> : null}
+        <View className="min-w-0 flex-row flex-wrap items-center gap-1.5">
+          <Text className="min-w-0 shrink text-[15px] font-bold text-ink" numberOfLines={1}>
+            {ingredient.name}
+          </Text>
+          {ingredient.isCustom ? <RowTag label="自建" color={c.accent} /> : null}
+          {ingredient.isHomemade ? <RowTag label="自制" color={c.spiritForward} /> : null}
           {source && source !== 'user' && source !== 'builtin' ? (
-            <RowTag label={source === 'curated' ? '人工整理' : source} color="#7A8CA6" />
+            <RowTag label={source === 'curated' ? '人工整理' : source} color={c.dim} />
           ) : null}
-          {lowConfidence ? <RowTag label="数值待核" color="#FFB020" /> : null}
+          {lowConfidence ? <RowTag label="数值待核" color={c.tooSweet} /> : null}
         </View>
 
         {ingredient.nameEn ? (
-          <Text className="text-[11px] text-dim">{ingredient.nameEn}</Text>
+          <Text className="text-[11px] text-dim" numberOfLines={1}>
+            {ingredient.nameEn}
+          </Text>
         ) : null}
 
         <View className="mt-1 flex-row flex-wrap gap-x-4 gap-y-1.5">

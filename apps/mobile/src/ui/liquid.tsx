@@ -1,14 +1,10 @@
 /**
- * LiquidEngine 深色液态 UI 基础件 —— NativeWind 版。
+ * LiquidEngine 高对比度暗色工作台 UI 基础件 —— NativeWind 版。
  *
- * 服务 RecipeEditor / BatchGenerator / IngredientLibrary 三屏，
- * 不动原来的 StyleSheet 组件（primitives / inputs / Slider），
- * 免得把还没改版的页面一起带偏。
- *
- * 设计语言：
- *   - 底 #0B0F17，玻璃面 #121824/80 + white/10 发丝边
- *   - 主色电光青 #00F2FE，用 shadow 做「辉光」而不是叠图片
- *   - 所有数字用等宽（Mono），吧台扫一眼就能对齐小数点
+ * 设计语言（克制工作台风格，严禁霓虹光晕与杂乱渐变）：
+ *   - 深炭黑背景 #09090B，微浮起卡片 #121215，低对比 1px 极细描边 #24242A
+ *   - 高对比主文字 #F4F4F6 + 弱化副文字 + 暖金/琥珀强调色 #E5A83B
+ *   - 关键理化数值（ABV、Brix、TA、ml、g 等）统一使用 tabular-nums 等宽排版
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -42,64 +38,59 @@ export const MONO_FONT = Platform.select({
   default: 'monospace',
 });
 
+export const TABULAR_NUMS_STYLE: TextStyle = {
+  fontVariant: ['tabular-nums'],
+};
+
 const MONO_STYLE: TextStyle = {
   fontFamily: MONO_FONT,
   fontVariant: ['tabular-nums'],
 };
 
-/** 等宽数字。className 里继续写 font-mono 也有效（web 端由 Tailwind 兜底）。 */
+/** 等宽数字（tabular-nums）。className 里同步叠加 font-mono tabular-nums（web/native 双端一致）。 */
 export function Mono({
   className,
   style,
   ...rest
 }: TextProps & { className?: string }): React.JSX.Element {
-  return <Text {...rest} className={cx('font-mono', className)} style={[MONO_STYLE, style]} />;
+  return (
+    <Text
+      {...rest}
+      className={cx('font-mono tabular-nums', className)}
+      style={[MONO_STYLE, style]}
+    />
+  );
 }
 
 /**
- * 辉光 —— Android 用 elevation，iOS 用 shadow。
- *
- * ⚠️ 亮色主题下辉光必须大幅减弱：暗底上的光晕是「发光」，
- * 白底上的同色光晕看起来像没擦干净的污渍。所以这里按模式自动降档，
- * 组件里继续传原来的强调色即可，不用每处判断主题。
+ * 暗色工作台严禁高饱和霓虹光晕。
+ * 保留 `useGlow` / `glow` 签名以兼容已有调用方，统一返回极克制的无光晕占位样式
+ * （亮色模式下仅保留极轻中性投影以区分卡片层级）。
  */
+const NO_GLOW_STYLE: ViewStyle = {};
+
 export function useGlow(): (color: string, radius?: number, opacity?: number) => ViewStyle {
   const mode = useTheme().mode;
   return useCallback(
-    (color: string, radius = 12, opacity = 0.45): ViewStyle => {
-      const env = Platform.OS === 'ios' ? radius : 0;
+    (_color: string, _radius = 12, _opacity = 0.45): ViewStyle => {
       if (mode === 'light') {
-        // 亮色：压到 1/3，半径减半 —— 只留一点色感，不产生脏边
         return {
-          shadowColor: color,
-          shadowOpacity: opacity * 0.33,
-          shadowRadius: env * 0.5,
-          shadowOffset: { width: 0, height: 0 },
-          elevation: 2,
+          shadowColor: '#000000',
+          shadowOpacity: 0.06,
+          shadowRadius: Platform.OS === 'ios' ? 4 : 0,
+          shadowOffset: { width: 0, height: 1 },
+          elevation: 1,
         };
       }
-      return {
-        shadowColor: color,
-        shadowOpacity: opacity,
-        shadowRadius: radius,
-        shadowOffset: { width: 0, height: 0 },
-        elevation: 4,
-      };
+      return NO_GLOW_STYLE;
     },
     [mode],
   );
 }
 
-/** 不依赖主题的静态辉光（暗色基线），给极少数拿不到 hook 的地方用 */
-export function glow(color: string, radius = 12, opacity = 0.45): ViewStyle {
-  const env = Platform.OS === 'ios' ? radius : 0;
-  return {
-    shadowColor: color,
-    shadowOpacity: opacity,
-    shadowRadius: env || undefined,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 4,
-  };
+/** 兼容导出：严禁暗色霓虹光晕，统一返回空样式 */
+export function glow(_color: string, _radius = 12, _opacity = 0.45): ViewStyle {
+  return NO_GLOW_STYLE;
 }
 
 /** 平衡状态 → 状态色。颜色跟主题走，所以是 hook。 */
@@ -119,7 +110,7 @@ export function useVerdictColors(): Readonly<Record<BalanceVerdict, string>> {
 
 // ———————————————————— 容器 ————————————————————
 
-/** 玻璃卡：圆角 2xl、80% 透明面、白色 10% 边 */
+/** 工作台卡片：微浮起底色 + 低对比 1px 极细描边 */
 export function GlassCard({
   children,
   className,
@@ -134,7 +125,7 @@ export function GlassCard({
   return (
     <View
       testID={testID}
-      className={cx('rounded-2xl border border-veil/10 bg-surface/90 p-5', className)}
+      className={cx('rounded-2xl border border-line bg-surface p-4', className)}
       style={style}
     >
       {children}
@@ -192,7 +183,7 @@ export function PressableRow({
   );
 }
 
-/** 选项胶囊：选中态是青色描边 + 半透明填充，不铺满，避免整屏发亮 */
+/** 选项胶囊：选中态为暖金极细描边 + 克制低饱和填充 */
 export function Pill({
   label,
   hint,
@@ -216,23 +207,24 @@ export function Pill({
       accessibilityState={{ selected: active }}
       className={cx(
         'min-h-12 min-w-[48px] items-center justify-center rounded-xl border px-3.5 py-2',
-        active
-          ? 'border-accent/70 bg-accent/10'
-          : 'border-veil/10 bg-veil/[0.03]',
+        active ? 'border-accent/65 bg-accent/12' : 'border-line bg-surface-2',
         className,
       )}
     >
       <Text
+        numberOfLines={1}
         className={cx(
           'text-[13px] font-semibold',
           active ? 'text-accent' : 'text-muted',
         )}
+        style={TABULAR_NUMS_STYLE}
       >
         {label}
       </Text>
       {hint ? (
         <Text
-          className={cx('mt-0.5 text-[10px]', active ? 'text-accent/70' : 'text-dim')}
+          numberOfLines={1}
+          className={cx('mt-0.5 text-[10px]', active ? 'text-accent/75' : 'text-dim')}
         >
           {hint}
         </Text>
@@ -427,12 +419,12 @@ export function SearchInput({
   return (
     <View
       className={cx(
-        'h-12 flex-row items-center rounded-xl border bg-veil/[0.03] pl-3.5 pr-2',
-        focused ? 'border-accent/70' : 'border-veil/10',
+        'h-12 flex-row items-center rounded-xl border bg-surface pl-3.5 pr-2',
+        focused ? 'border-accent/70' : 'border-line',
         className,
       )}
     >
-      <Text className="mr-2 text-[14px] text-dim">⌕</Text>
+      <Text className="mr-2 shrink-0 text-[14px] text-dim">⌕</Text>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -443,14 +435,14 @@ export function SearchInput({
         onBlur={() => setFocused(false)}
         testID={testID}
         returnKeyType="search"
-        className="flex-1 text-[14px] text-ink"
+        className="min-w-0 flex-1 text-[14px] text-ink"
       />
       {value.length > 0 ? (
         <PressableRow
           onPress={() => onChangeText('')}
           accessibilityRole="button"
           accessibilityLabel="清空搜索"
-          className="h-8 w-8 items-center justify-center rounded-lg bg-veil/[0.06]"
+          className="h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-2"
         >
           <Text className="text-[12px] font-bold text-muted">✕</Text>
         </PressableRow>
@@ -466,7 +458,7 @@ export function DashedLine({ className }: { className?: string }): React.JSX.Ele
   return <View className={cx('border-t border-dashed border-veil/15', className)} />;
 }
 
-/** 空状态：不给整页留白，给一个带辉光的图标位 */
+/** 空状态：克制暗色工作台占位卡 */
 export function ScreenEmpty({
   title,
   hint,
@@ -478,13 +470,10 @@ export function ScreenEmpty({
 }): React.JSX.Element {
   return (
     <View className="flex-1 items-center justify-center bg-bg px-8">
-      <View
-        className="h-14 w-14 items-center justify-center rounded-2xl border border-accent/30 bg-accent/10"
-        style={glow('#00F2FE', 16, 0.25)}
-      >
+      <View className="h-14 w-14 items-center justify-center rounded-2xl border border-accent/35 bg-surface">
         <Text className="text-[22px] text-accent">{icon}</Text>
       </View>
-      <Text className="mt-5 text-[16px] font-semibold text-ink">{title}</Text>
+      <Text className="mt-5 text-center text-[16px] font-semibold text-ink">{title}</Text>
       {hint ? (
         <Text className="mt-2 text-center text-[12px] leading-5 text-muted">{hint}</Text>
       ) : null}

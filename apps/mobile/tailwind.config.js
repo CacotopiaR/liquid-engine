@@ -24,20 +24,27 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // 底层
+        // 底层（暗色工作台：深炭黑背景 / 微浮起卡片 / 次级抬升 / 低对比 1px 描边）
         bg: 'rgb(var(--c-bg) / <alpha-value>)',
         surface: 'rgb(var(--c-surface) / <alpha-value>)',
         'surface-2': 'rgb(var(--c-surface-2) / <alpha-value>)',
         line: 'rgb(var(--c-line) / <alpha-value>)',
 
-        // 文字
+        // 工作台语义别名（指向同一组主题变量，保证暗/亮双主题零漂移）
+        'workbench-bg': 'rgb(var(--c-bg) / <alpha-value>)',
+        'workbench-card': 'rgb(var(--c-surface) / <alpha-value>)',
+        'workbench-elevated': 'rgb(var(--c-surface-2) / <alpha-value>)',
+        'workbench-border': 'rgb(var(--c-line) / <alpha-value>)',
+        'workbench-gold': 'rgb(var(--c-accent) / <alpha-value>)',
+
+        // 文字（高对比主文字 + 克制弱化副文字）
         ink: 'rgb(var(--c-ink) / <alpha-value>)',
         soft: 'rgb(var(--c-soft) / <alpha-value>)',
         muted: 'rgb(var(--c-muted) / <alpha-value>)',
         dim: 'rgb(var(--c-dim) / <alpha-value>)',
         faint: 'rgb(var(--c-faint) / <alpha-value>)',
 
-        // 主色
+        // 主色（暖金 / 琥珀强调色，严禁高饱和霓虹）
         accent: 'rgb(var(--c-accent) / <alpha-value>)',
         'accent-soft': 'rgb(var(--c-accent-soft) / <alpha-value>)',
         'accent-deep': 'rgb(var(--c-accent-deep) / <alpha-value>)',

@@ -102,11 +102,11 @@ export const verdictColor = makeVerdictColor(makePalette(DARK_THEME.hex));
 /** 主色底上的深色字（暗色主题）/ 白字（亮色主题） */
 export const onAccent = DARK_THEME.hex.onAccent;
 
-/** 强调色浅填充。随主题走时改用 `withAlpha(p.accent, 0.10)` */
-export const accentWash = 'rgba(0, 242, 254, 0.10)';
-export const accentWashStrong = 'rgba(0, 242, 254, 0.16)';
+/** 强调色浅填充（暖金 / 琥珀）。随主题走时改用 `withAlpha(p.accent, 0.10)` */
+export const accentWash = 'rgba(229, 168, 59, 0.10)';
+export const accentWashStrong = 'rgba(229, 168, 59, 0.16)';
 /** 警示条底色 */
-export const warnWash = 'rgba(255, 176, 32, 0.10)';
+export const warnWash = 'rgba(224, 134, 59, 0.12)';
 
 /** 把 hex 加上透明度，生成 rgba() —— 用于 NativeWind 到不了的地方（渐变、阴影） */
 export function withAlpha(hex: string, alpha: number): string {

@@ -1,3 +1,36 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* LiquidEngine 高对比度暗色工作台默认变量兜底（与 src/theme/palette.ts 保持单一真源同步） */
+:root {
+  --c-bg: 9 9 11;
+  --c-surface: 18 18 21;
+  --c-surface-2: 24 24 29;
+  --c-line: 36 36 42;
+
+  --c-ink: 244 244 246;
+  --c-soft: 196 196 204;
+  --c-muted: 148 148 161;
+  --c-dim: 113 113 126;
+  --c-faint: 82 82 94;
+
+  --c-accent: 229 168 59;
+  --c-accent-soft: 242 198 109;
+  --c-accent-deep: 168 117 30;
+  --c-on-accent: 13 11 7;
+
+  --c-balanced: 52 199 139;
+  --c-too-sour: 224 93 111;
+  --c-too-sweet: 224 134 59;
+  --c-spirit-forward: 167 139 250;
+  --c-watery: 104 152 232;
+
+  --c-veil: 255 255 255;
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

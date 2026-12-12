@@ -22,22 +22,24 @@ export function BackBar({
   right?: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <View className="flex-row items-center justify-between gap-3">
+    <View className="flex-row items-center justify-between gap-2">
       <PressableRow
         onPress={onBack}
         accessibilityRole="button"
         accessibilityLabel={label}
-        className="h-10 flex-row items-center gap-1.5 rounded-xl border border-veil/10 bg-veil/[0.04] pl-2.5 pr-3.5"
+        className="min-h-[44px] shrink-0 flex-row items-center gap-1.5 rounded-xl border border-line bg-surface pl-2.5 pr-3"
       >
         <Text className="text-[15px] leading-5 text-accent">‹</Text>
-        <Text className={cx('text-[12px] font-semibold text-soft')}>{label}</Text>
+        <Text className={cx('text-[12px] font-semibold text-soft')} numberOfLines={1}>
+          {label}
+        </Text>
       </PressableRow>
       {title ? (
-        <Text className="flex-1 text-right text-[11px] text-dim" numberOfLines={1}>
+        <Text className="min-w-0 flex-1 text-right text-[11px] text-dim" numberOfLines={1}>
           {title}
         </Text>
       ) : null}
-      {right}
+      {right ? <View className="shrink-0">{right}</View> : null}
     </View>
   );
 }

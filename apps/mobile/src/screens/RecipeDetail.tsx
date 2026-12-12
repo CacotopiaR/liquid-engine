@@ -50,9 +50,10 @@ import {
   Mono,
   PressableRow,
   ScreenEmpty,
-  useGlow,
+  TABULAR_NUMS_STYLE,
   useVerdictColors,
 } from '../ui/liquid';
+import { splitBilingualRecipeName } from '../utils/recipeDisplay';
 import { useThemeColors } from '../theme/ThemeProvider';
 
 function fmt(value: number, digits = 1): string {
@@ -84,7 +85,6 @@ export function RecipeDetail({
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 }): React.JSX.Element {
   const c = useThemeColors();
-  const glow = useGlow();
   const verdictColors = useVerdictColors();
   const familyColor = useFamilyColor();
 
@@ -237,21 +237,22 @@ export function RecipeDetail({
   const versionLabel = resolveVersionLabel(recipe);
   const variantType = resolveVariantType(recipe);
   const isMultiVersion = familyVariants.length > 1;
+  const bilingualTitle = splitBilingualRecipeName(recipe.name);
 
   return (
     <View className="flex-1 bg-bg">
       <ScrollView
         className="flex-1"
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 20,
+          paddingHorizontal: 16,
+          paddingTop: 16,
           paddingBottom: 32,
-          gap: 16,
+          gap: 14,
         }}
       >
         <BackBar
           label={backLabel}
-          title={recipe.name}
+          title={bilingualTitle.primary}
           onBack={onBack}
           right={
             <PressableRow
@@ -259,36 +260,45 @@ export function RecipeDetail({
               testID="detail-actions-button"
               accessibilityRole="button"
               accessibilityLabel="打开配方操作面板"
-              className="h-12 min-w-[48px] flex-row items-center justify-center rounded-xl border border-veil/15 bg-veil/[0.04] px-3.5"
+              className="h-12 min-w-[48px] shrink-0 flex-row items-center justify-center rounded-xl border border-line bg-surface px-3"
             >
-              <Text className="text-[13px] font-bold text-soft">⋯ 操作</Text>
+              <Text className="text-[13px] font-bold text-soft" numberOfLines={1}>
+                ⋯ 操作
+              </Text>
             </PressableRow>
           }
         />
 
         {/* 标题与元信息（成品配方头部集成参数化矢量酒液缩略图） */}
-        <View className="flex-row items-start gap-3.5">
+        <View className="flex-row items-start gap-3">
           {!isSop && visualSpec ? (
-            <View className="h-[92px] w-[84px] shrink-0 items-center justify-center rounded-2xl border border-veil/10 bg-surface/95">
+            <View className="h-[88px] w-[78px] shrink-0 items-center justify-center rounded-2xl border border-line bg-surface">
               <CocktailGlassThumbnail
                 spec={visualSpec}
-                size={76}
+                size={72}
                 testID="detail-cocktail-thumbnail"
               />
             </View>
           ) : null}
 
-          <View className="min-w-0 flex-1 gap-1.5">
-            <Eyebrow>{isSop ? 'Homemade Component · SOP Detail' : 'Liquid Engine · Recipe Detail'}</Eyebrow>
-            <Text className="text-[26px] font-bold tracking-tight text-ink">{recipe.name}</Text>
-            <View className="mt-1 flex-row flex-wrap items-center gap-2">
-              <View className="rounded-full border border-accent/50 bg-accent/[0.12] px-2.5 py-1">
-                <Text className="text-[10px] font-bold text-accent">
+          <View className="min-w-0 flex-1 gap-1">
+            <Eyebrow>{isSop ? 'Homemade Component · SOP' : 'Liquid Engine · Recipe'}</Eyebrow>
+            <Text className="text-[22px] font-bold tracking-tight text-ink" numberOfLines={2}>
+              {bilingualTitle.primary}
+            </Text>
+            {bilingualTitle.secondary ? (
+              <Text className="text-[13px] font-medium text-muted" numberOfLines={1}>
+                {bilingualTitle.secondary}
+              </Text>
+            ) : null}
+            <View className="mt-1 flex-row flex-wrap items-center gap-1.5">
+              <View className="max-w-full rounded-md border border-accent/45 bg-accent/12 px-2 py-0.5">
+                <Text className="text-[10px] font-bold text-accent" numberOfLines={1}>
                   {versionLabel} · {RECIPE_VARIANT_LABELS_ZH[variantType].split(' ')[0]}
                 </Text>
               </View>
               {recipe.isCanonical === true && isMultiVersion ? (
-                <View className="rounded-full border border-too-sweet/50 bg-too-sweet/[0.12] px-2.5 py-1">
+                <View className="shrink-0 rounded-md border border-too-sweet/45 bg-too-sweet/12 px-2 py-0.5">
                   <Text className="text-[10px] font-bold text-too-sweet">主版本</Text>
                 </View>
               ) : null}
@@ -321,9 +331,9 @@ export function RecipeDetail({
         {/* 多版本谱系、一键 Fork 与双版本 Diff 入口 */}
         <GlassCard className="gap-3">
           <View className="flex-row items-center justify-between gap-2">
-            <View className="flex-1 gap-0.5">
+            <View className="min-w-0 flex-1 gap-0.5">
               <Eyebrow>Version Lineage · 版本谱系</Eyebrow>
-              <Text className="text-[12px] text-muted">
+              <Text className="text-[12px] text-muted" numberOfLines={2}>
                 {isMultiVersion
                   ? `同家族共 ${familyVariants.length} 个版本，点选可快速切换`
                   : '单版本酒款，可一键 Fork 派生店版 / 实验 / 预调版本'}
@@ -334,9 +344,11 @@ export function RecipeDetail({
                 onPress={() => void recipeAccess.setCanonical(recipe.id)}
                 testID="detail-set-canonical"
                 accessibilityRole="button"
-                className="min-h-[48px] items-center justify-center rounded-xl border border-too-sweet/40 bg-too-sweet/[0.08] px-3"
+                className="min-h-[48px] shrink-0 items-center justify-center rounded-xl border border-too-sweet/40 bg-too-sweet/10 px-3"
               >
-                <Text className="text-[11px] font-semibold text-too-sweet">设为主版本</Text>
+                <Text className="text-[11px] font-semibold text-too-sweet" numberOfLines={1}>
+                  设为主版本
+                </Text>
               </PressableRow>
             ) : null}
           </View>
@@ -345,17 +357,21 @@ export function RecipeDetail({
             <PressableRow
               onPress={() => recipeAccess.select(parentRecipe.id)}
               accessibilityRole="button"
-              className="min-h-[48px] flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3.5"
+              className="min-h-[48px] flex-row items-center justify-between gap-2 rounded-xl border border-line bg-surface-2 px-3"
             >
-              <Text className="text-[11px] text-muted" numberOfLines={1}>
+              <Text className="min-w-0 flex-1 text-[11px] text-muted" numberOfLines={1}>
                 派生自：{parentRecipe.name} · {resolveVersionLabel(parentRecipe)}
               </Text>
-              <Text className="text-[11px] font-semibold text-accent">查看父版 →</Text>
+              <Text className="shrink-0 text-[11px] font-semibold text-accent">查看父版 →</Text>
             </PressableRow>
           ) : null}
 
           {isMultiVersion ? (
-            <View className="flex-row flex-wrap gap-2">
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingRight: 4 }}
+            >
               {familyVariants.map((v) => {
                 const active = v.id === recipe.id;
                 const vLabel = resolveVersionLabel(v);
@@ -368,34 +384,39 @@ export function RecipeDetail({
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
                     className={cx(
-                      'min-h-[48px] flex-row items-center gap-1.5 rounded-xl border px-3 py-2',
+                      'min-h-[48px] max-w-[240px] shrink-0 flex-row items-center gap-1.5 rounded-xl border px-3 py-2',
                       active
-                        ? 'border-accent/70 bg-accent/15'
-                        : 'border-veil/10 bg-veil/[0.03]',
+                        ? 'border-accent/65 bg-accent/12'
+                        : 'border-line bg-surface-2',
                     )}
                   >
-                    <Text className={cx('text-[12px] font-bold', active ? 'text-accent' : 'text-soft')}>
+                    <Text
+                      numberOfLines={1}
+                      className={cx('min-w-0 shrink text-[12px] font-bold', active ? 'text-accent' : 'text-soft')}
+                    >
                       {vLabel}
                     </Text>
-                    <Text className="text-[10px] text-dim">{vTypeShort}</Text>
+                    <Text className="shrink-0 text-[10px] text-dim">{vTypeShort}</Text>
                     {v.isCanonical === true ? (
-                      <Text className="text-[10px] font-bold text-too-sweet">★</Text>
+                      <Text className="shrink-0 text-[10px] font-bold text-too-sweet">★</Text>
                     ) : null}
                   </PressableRow>
                 );
               })}
-            </View>
+            </ScrollView>
           ) : null}
 
-          <View className="flex-row gap-2.5">
+          <View className="flex-row gap-2">
             <PressableRow
               onPress={() => setForkOpen(true)}
               testID="detail-fork-recipe"
               accessibilityRole="button"
               accessibilityLabel="Fork 派生新版本"
-              className="min-h-[48px] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-too-sweet/50 bg-too-sweet/[0.12] px-3"
+              className="min-h-[48px] min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-xl border border-too-sweet/45 bg-too-sweet/10 px-2.5"
             >
-              <Text className="text-[13px] font-bold text-too-sweet">⑂ Fork 派生新版本</Text>
+              <Text className="text-[12px] font-bold text-too-sweet" numberOfLines={1}>
+                ⑂ Fork 派生
+              </Text>
             </PressableRow>
 
             {isMultiVersion ? (
@@ -404,9 +425,11 @@ export function RecipeDetail({
                 testID="detail-compare-recipe"
                 accessibilityRole="button"
                 accessibilityLabel="同家族版本对比 Diff"
-                className="min-h-[48px] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-accent/50 bg-accent/[0.10] px-3"
+                className="min-h-[48px] min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-xl border border-accent/45 bg-accent/10 px-2.5"
               >
-                <Text className="text-[13px] font-bold text-accent">⇄ 版本对比 Diff</Text>
+                <Text className="text-[12px] font-bold text-accent" numberOfLines={1}>
+                  ⇄ 版本对比 Diff
+                </Text>
               </PressableRow>
             ) : null}
           </View>
@@ -666,57 +689,61 @@ export function RecipeDetail({
         ) : null}
       </ScrollView>
 
-      {/* 单手拇指置底操作区（48dp+ 热区，>= 12dp 间距） */}
-      <View className="flex-row gap-3 border-t border-veil/10 bg-surface px-5 py-3">
+      {/* 单手拇指置底操作区（48dp+ 热区，>= 8dp 间距，360px 防溢出） */}
+      <View className="flex-row gap-2 border-t border-line bg-surface px-4 py-3">
         {isSop ? (
           <>
-            <View className="flex-1" style={glow(c.accent, 14, 0.3)}>
-              <PressableRow
-                onPress={() => handleEdit(recipe)}
-                testID="detail-open-editor"
-                accessibilityRole="button"
-                className="min-h-[52px] items-center justify-center rounded-2xl bg-accent px-4"
-              >
-                <Text className="text-[15px] font-bold text-on-accent">✎ 编辑成分与工序</Text>
-              </PressableRow>
-            </View>
+            <PressableRow
+              onPress={() => handleEdit(recipe)}
+              testID="detail-open-editor"
+              accessibilityRole="button"
+              className="min-h-[52px] min-w-0 flex-1 items-center justify-center rounded-xl bg-accent px-3"
+            >
+              <Text className="text-[14px] font-bold text-on-accent" numberOfLines={1}>
+                ✎ 编辑成分与工序
+              </Text>
+            </PressableRow>
             <PressableRow
               onPress={() => setSheetOpen(true)}
               testID="detail-more-actions"
               accessibilityRole="button"
               accessibilityLabel="更多操作"
-              className="min-h-[52px] min-w-[112px] items-center justify-center rounded-2xl border border-veil/15 bg-veil/[0.04] px-4"
+              className="min-h-[52px] min-w-[96px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 px-3"
             >
-              <Text className="text-[14px] font-semibold text-ink">⋯ 更多操作</Text>
+              <Text className="text-[13px] font-semibold text-soft" numberOfLines={1}>
+                ⋯ 更多
+              </Text>
             </PressableRow>
           </>
         ) : (
           <>
-            <View className="flex-1" style={recipe.lines.length > 0 ? glow(c.accent, 14, 0.3) : undefined}>
-              <PressableRow
-                onPress={() => {
-                  if (recipe.lines.length === 0) return;
-                  handleBatch(recipe);
-                }}
-                disabled={recipe.lines.length === 0}
-                testID="detail-open-batch"
-                accessibilityRole="button"
-                className={cx(
-                  'min-h-[52px] items-center justify-center rounded-2xl bg-accent px-3',
-                  recipe.lines.length === 0 && 'opacity-45',
-                )}
-              >
-                <Text className="text-[14px] font-bold text-on-accent">⊞ 备料 / Pre-batch</Text>
-              </PressableRow>
-            </View>
+            <PressableRow
+              onPress={() => {
+                if (recipe.lines.length === 0) return;
+                handleBatch(recipe);
+              }}
+              disabled={recipe.lines.length === 0}
+              testID="detail-open-batch"
+              accessibilityRole="button"
+              className={cx(
+                'min-h-[52px] min-w-0 flex-1 items-center justify-center rounded-xl bg-accent px-2.5',
+                recipe.lines.length === 0 && 'opacity-45',
+              )}
+            >
+              <Text className="text-[13px] font-bold text-on-accent" numberOfLines={1}>
+                ⊞ 备料预调
+              </Text>
+            </PressableRow>
 
             <PressableRow
               onPress={() => handleEdit(recipe)}
               testID="detail-open-editor"
               accessibilityRole="button"
-              className="min-h-[52px] flex-1 items-center justify-center rounded-2xl border border-accent/45 bg-accent/[0.08] px-3"
+              className="min-h-[52px] min-w-0 flex-1 items-center justify-center rounded-xl border border-accent/45 bg-accent/10 px-2.5"
             >
-              <Text className="text-[14px] font-bold text-accent">✎ 编辑配方</Text>
+              <Text className="text-[13px] font-bold text-accent" numberOfLines={1}>
+                ✎ 编辑配方
+              </Text>
             </PressableRow>
 
             <PressableRow
@@ -724,7 +751,7 @@ export function RecipeDetail({
               testID="detail-more-actions"
               accessibilityRole="button"
               accessibilityLabel="更多操作"
-              className="min-h-[52px] w-[52px] items-center justify-center rounded-2xl border border-veil/15 bg-veil/[0.04]"
+              className="min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2"
             >
               <Text className="text-[16px] font-bold text-soft">⋯</Text>
             </PressableRow>
@@ -758,8 +785,10 @@ export function RecipeDetail({
 
 function DetailChip({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <View className="rounded-full border border-veil/10 bg-veil/[0.03] px-2.5 py-1">
-      <Text className="text-[10px] text-muted">{children}</Text>
+    <View className="max-w-full rounded-md border border-line bg-surface-2 px-2 py-0.5">
+      <Text className="text-[10px] text-muted" numberOfLines={1} style={TABULAR_NUMS_STYLE}>
+        {children}
+      </Text>
     </View>
   );
 }
@@ -776,19 +805,21 @@ function MetricBlock({
   accent?: boolean;
 }): React.JSX.Element {
   return (
-    <View className="flex-1 gap-1">
-      <View className="flex-row items-baseline gap-0.5">
+    <View className="min-w-0 flex-1 gap-1">
+      <View className="min-w-0 flex-row items-baseline gap-0.5">
         <Mono
+          numberOfLines={1}
+          adjustsFontSizeToFit
           className={cx(
-            'text-[26px] font-semibold tracking-tight',
+            'min-w-0 shrink text-[22px] font-semibold tracking-tight',
             accent ? 'text-accent' : 'text-ink',
           )}
         >
           {value}
         </Mono>
-        <Mono className="text-[11px] text-dim">{unit}</Mono>
+        <Mono className="shrink-0 text-[11px] text-dim">{unit}</Mono>
       </View>
-      <Text className="text-[10px] font-semibold uppercase tracking-[1.6px] text-dim">
+      <Text className="text-[10px] font-semibold uppercase tracking-[1.4px] text-dim" numberOfLines={1}>
         {label}
       </Text>
     </View>

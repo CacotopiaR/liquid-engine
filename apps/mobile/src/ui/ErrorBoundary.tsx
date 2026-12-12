@@ -29,11 +29,11 @@ import { makePalette, radius, spacing, typography } from '../theme/tokens';
  * 暗色底在亮色主题下虽然突兀，但「突兀但能看见错误」远好过「白屏」。
  */
 const palette = makePalette({
-  bg: '#0B0F17', surface: '#121824', surface2: '#182033', line: '#1E2A3A',
-  ink: '#E8F0FF', soft: '#A9B7CC', muted: '#8A9BB4', dim: '#7A8CA6', faint: '#5A6880',
-  accent: '#00F2FE', accentSoft: '#7DF9FF', accentDeep: '#0B8FA0', onAccent: '#041014',
-  balanced: '#34D399', tooSour: '#FF2D78', tooSweet: '#FFB020',
-  spiritForward: '#B26CFF', watery: '#5B8DEF', veil: '#FFFFFF',
+  bg: '#09090B', surface: '#121215', surface2: '#18181D', line: '#24242A',
+  ink: '#F4F4F6', soft: '#C4C4CC', muted: '#9494A1', dim: '#71717E', faint: '#52525E',
+  accent: '#E5A83B', accentSoft: '#F2C66D', accentDeep: '#A8751E', onAccent: '#0D0B07',
+  balanced: '#34C78B', tooSour: '#E05D6F', tooSweet: '#E0863B',
+  spiritForward: '#A78BFA', watery: '#6898E8', veil: '#FFFFFF',
 } as never);
 
 interface Props {
