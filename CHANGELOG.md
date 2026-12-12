@@ -2,6 +2,27 @@
 
 All notable changes to Liquid Engine are documented in this file.
 
+## [v0.3.0] - 2026-12-13
+
+Android APK (`versionCode 13`, `versionName 0.3.0`)
+
+### Added
+- **参数化 SVG 鸡尾酒缩略图引擎 (`CocktailGlassThumbnail` / `cocktailVisual`)**：基于酒体颜色、浑浊度、冰块形态、杯型与装饰物实时生成矢量酒杯缩略图，零外部图片依赖。
+- **一等配方变体、分支克隆与理化对比 (`RecipeCompareScreen` / `ForkRecipeModal` / `diffRecipes`)**：支持派生变体、配方家族分组、配料差异与 ABV / Brix / 酸度 / pH 差值对比，并新增 `SCHEMA_VERSION` 1→2 幂等迁移。
+- **两级专业原料分类体系与存量迁移 (`ingredientTaxonomy`)**：将原料分类升级为 9 大专业一级类目与 52 个细分子类，完成 546 条种子数据平滑迁移、幂等 `SCHEMA_VERSION` 2→3 本地迁移、Transfer v3 与新旧双格式 CSV 兼容。
+- **只读原料详情页与操作菜单 (`IngredientDetailView` / `IngredientActionSheet`)**：点击原料卡片进入只读详情页，展示 `tabular-nums` 理化仪表盘、香气标签、储存条件、关联 Prep SOP 入口及可点击反查的关联配方列表；编辑/上下架/复制/删除统一收拢至右上角与卡片 `⋯` 菜单。
+- **无干扰数值直填输入组件 (`DecimalInputField`)**：彻底移除理化参数输入框两侧的加减步进按钮与原生 spinner，采用 `inputMode="decimal"`、防光标跳动与「上方独立标签 + 宽输入区 + 物理隔离右侧单位槽」布局，适配 360px 窄屏零遮挡。
+
+### Changed
+- **深色吧台工作台视觉与 360px 窄屏适配**：重构暗光设计 Token、配方列表卡片信息层级与 360px 窄屏布局，补齐 `recipeDisplay` 基酒与风味摘要展示。
+- **原料库分类筛选与状态保持**：顶部升级为带数量统计的一级大类横滑栏 + 动态展开且隐藏空项的二级子类胶囊栏 + 150ms 防抖模糊搜索，并保持从详情/配方返回后的筛选与滚动位置。
+
+### Release Artifact
+- 文件名：`LiquidEngine-0.3.0.apk`
+- 大小：33.79 MB
+- SHA256：`0FA86C754A242641C9B0EB67050CB07D737BE0ABCAF08D96740C12A168BA1115`
+- 签名：APK Signature Scheme v2 验签通过
+
 ## [v0.2.10] - 2026-12-12
 
 Android APK (`versionCode 12`, `versionName 0.2.10`)
