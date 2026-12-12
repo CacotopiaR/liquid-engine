@@ -37,17 +37,20 @@
 
 ### 3.1 基础原料 / 辅料（`Ingredient`）
 
-允许的 `category` 枚举：
-`spirit` | `liqueur` | `syrup` | `acid_solution` | `clarified_juice` | `bitters` | `modifier` | `dairy`
+- 本地持久化 Schema 已由 `v2` 递增至 **`v3`**（`SCHEMA_VERSION = 3`），导入导出格式同步递增至 **`v3`**（`TRANSFER_VERSION = 3`，完整兼容 `v1` / `v2` 旧格式）。完整两级分类枚举与迁移契约见 [docs/contracts/ingredient-taxonomy.md](./contracts/ingredient-taxonomy.md)。
+- 允许的一级 `category` 枚举（9 大类）：
+  `spirit` | `liqueur` | `wine_fermented` | `acid_juice` | `sweetener_syrup` | `bitters_extract` | `mixer_dairy` | `homemade_prep` | `garnish_dry`
+- `subCategory`（可选但推荐在种子中显式填写）：必须归属于对应 `category` 下的合法二级专业子类（共 52 个子类，真源见 `packages/types/src/ingredient.ts`）。
 
-> **絮凝安全标记（重要）**：当某条非乳制品辅料（如糖类、食品添加剂、蛋清）归类为 `dairy` 时，**必须显式设置 `"isUnclarifiedDairy": false`**；未澄清牛奶、奶油、椰浆、燕麦奶等高蛋白乳制品则必须设置 `"isUnclarifiedDairy": true`，以便与高酸果汁同杯时精确触发感官絮凝预警。
+> **絮凝安全标记（重要）**：未澄清牛奶、奶油、椰浆、燕麦奶等高蛋白乳制品/植物奶应归类为 `mixer_dairy`（`dairy_cream` / `plant_milk`）并设置 `"isUnclarifiedDairy": true`；糖类、香料、添加剂、蛋清等非乳制品辅料已分别迁入 `sweetener_syrup` / `garnish_dry` / `foaming_agent` 且保留 `"isUnclarifiedDairy": false`，确保与高酸果汁同杯时精确触发絮凝预警且零误报。
 
 ```json
 {
   "id": "syrup-lemongrass",
   "name": "自制香茅糖浆",
   "nameEn": "House Lemongrass Syrup",
-  "category": "syrup",
+  "category": "homemade_prep",
+  "subCategory": "house_syrup_cordial",
   "abv": 0,
   "brix": 50,
   "ta": 0.1,
@@ -55,13 +58,14 @@
   "aromaTags": ["citral", "limonene", "vegetal", "gingerol"],
   "isHomemade": true,
   "recipeId": "recipe-sop-lemongrass-syrup",
-  "shelfLifeDays": 14
+  "shelfLifeDays": 14,
+  "storageCondition": "2–4℃ 密封冷藏"
 }
 ```
 
 ### 3.2 商业品牌酒款分片（`RawBrandSeedEntry`）
 
-商业酒款写入 `data/seeds/brands/brands-*.json`，引擎在加载时会自动为其生成 `brand_<slug>` 作为全局 ID，并根据 `category` 与 `abv` 补算缺省的 `brix` / `ta` / `density`（也可手动提供实测 `brix` / `ta`）。
+商业酒款写入 `data/seeds/brands/brands-*.json`，引擎在加载时会自动为其生成 `brand_<slug>` 作为全局 ID，并根据 `category` / `subCategory` 与 `abv` 补算缺省的 `brix` / `ta` / `density`（也可手动提供实测 `brix` / `ta`）。
 
 ```json
 {
@@ -69,6 +73,7 @@
   "nameZh": "君度橙酒",
   "nameEn": "Cointreau",
   "category": "liqueur",
+  "subCategory": "citrus_fruit_liqueur",
   "abv": 40,
   "brix": 28,
   "origin": "France, Angers",

@@ -15,11 +15,12 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  COMPONENT_CATEGORIES,
+  INGREDIENT_CATEGORIES,
+  isSubCategoryOf,
   MODERN_TECHNIQUE_TYPES,
   RECIPE_VARIANT_TYPES,
   TECHNIQUES,
-  type ComponentCategory,
+  type IngredientCategory,
   type ModernTechniqueType,
   type RecipeVariantType,
   type Technique,
@@ -35,7 +36,7 @@ const BRANDS_DIR = join(SEEDS_DIR, 'brands');
 
 const AUTO_FORMAT = process.argv.includes('--format');
 
-const VALID_CATEGORIES = new Set<string>(COMPONENT_CATEGORIES);
+const VALID_CATEGORIES = new Set<string>(INGREDIENT_CATEGORIES);
 const VALID_TECHNIQUES = new Set<string>(TECHNIQUES);
 const VALID_MODERN_TECHNIQUES = new Set<string>(MODERN_TECHNIQUE_TYPES);
 const VALID_VARIANT_TYPES = new Set<string>(RECIPE_VARIANT_TYPES);
@@ -158,6 +159,7 @@ const INGREDIENT_KEYS = new Set([
   'name',
   'nameEn',
   'category',
+  'subCategory',
   'abv',
   'brix',
   'ta',
@@ -169,6 +171,7 @@ const INGREDIENT_KEYS = new Set([
   'vendor',
   'packSizeMl',
   'shelfLifeDays',
+  'storageCondition',
   'notes',
   'isCustom',
   'provenance',
@@ -217,8 +220,15 @@ function validateIngredientArray(
       fail(ctx, '"nameEn" must be a non-empty string when provided');
     }
 
-    if (!isNonEmptyString(row.category) || !VALID_CATEGORIES.has(row.category as ComponentCategory)) {
+    if (!isNonEmptyString(row.category) || !VALID_CATEGORIES.has(row.category as IngredientCategory)) {
       fail(ctx, `invalid category "${String(row.category)}"`);
+    } else if (row.subCategory !== undefined) {
+      if (!isNonEmptyString(row.subCategory) || !isSubCategoryOf(row.subCategory, row.category as IngredientCategory)) {
+        fail(ctx, `invalid subCategory "${String(row.subCategory)}" for category "${row.category}"`);
+      }
+    }
+    if (row.storageCondition !== undefined && typeof row.storageCondition !== 'string') {
+      fail(ctx, '"storageCondition" must be a string when provided');
     }
 
     if (!isFiniteNum(row.abv) || row.abv < 0 || row.abv > 100) fail(ctx, `abv out of range [0, 100]`);
@@ -281,6 +291,7 @@ const BRAND_KEYS = new Set([
   'nameZh',
   'nameEn',
   'category',
+  'subCategory',
   'abv',
   'brix',
   'ta',
@@ -339,6 +350,10 @@ function validateBrandShards(seenSlugs: Map<string, string>): number {
       if (!isNonEmptyString(row.nameEn)) fail(ctx, 'missing non-empty "nameEn"');
       if (!isNonEmptyString(row.category) || !VALID_CATEGORIES.has(row.category)) {
         fail(ctx, `invalid category "${String(row.category)}"`);
+      } else if (row.subCategory !== undefined) {
+        if (!isNonEmptyString(row.subCategory) || !isSubCategoryOf(row.subCategory, row.category as IngredientCategory)) {
+          fail(ctx, `invalid subCategory "${String(row.subCategory)}" for category "${row.category}"`);
+        }
       }
       if (!isFiniteNum(row.abv) || row.abv < 0 || row.abv > 100) fail(ctx, 'abv out of range [0, 100]');
       if (row.brix !== undefined && (!isFiniteNum(row.brix) || row.brix < 0 || row.brix > 100)) {

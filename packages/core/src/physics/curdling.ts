@@ -42,6 +42,7 @@ export function isUnclarifiedDairyIngredient(ing: Ingredient): boolean {
   if (CLARIFIED_DAIRY_RE.test(combinedText)) return false;
 
   if (ing.category === 'dairy') return true;
+  if (ing.subCategory === 'dairy_cream' || ing.subCategory === 'plant_milk') return true;
   if ((ing.allergens ?? []).some((a) => /dairy|milk|soy|乳|奶/i.test(a))) return true;
 
   return UNCLARIFIED_DAIRY_RE.test(combinedText);

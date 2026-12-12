@@ -16,6 +16,7 @@
  * 会在这里全部失败。
  */
 
+import { toCanonicalCategory } from '@liquid/core';
 import { KeyValueDatabase, MemoryStore } from '../src/persistence/database';
 import {
   selectGroupedIngredients,
@@ -98,7 +99,7 @@ describe('selector 引用稳定性（防无限重渲染）', () => {
     useLiquidStore.setState({ ingredients: [...s.ingredients, extra] });
     const second = selectGroupedIngredients(useLiquidStore.getState());
     expect(second).not.toBe(first);
-    expect(second.get(extra.category)!.some((i) => i.id === extra.id)).toBe(true);
+    expect(second.get(toCanonicalCategory(extra.category))!.some((i) => i.id === extra.id)).toBe(true);
   });
 
   it('selectIngredientSearchIndex 对同一状态返回同一实例，原料或标签变更后重建', async () => {

@@ -200,10 +200,18 @@ export const STYLE_RULES: readonly StyleRule[] = [
   { match: ['baijiu'], brix: 0, ta: 0.1, label: '白酒' },
 ];
 
-/** 找不到风格规则时的兜底：按类别给个保守值 */
+/** 找不到风格规则时的兜底：按类别给个保守值（兼容新版 9 大类与旧版 6 类） */
 const CATEGORY_FALLBACK: Readonly<Record<ComponentCategory, { brix: number; ta: number; label: string }>> = {
   spirit: { brix: 0, ta: 0, label: '蒸馏烈酒' },
   liqueur: { brix: 25, ta: 0.15, label: '利口酒（通用推定）' },
+  wine_fermented: { brix: 8, ta: 0.5, label: '葡萄酒 / 发酵酒（通用推定）' },
+  acid_juice: { brix: 8, ta: 4.5, label: '酸味与果汁（通用推定）' },
+  sweetener_syrup: { brix: 52, ta: 0, label: '甜味剂与糖浆（通用推定）' },
+  bitters_extract: { brix: 5, ta: 0.3, label: '苦精 / 酊剂（通用推定）' },
+  mixer_dairy: { brix: 6, ta: 0.15, label: '软饮 / 茶咖 / 乳制品（通用推定）' },
+  homemade_prep: { brix: 40, ta: 0.2, label: '自制备料（通用推定）' },
+  garnish_dry: { brix: 0, ta: 0, label: '装饰与干货辅料（通用推定）' },
+  // Legacy keys
   modifier: { brix: 12, ta: 0.3, label: '修饰酒（通用推定）' },
   bitters: { brix: 5, ta: 0.3, label: '苦精（通用推定）' },
   syrup: { brix: 48, ta: 0, label: '糖浆（通用推定）' },

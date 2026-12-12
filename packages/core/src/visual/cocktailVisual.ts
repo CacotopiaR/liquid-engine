@@ -227,6 +227,14 @@ const OPTICAL_RULES: readonly KeywordOpticalRule[] = [
 const CATEGORY_OPTICAL_FALLBACK: Readonly<Record<ComponentCategory, OpticalProfile>> = {
   spirit: { hex: '#D8C9AD', tintWeight: 0.32, turbidity: 0.08, isSparkling: false, isFoamAgent: false },
   liqueur: { hex: '#D98C3B', tintWeight: 0.85, turbidity: 0.2, isSparkling: false, isFoamAgent: false },
+  wine_fermented: { hex: '#DCD8BE', tintWeight: 0.45, turbidity: 0.14, isSparkling: false, isFoamAgent: false },
+  acid_juice: { hex: '#E4D466', tintWeight: 0.72, turbidity: 0.72, isSparkling: false, isFoamAgent: false },
+  sweetener_syrup: { hex: '#E3C26E', tintWeight: 0.4, turbidity: 0.14, isSparkling: false, isFoamAgent: false },
+  bitters_extract: { hex: '#682018', tintWeight: 2.2, turbidity: 0.22, isSparkling: false, isFoamAgent: false },
+  mixer_dairy: { hex: '#DCD8BE', tintWeight: 0.35, turbidity: 0.15, isSparkling: false, isFoamAgent: false },
+  homemade_prep: { hex: '#E3C26E', tintWeight: 0.45, turbidity: 0.18, isSparkling: false, isFoamAgent: false },
+  garnish_dry: { hex: '#C98A3A', tintWeight: 0.2, turbidity: 0.1, isSparkling: false, isFoamAgent: false },
+  // Legacy keys
   syrup: { hex: '#E3C26E', tintWeight: 0.4, turbidity: 0.14, isSparkling: false, isFoamAgent: false },
   acid_solution: { hex: '#E4D466', tintWeight: 0.72, turbidity: 0.72, isSparkling: false, isFoamAgent: false },
   clarified_juice: { hex: '#DFECBE', tintWeight: 0.32, turbidity: 0.08, isSparkling: false, isFoamAgent: false },
@@ -246,15 +254,22 @@ function resolveIngredientOptical(
   const isFoamAgent = FOAM_AGENT_RE.test(combined);
   const explicitHex = normalizeHexColor(ingredient?.colorHex);
 
+  const isClarifiedJuice =
+    ingredient?.category === 'clarified_juice' ||
+    ingredient?.subCategory === 'clarified_juice' ||
+    ingredient?.subCategory === 'house_clarified';
+  const isCloudyAcidJuice =
+    !isClarifiedJuice &&
+    (ingredient?.category === 'acid_solution' || ingredient?.category === 'acid_juice');
+
   if (explicitHex) {
-    const baseTurbidity =
-      ingredient?.category === 'clarified_juice'
-        ? 0.08
-        : ingredient?.category === 'acid_solution'
-          ? 0.7
-          : ingredient && isUnclarifiedDairyIngredient(ingredient)
-            ? 0.94
-            : 0.2;
+    const baseTurbidity = isClarifiedJuice
+      ? 0.08
+      : isCloudyAcidJuice
+        ? 0.7
+        : ingredient && isUnclarifiedDairyIngredient(ingredient)
+          ? 0.94
+          : 0.2;
     return {
       hex: explicitHex,
       tintWeight: 1.35,
@@ -266,7 +281,6 @@ function resolveIngredientOptical(
 
   for (const rule of OPTICAL_RULES) {
     if (rule.re.test(combined)) {
-      const isClarifiedJuice = ingredient?.category === 'clarified_juice';
       return {
         hex: rule.profile.hex,
         tintWeight: isClarifiedJuice ? rule.profile.tintWeight * 0.5 : rule.profile.tintWeight,

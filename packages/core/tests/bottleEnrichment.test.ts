@@ -248,9 +248,9 @@ describe('buildEnrichedIngredientDraft & groupTagsByFamily —— 物理推导�
   });
 
   it('inferCategoryFromText 能准确区分苦精、糖浆、味美思、利口酒与烈酒', () => {
-    expect(inferCategoryFromText('Angostura Orange Bitters')).toBe('bitters');
-    expect(inferCategoryFromText('Real Pomegranate Grenadine Syrup')).toBe('syrup');
-    expect(inferCategoryFromText('Carpano Antica Sweet Vermouth')).toBe('modifier');
+    expect(inferCategoryFromText('Angostura Orange Bitters')).toBe('bitters_extract');
+    expect(inferCategoryFromText('Real Pomegranate Grenadine Syrup')).toBe('sweetener_syrup');
+    expect(inferCategoryFromText('Carpano Antica Sweet Vermouth')).toBe('wine_fermented');
     expect(inferCategoryFromText('Chartreuse Green Liqueur')).toBe('liqueur');
     expect(inferCategoryFromText('Lagavulin 16 Islay Single Malt Scotch')).toBe('spirit');
   });

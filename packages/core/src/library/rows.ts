@@ -1,5 +1,5 @@
 /**
- * 原料库列表的行构建 —— 分类分组 + 折叠 + 无限滚动
+ * 原料库列表的行构建 —— 两级专业分类分组 + 折叠 + 无限滚动
  *
  * 为什么放在 core 而不是屏幕组件里：
  * 这里的「加载预算」算法有两条容易写错的规则 ——
@@ -15,8 +15,17 @@
  *     `buildIngredientListRowsFromGroups`，**零重复分组、零重复排序**。
  */
 
-import type { ComponentCategory, Ingredient } from '@liquid/types';
-import { COMPONENT_CATEGORIES } from '@liquid/types';
+import type {
+  Ingredient,
+  IngredientCategory,
+  IngredientSubCategory,
+} from '@liquid/types';
+import {
+  INGREDIENT_CATEGORIES,
+  isIngredientCategory,
+  isSubCategoryOf,
+} from '@liquid/types';
+import { resolveIngredientTaxonomy } from '../taxonomy/ingredientTaxonomy';
 
 /** 复用中文排序器；极端精简环境无 Intl.Collator 时优雅退回 localeCompare */
 const zhNameCollator: Intl.Collator | null =
@@ -30,15 +39,15 @@ function compareZhName(a: Ingredient, b: Ingredient): number {
     : a.name.localeCompare(b.name, 'zh-Hans-CN');
 }
 
-/** 分类 → 该分类下按中文名排好序的原料列表 */
-export type GroupedIngredients = ReadonlyMap<ComponentCategory, readonly Ingredient[]>;
+/** 一级分类 → 该分类下按中文名排好序的原料列表 */
+export type GroupedIngredients = ReadonlyMap<IngredientCategory, readonly Ingredient[]>;
 
 /** 列表里的一行：分类表头，或一条原料 */
 export type IngredientListRow =
   | {
       kind: 'header';
       key: string;
-      cat: ComponentCategory;
+      cat: IngredientCategory;
       /** 该分类的总条数（不受折叠与已加载数量影响） */
       total: number;
       /** 本次实际渲染的条数；< total 说明后面还有没加载的 */
@@ -49,7 +58,7 @@ export type IngredientListRow =
 
 export interface BuildIngredientRowsOptions {
   /** 已收起的分类；不传视为全展开 */
-  collapsed?: ReadonlySet<ComponentCategory>;
+  collapsed?: ReadonlySet<IngredientCategory>;
   /** 最多放出多少条（分页/无限滚动已加载量）；不传视为不限 */
   loaded?: number;
 }
@@ -62,22 +71,35 @@ export interface IngredientRowsResult {
   hiddenCount: number;
 }
 
+function canonicalCategoryOf(ing: Ingredient): IngredientCategory {
+  return isIngredientCategory(ing.category)
+    ? ing.category
+    : resolveIngredientTaxonomy(ing).category;
+}
+
+function canonicalSubCategoryOf(ing: Ingredient, cat: IngredientCategory): IngredientSubCategory {
+  return isSubCategoryOf(ing.subCategory, cat)
+    ? ing.subCategory
+    : resolveIngredientTaxonomy(ing).subCategory;
+}
+
 /** 分类 → 该分类下按中文名排序的原料（单趟 O(N) 分桶 + 复用 Collator 排序） */
 export function groupIngredientsByCategory(
   matched: readonly Ingredient[],
-): Map<ComponentCategory, Ingredient[]> {
-  const buckets = new Map<ComponentCategory, Ingredient[]>();
+): Map<IngredientCategory, Ingredient[]> {
+  const buckets = new Map<IngredientCategory, Ingredient[]>();
   for (const ing of matched) {
-    let bucket = buckets.get(ing.category);
+    const cat = canonicalCategoryOf(ing);
+    let bucket = buckets.get(cat);
     if (bucket === undefined) {
       bucket = [];
-      buckets.set(ing.category, bucket);
+      buckets.set(cat, bucket);
     }
     bucket.push(ing);
   }
 
-  const map = new Map<ComponentCategory, Ingredient[]>();
-  for (const cat of COMPONENT_CATEGORIES) {
+  const map = new Map<IngredientCategory, Ingredient[]>();
+  for (const cat of INGREDIENT_CATEGORIES) {
     const list = buckets.get(cat);
     if (list !== undefined && list.length > 0) {
       if (list.length > 1) list.sort(compareZhName);
@@ -88,7 +110,7 @@ export function groupIngredientsByCategory(
 }
 
 /**
- * 在「已分组且已排好序」的映射上做条件过滤。
+ * 在「已分组且已排好序」的映射上做条件过滤（支持一级大类 + 二级子类 + 任意谓词）。
  *
  * 因为每个桶内部本来就是按中文名排好序的，顺序过滤天然保持有序，
  * 无需再次分桶或 `localeCompare` 排序。
@@ -96,18 +118,32 @@ export function groupIngredientsByCategory(
 export function filterGroupedIngredients(
   grouped: GroupedIngredients,
   options: {
-    category?: ComponentCategory | 'all';
+    category?: IngredientCategory | 'all';
+    subCategory?: IngredientSubCategory | 'all';
     predicate?: (ingredient: Ingredient) => boolean;
   } = {},
-): { grouped: Map<ComponentCategory, readonly Ingredient[]>; total: number } {
-  const { category = 'all', predicate } = options;
-  const result = new Map<ComponentCategory, readonly Ingredient[]>();
+): { grouped: Map<IngredientCategory, readonly Ingredient[]>; total: number } {
+  const { category = 'all', subCategory = 'all', predicate } = options;
+  const result = new Map<IngredientCategory, readonly Ingredient[]>();
   let total = 0;
+
+  const filterList = (
+    cat: IngredientCategory,
+    list: readonly Ingredient[],
+  ): readonly Ingredient[] => {
+    const needSub = subCategory !== 'all';
+    if (!needSub && !predicate) return list;
+    return list.filter((ing) => {
+      if (needSub && canonicalSubCategoryOf(ing, cat) !== subCategory) return false;
+      if (predicate && !predicate(ing)) return false;
+      return true;
+    });
+  };
 
   if (category !== 'all') {
     const list = grouped.get(category);
     if (list !== undefined && list.length > 0) {
-      const next = predicate ? list.filter(predicate) : list;
+      const next = filterList(category, list);
       if (next.length > 0) {
         result.set(category, next);
         total = next.length;
@@ -117,7 +153,7 @@ export function filterGroupedIngredients(
   }
 
   for (const [cat, list] of grouped) {
-    const next = predicate ? list.filter(predicate) : list;
+    const next = filterList(cat, list);
     if (next.length > 0) {
       result.set(cat, next);
       total += next.length;

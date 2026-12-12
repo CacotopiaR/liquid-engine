@@ -19,23 +19,26 @@
  */
 
 import {
+  isIngredientSubCategory,
   RECIPE_VARIANT_TYPES,
   type AromaTagDefinition,
   type Ingredient,
   type Recipe,
   type RecipeCategory,
 } from '@liquid/types';
+import { resolveIngredientTaxonomy } from '../taxonomy/ingredientTaxonomy';
 
 // ———————————————————————————————— 格式 ————————————————————————————————
 
 /**
  * 文件格式版本。
  *   - v1：基础配方/原料/分类/标签导出格式
- *   - v2：新增多版本配方谱系字段（familyId / parentRecipeId / versionLabel / variantType / isCanonical），
- *         导入器向下兼容 v1 与 v2。
+ *   - v2：新增多版本配方谱系字段（familyId / parentRecipeId / versionLabel / variantType / isCanonical）
+ *   - v3：新增原料两级专业分类（category + subCategory）与储存条件（storageCondition），
+ *         导入器向下完整兼容 v1 / v2 / v3。
  */
 export const TRANSFER_FORMAT = 'liquid-engine.transfer';
-export const TRANSFER_VERSION = 2;
+export const TRANSFER_VERSION = 3;
 
 const VALID_VARIANT_TYPES = new Set<string>(RECIPE_VARIANT_TYPES);
 
@@ -213,7 +216,14 @@ function validateIngredients(input: unknown): Ingredient[] {
     const density = requireFinite(o, 'density', where);
 
     optionalString(o, 'nameEn', where);
+    optionalString(o, 'subCategory', where);
+    if (typeof o.subCategory === 'string' && o.subCategory.trim() !== '' && !isIngredientSubCategory(o.subCategory)) {
+      throw new TransferFormatError(
+        `${where}的「subCategory」取值「${o.subCategory}」不合法，文件可能已损坏。`,
+      );
+    }
     optionalString(o, 'vendor', where);
+    optionalString(o, 'storageCondition', where);
     optionalString(o, 'notes', where);
     optionalProvenance(o, 'provenance', where);
     optionalString(o, 'barcode', where);
@@ -238,7 +248,7 @@ function validateIngredients(input: unknown): Ingredient[] {
       throw new TransferFormatError(`${where}的过敏原标签应当都是文本，文件可能已损坏。`);
     }
 
-    return {
+    const rawIng = {
       ...(o as unknown as Ingredient),
       id,
       name,
@@ -248,6 +258,12 @@ function validateIngredients(input: unknown): Ingredient[] {
       density,
       aromaTags: tags as string[],
       ...(allergens.length > 0 ? { allergens: allergens as string[] } : {}),
+    };
+    const resolved = resolveIngredientTaxonomy(rawIng);
+    return {
+      ...rawIng,
+      category: resolved.category,
+      subCategory: resolved.subCategory,
     };
   });
 
@@ -573,6 +589,7 @@ export function ingredientFingerprint(i: Ingredient): string {
     v(i.name),
     v(i.nameEn),
     v(i.category),
+    v(i.subCategory),
     v(i.abv),
     v(i.brix),
     v(i.ta),
@@ -584,6 +601,7 @@ export function ingredientFingerprint(i: Ingredient): string {
     v(i.vendor),
     v(i.packSizeMl),
     v(i.shelfLifeDays),
+    v(i.storageCondition),
     v(i.notes),
     v(i.provenance),
     v(i.barcode),

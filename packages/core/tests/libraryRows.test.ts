@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import type { ComponentCategory, Ingredient } from '@liquid/types';
+import type { ComponentCategory, Ingredient, IngredientCategory, IngredientSubCategory } from '@liquid/types';
 import { COMPONENT_CATEGORIES } from '@liquid/types';
 import {
   buildIngredientListRows,
@@ -16,11 +16,17 @@ import {
   groupIngredientsByCategory,
 } from '../src/library/rows';
 
-function ing(id: string, name: string, category: ComponentCategory): Ingredient {
+function ing(
+  id: string,
+  name: string,
+  category: ComponentCategory,
+  subCategory?: IngredientSubCategory,
+): Ingredient {
   return {
     id,
     name,
     category,
+    ...(subCategory ? { subCategory } : {}),
     abv: 0,
     brix: 0,
     ta: 0,
@@ -30,27 +36,27 @@ function ing(id: string, name: string, category: ComponentCategory): Ingredient 
   };
 }
 
-/** 造 3 个分类：spirit 3 条、liqueur 2 条、syrup 2 条 */
+/** 造 3 个分类：spirit 3 条、liqueur 2 条、sweetener_syrup 2 条 */
 function sample(): Ingredient[] {
   return [
-    ing('s2', '波本', 'spirit'),
-    ing('s1', '阿夸维特', 'spirit'),
-    ing('s3', '金酒', 'spirit'),
-    ing('l1', '柑曼怡', 'liqueur'),
-    ing('l2', '君度', 'liqueur'),
-    ing('y1', '简单糖浆', 'syrup'),
-    ing('y2', '香茅糖浆', 'syrup'),
+    ing('s2', '波本', 'spirit', 'whisky'),
+    ing('s1', '阿夸维特', 'spirit', 'botanical_spirit'),
+    ing('s3', '金酒', 'spirit', 'gin'),
+    ing('l1', '柑曼怡', 'liqueur', 'citrus_fruit_liqueur'),
+    ing('l2', '君度', 'liqueur', 'citrus_fruit_liqueur'),
+    ing('y1', '简单糖浆', 'sweetener_syrup', 'simple_rich_syrup'),
+    ing('y2', '香茅糖浆', 'sweetener_syrup', 'flavored_syrup'),
   ];
 }
 
-function headerOf(rows: ReturnType<typeof buildIngredientListRows>['rows'], cat: ComponentCategory) {
+function headerOf(rows: ReturnType<typeof buildIngredientListRows>['rows'], cat: IngredientCategory) {
   return rows.find((r) => r.kind === 'header' && r.cat === cat);
 }
 
 describe('groupIngredientsByCategory', () => {
   it('按 COMPONENT_CATEGORIES 的顺序分组，空的分类不出现', () => {
     const grouped = groupIngredientsByCategory(sample());
-    expect([...grouped.keys()]).toEqual(['spirit', 'liqueur', 'syrup']);
+    expect([...grouped.keys()]).toEqual(['spirit', 'liqueur', 'sweetener_syrup']);
   });
 
   it('分类内按中文名排序', () => {
@@ -61,7 +67,7 @@ describe('groupIngredientsByCategory', () => {
   it('顺序跟着 COMPONENT_CATEGORIES 走，不是插入顺序', () => {
     const reversed = [...sample()].reverse();
     const grouped = groupIngredientsByCategory(reversed);
-    expect([...grouped.keys()]).toEqual(['spirit', 'liqueur', 'syrup']);
+    expect([...grouped.keys()]).toEqual(['spirit', 'liqueur', 'sweetener_syrup']);
   });
 });
 
@@ -97,7 +103,7 @@ describe('buildIngredientListRows', () => {
     const items = rows.filter((r) => r.kind === 'item');
     expect(items).toHaveLength(3);
     expect(headerOf(rows, 'liqueur')).toBeUndefined();
-    expect(headerOf(rows, 'syrup')).toBeUndefined();
+    expect(headerOf(rows, 'sweetener_syrup')).toBeUndefined();
     // 每个表头下面都至少有一条
     for (const r of rows) {
       if (r.kind === 'header') expect(r.shown).toBeGreaterThan(0);
@@ -107,7 +113,7 @@ describe('buildIngredientListRows', () => {
   it('收起的分类只留表头，且不消耗加载预算', () => {
     // spirit 收起后，3 条预算全给 liqueur + syrup
     const { rows, expandedTotal, hiddenCount } = buildIngredientListRows(sample(), {
-      collapsed: new Set<ComponentCategory>(['spirit']),
+      collapsed: new Set<IngredientCategory>(['spirit']),
       loaded: 3,
     });
     expect(expandedTotal).toBe(4); // 7 - spirit 3
@@ -116,14 +122,14 @@ describe('buildIngredientListRows', () => {
     expect(spiritHeader).toMatchObject({ collapsed: true, shown: 0, total: 3 });
     // spirit 下没有条目
     expect(rows.filter((r) => r.kind === 'item' && r.ingredient.category === 'spirit')).toHaveLength(0);
-    // 预算被 liqueur(2) + syrup 的第一条吃掉
+    // 预算被 liqueur(2) + sweetener_syrup 的第一条吃掉
     expect(rows.filter((r) => r.kind === 'item')).toHaveLength(3);
     expect(headerOf(rows, 'liqueur')).toMatchObject({ collapsed: false, shown: 2, total: 2 });
-    expect(headerOf(rows, 'syrup')).toMatchObject({ collapsed: false, shown: 1, total: 2 });
+    expect(headerOf(rows, 'sweetener_syrup')).toMatchObject({ collapsed: false, shown: 1, total: 2 });
   });
 
   it('全部收起时只剩表头，且没有隐藏条目', () => {
-    const all = new Set<ComponentCategory>(COMPONENT_CATEGORIES);
+    const all = new Set<IngredientCategory>(COMPONENT_CATEGORIES);
     const { rows, expandedTotal, hiddenCount } = buildIngredientListRows(sample(), { collapsed: all });
     expect(expandedTotal).toBe(0);
     expect(hiddenCount).toBe(0);
@@ -162,6 +168,10 @@ describe('filterGroupedIngredients & buildIngredientListRowsFromGroups（内存�
     expect(onlySpirit.total).toBe(3);
     expect([...onlySpirit.grouped.keys()]).toEqual(['spirit']);
     expect(onlySpirit.grouped.get('spirit')!.map((i) => i.name)).toEqual(['阿夸维特', '波本', '金酒']);
+
+    const onlyGin = filterGroupedIngredients(grouped, { category: 'spirit', subCategory: 'gin' });
+    expect(onlyGin.total).toBe(1);
+    expect(onlyGin.grouped.get('spirit')!.map((i) => i.name)).toEqual(['金酒']);
 
     const filtered = filterGroupedIngredients(grouped, {
       predicate: (i) => i.id !== 's2' && i.id !== 'l1',

@@ -21,6 +21,7 @@ import type {
 } from '@liquid/types';
 import {
   BRAND_INGREDIENTS,
+  normalizeIngredientTaxonomy,
   normalizeRecipeVariants,
   SEED_INGREDIENTS,
   SEED_RECIPE_CATEGORIES,
@@ -369,9 +370,11 @@ export class KeyValueDatabase implements LiquidDatabase {
     }
 
     const allBuiltIn: readonly Ingredient[] = [...SEED_INGREDIENTS, ...BRAND_INGREDIENTS];
+    const { ingredients: normalizedBase } = normalizeIngredientTaxonomy(SEED_INGREDIENTS);
+    const { ingredients: normalizedBrands } = normalizeIngredientTaxonomy(BRAND_INGREDIENTS);
     const { recipes: normalizedSeeds } = normalizeRecipeVariants(SEED_RECIPES);
-    await this.ingredients.upsertMany(SEED_INGREDIENTS);
-    await this.ingredients.upsertMany(BRAND_INGREDIENTS);
+    await this.ingredients.upsertMany(normalizedBase);
+    await this.ingredients.upsertMany(normalizedBrands);
     await this.recipes.upsertMany(normalizedSeeds);
     await this.recipeCategories.set(SEED_RECIPE_CATEGORIES);
     await this.shelf.set(SEED_INGREDIENTS.map((i) => i.id));
@@ -386,18 +389,22 @@ export class KeyValueDatabase implements LiquidDatabase {
 
   /**
    * 执行数据库版本迁移（幂等、非破坏性）。
-   * 若底层存储支持 `setMany`（Android SQLite 事务），则原子写入迁移后的配方与最新版本号。
+   * 若底层存储支持 `setMany`（Android SQLite 事务），则原子写入迁移后的配方、原料与最新版本号。
    */
   async migrate(): Promise<DatabaseMigrationReport> {
     return this.tracked.operation(async () => {
-      const recipes = await this.recipes.all();
+      const [recipes, ingredients] = await Promise.all([
+        this.recipes.all(),
+        this.ingredients.all(),
+      ]);
       const targetStore: KeyValueStore =
         typeof this.store.setMany === 'function' ? this.tracked : this.store;
-      const report = await migrateDatabaseToLatest(targetStore, recipes);
+      const report = await migrateDatabaseToLatest(targetStore, recipes, ingredients);
       return {
         fromVersion: report.fromVersion,
         toVersion: report.toVersion,
         migratedCount: report.migratedCount,
+        migratedIngredientCount: report.migratedIngredientCount,
         performedWrite: report.performedWrite,
       };
     });

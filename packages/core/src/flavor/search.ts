@@ -9,9 +9,15 @@
  */
 
 import Fuse from 'fuse.js';
-import type { Ingredient } from '@liquid/types';
+import {
+  CATEGORY_LABELS_EN,
+  CATEGORY_LABELS_ZH,
+  SUBCATEGORY_LABELS_EN,
+  SUBCATEGORY_LABELS_ZH,
+  type AromaTagDefinition,
+  type Ingredient,
+} from '@liquid/types';
 import { findTag, mergeTagRegistry } from '../data/aromaTags';
-import type { AromaTagDefinition } from '@liquid/types';
 
 /** 送进索引的扁平行：把可搜索字段摊平成一个字符串数组 */
 export interface SearchableIngredient {
@@ -66,7 +72,15 @@ export function toSearchable(
   const nameEn = ingredient.nameEn ?? '';
   const vendor = ingredient.vendor ?? '';
   const origin = ingredient.origin ?? '';
-  const haystack = [ingredient.name, nameEn, vendor, origin, tags].filter(Boolean).join(' ');
+  const catText = [
+    CATEGORY_LABELS_ZH[ingredient.category],
+    CATEGORY_LABELS_EN[ingredient.category],
+    ingredient.subCategory ? SUBCATEGORY_LABELS_ZH[ingredient.subCategory] : '',
+    ingredient.subCategory ? SUBCATEGORY_LABELS_EN[ingredient.subCategory] : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const haystack = [ingredient.name, nameEn, vendor, origin, catText, tags].filter(Boolean).join(' ');
   return {
     id: ingredient.id,
     name: ingredient.name,

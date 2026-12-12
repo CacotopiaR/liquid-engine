@@ -19,7 +19,9 @@ import {
   type AromaTagId,
   type ComponentCategory,
   type Ingredient,
+  type IngredientCategory,
   type IngredientSource,
+  type IngredientSubCategory,
 } from '@liquid/types';
 import {
   AROMA_FAMILY_ORDER,
@@ -35,6 +37,7 @@ import {
   foldAccents,
 } from '../flavor/extractTags';
 import { getCachedIngredientIndex, searchIngredients } from '../flavor/search';
+import { resolveIngredientTaxonomy } from '../taxonomy/ingredientTaxonomy';
 
 const EMPTY_CUSTOM_TAGS: readonly AromaTagDefinition[] = [];
 const zhCollator: Intl.Collator | null =
@@ -71,6 +74,7 @@ export interface ParsedBottleCandidate {
   name: string;
   nameEn?: string;
   category: ComponentCategory;
+  subCategory?: IngredientSubCategory;
   abv: number;
   brix?: number;
   ta?: number;
@@ -237,7 +241,7 @@ export function buildBottleVisionMessages(opts: {
     '{',
     '  "name": "中文标准译名（必填，含品牌与酒款，如 亨利爵士金酒）",',
     '  "nameEn": "英文全称（必填，如 Hendrick\'s Gin）",',
-    '  "category": "spirit | liqueur | modifier | bitters | syrup | acid_solution | clarified_juice 之一（味美思/雪莉/波特/起泡酒/碳酸饮料归入 modifier）",',
+    '  "category": "spirit | liqueur | wine_fermented | acid_juice | sweetener_syrup | bitters_extract | mixer_dairy | homemade_prep | garnish_dry 之一（味美思/雪莉/波特/起泡酒/清酒归入 wine_fermented，碳酸软饮/乳制品归入 mixer_dairy）",',
     '  "abv": 40, // 酒精度百分数 0-96（数字，按瓶标或官方标准值）',
     '  "brix": 0, // 可选：糖度 0-100（干烈酒为 0，利口酒常见 18-40，甜味美思约 15，干味美思约 4）',
     '  "ta": 0, // 可选：总酸 0-100（烈酒为 0，味美思/雪莉约 0.4-0.6）',
@@ -292,6 +296,14 @@ export function buildBottleVisionMessages(opts: {
 const DEFAULT_ABV_BY_CATEGORY: Readonly<Record<ComponentCategory, number>> = {
   spirit: 40,
   liqueur: 24,
+  wine_fermented: 15,
+  acid_juice: 0,
+  sweetener_syrup: 0,
+  bitters_extract: 40,
+  mixer_dairy: 0,
+  homemade_prep: 0,
+  garnish_dry: 0,
+  // Legacy keys
   modifier: 16,
   bitters: 40,
   syrup: 0,
@@ -322,27 +334,30 @@ function asFiniteNumber(value: unknown): number | undefined {
   return undefined;
 }
 
-/** 从商品名/分类描述推断原料所属类别 */
-export function inferCategoryFromText(text: string): ComponentCategory {
+/** 从商品名/分类描述推断原料所属规范一级分类 */
+export function inferCategoryFromText(text: string): IngredientCategory {
   const lower = foldAccents(text);
-  if (/\bbitters?\b|苦精/.test(lower)) return 'bitters';
-  if (/\bsyrup\b|grenadine|orgeat|糖浆/.test(lower)) return 'syrup';
-  if (/\b(lemon|lime|citric|malic|lactic)\s+(juice|acid)|酸液|鲜榨.*汁/.test(lower)) {
-    return 'acid_solution';
-  }
-  if (/clarified|澄清.*汁|\bjuice\b|果汁/.test(lower)) return 'clarified_juice';
-  if (/\b(milk|cream|yogurt|oat milk|soy milk|almond milk|coconut milk|half and half)\b|牛奶|鲜奶|奶油|淡奶油|燕麦奶|豆奶|椰奶|酸奶/.test(lower)) {
-    return 'dairy';
+  if (/\bbitters?\b|苦精/.test(lower)) return 'bitters_extract';
+  if (/\bsyrup\b|grenadine|orgeat|糖浆/.test(lower)) return 'sweetener_syrup';
+  if (/\b(lemon|lime|citric|malic|lactic)\s+(juice|acid)|酸液|鲜榨.*汁|clarified|澄清.*汁|\bjuice\b|果汁/.test(lower)) {
+    return 'acid_juice';
   }
   if (
-    /vermouth|sherry|jerez|fino|manzanilla|amontillado|oloroso|pedro ximenez|port|tawny|madeira|lillet|dubonnet|cocchi|quinquina|byrrh|prosecco|champagne|tonic|ginger beer|ginger ale|soda|味美思|雪莉|波特|马德拉|开胃酒|汤力|苏打|起泡酒/.test(
+    /\b(milk|cream|yogurt|oat milk|soy milk|almond milk|coconut milk|half and half|tonic|ginger beer|ginger ale|soda)\b|牛奶|鲜奶|奶油|淡奶油|燕麦奶|豆奶|椰奶|酸奶|汤力|苏打|姜汁啤酒|干姜水/.test(
       lower,
     )
   ) {
-    return 'modifier';
+    return 'mixer_dairy';
   }
   if (
-    /liqueur|amaro|aperol|campari|chartreuse|benedictine|maraschino|cointreau|triple sec|curacao|sambuca|amaretto|kahlua|baileys|frangelico|chambord|creme de|limoncello|midori|falernum|allspice dram|fernet|cynar|suze|利口酒|甜酒|苦味酒|阿玛罗/.test(
+    /vermouth|sherry|jerez|fino|manzanilla|amontillado|oloroso|pedro ximenez|port|tawny|madeira|lillet|dubonnet|cocchi|quinquina|byrrh|prosecco|champagne|cava|sake|beer|cider|味美思|雪莉|波特|马德拉|起泡酒|香槟|清酒|啤酒/.test(
+      lower,
+    )
+  ) {
+    return 'wine_fermented';
+  }
+  if (
+    /liqueur|amaro|aperol|campari|chartreuse|benedictine|maraschino|cointreau|triple sec|curacao|sambuca|amaretto|kahlua|baileys|frangelico|chambord|creme de|limoncello|midori|falernum|allspice dram|fernet|cynar|suze|pimm|利口酒|甜酒|苦味酒|阿玛罗|开胃酒/.test(
       lower,
     )
   ) {
@@ -769,11 +784,24 @@ export function buildEnrichedIngredientDraft(
       .replace(/[^a-z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '') || 'bottle'}`;
 
-  const draft: Ingredient = {
+  const resolvedTax = resolveIngredientTaxonomy({
     id: draftId,
     name: candidate.name,
     ...(candidate.nameEn ? { nameEn: candidate.nameEn } : {}),
     category: candidate.category,
+    ...(candidate.subCategory ? { subCategory: candidate.subCategory } : {}),
+    abv: candidate.abv,
+    brix: derived.brix,
+    ta: derived.ta,
+    isHomemade: false,
+  });
+
+  const draft: Ingredient = {
+    id: draftId,
+    name: candidate.name,
+    ...(candidate.nameEn ? { nameEn: candidate.nameEn } : {}),
+    category: resolvedTax.category,
+    subCategory: resolvedTax.subCategory,
     abv: candidate.abv,
     brix: derived.brix,
     ta: derived.ta,

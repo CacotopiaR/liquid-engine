@@ -8,8 +8,9 @@
  *   - 数据完整性与 Schema 校验由 `pnpm validate:data` 与 GitHub Actions CI 把关。
  */
 
-import type { AromaTagId, ComponentCategory, Ingredient } from '@liquid/types';
+import type { AromaTagId, ComponentCategory, Ingredient, IngredientSubCategory } from '@liquid/types';
 import { extractAromaTags } from '../flavor/extractTags';
+import { resolveIngredientTaxonomy } from '../taxonomy/ingredientTaxonomy';
 import { deriveNumbers } from './derive';
 
 import brandsA from '../../../../data/seeds/brands/brands-a.json';
@@ -28,6 +29,7 @@ export interface RawBrandSeedEntry {
   nameZh?: string;
   nameEn: string;
   category: ComponentCategory;
+  subCategory?: IngredientSubCategory;
   abv: number;
   brix?: number;
   ta?: number;
@@ -70,8 +72,20 @@ function buildBrandIngredients(entries: readonly RawBrandSeedEntry[]): readonly 
     const notesEn = raw.tastingNotesEn?.trim() ?? '';
     const declaredTags = raw.aromaTags ?? [];
 
-    const derived = deriveNumbers({
+    const taxonomy = resolveIngredientTaxonomy({
+      id: `${BRAND_ID_PREFIX}${raw.slug}`,
+      name: nameZh,
+      nameEn,
       category: raw.category,
+      ...(raw.subCategory !== undefined ? { subCategory: raw.subCategory } : {}),
+      abv: raw.abv,
+      ...(raw.brix !== undefined ? { brix: raw.brix } : {}),
+      ...(raw.ta !== undefined ? { ta: raw.ta } : {}),
+      isHomemade: false,
+    });
+
+    const derived = deriveNumbers({
+      category: taxonomy.category,
       nameEn,
       abv: raw.abv,
       brix: raw.brix,
@@ -98,7 +112,8 @@ function buildBrandIngredients(entries: readonly RawBrandSeedEntry[]): readonly 
       id: `${BRAND_ID_PREFIX}${raw.slug}`,
       name: nameZh,
       nameEn,
-      category: raw.category,
+      category: taxonomy.category,
+      subCategory: taxonomy.subCategory,
       abv: raw.abv,
       brix: derived.brix,
       ta: derived.ta,

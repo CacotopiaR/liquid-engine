@@ -29,9 +29,13 @@ const DETAIL_BACK_LABELS: Readonly<Record<DetailScreen, string>> = {
   feedback: '返回反馈',
 };
 
+export type ReturnIngredientMode = 'detail' | 'edit';
+
 export interface DetailOptions {
-  /** 从原料编辑页跳去编辑 SOP 时，记住正在编辑的原料 id，返回时恢复到该原料编辑页 */
+  /** 从原料详情/编辑页跳去查看配方或编辑 SOP 时，记住当前原料 id，返回时恢复对应视图 */
   returnIngredientId?: string;
+  /** 返回原料库时恢复的视图模式（默认 'detail'） */
+  returnIngredientMode?: ReturnIngredientMode;
   /** 进入版本对比页时预设的基准配方 ID */
   compareBaseId?: string;
   /** 进入版本对比页时预设的目标配方 ID */
@@ -41,6 +45,7 @@ export interface DetailOptions {
 interface DetailEntry {
   screen: DetailScreen;
   returnIngredientId?: string;
+  returnIngredientMode?: ReturnIngredientMode;
   compareBaseId?: string;
   compareTargetId?: string;
 }
@@ -54,8 +59,10 @@ export interface NavState {
   inDetail: boolean;
   /** 详情页顶部返回键提示文案 */
   backLabel: string;
-  /** 返回到 library 时需要恢复编辑态的原料 id */
+  /** 返回到 library 时需要恢复的原料 id */
   returnIngredientId: string | null;
+  /** 返回到 library 时需要恢复的模式（detail 或 edit） */
+  returnIngredientMode: ReturnIngredientMode;
   /** 当前对比页的基准版本 ID */
   compareBaseId: string | null;
   /** 当前对比页的目标版本 ID */
@@ -76,16 +83,19 @@ export function useNavigation(initial: Tab = 'list'): NavState {
   const [tab, setTab] = useState<Tab>(initial);
   const [stack, setStack] = useState<readonly DetailEntry[]>([]);
   const [returnIngredientId, setReturnIngredientId] = useState<string | null>(null);
+  const [returnIngredientMode, setReturnIngredientMode] = useState<ReturnIngredientMode>('detail');
 
   const go = useCallback((next: Tab) => {
     setTab(next);
     setStack([]);
     setReturnIngredientId(null);
+    setReturnIngredientMode('detail');
   }, []);
 
   const pushDetail = useCallback((screen: DetailScreen, options?: DetailOptions) => {
     if (options?.returnIngredientId !== undefined) {
       setReturnIngredientId(options.returnIngredientId);
+      setReturnIngredientMode(options.returnIngredientMode ?? 'detail');
     }
     setStack((prev) => {
       const top = prev[prev.length - 1];
@@ -95,6 +105,9 @@ export function useNavigation(initial: Tab = 'list'): NavState {
         {
           screen,
           ...(options?.returnIngredientId ? { returnIngredientId: options.returnIngredientId } : {}),
+          ...(options?.returnIngredientMode
+            ? { returnIngredientMode: options.returnIngredientMode }
+            : {}),
           ...(options?.compareBaseId ? { compareBaseId: options.compareBaseId } : {}),
           ...(options?.compareTargetId ? { compareTargetId: options.compareTargetId } : {}),
         },
@@ -112,6 +125,7 @@ export function useNavigation(initial: Tab = 'list'): NavState {
 
   const clearReturnIngredient = useCallback(() => {
     setReturnIngredientId(null);
+    setReturnIngredientMode('detail');
   }, []);
 
   const topEntry = stack.length > 0 ? stack[stack.length - 1]! : null;
@@ -125,7 +139,7 @@ export function useNavigation(initial: Tab = 'list'): NavState {
     if (stack.length === 1) {
       const only = stack[0]!;
       if (tab === 'library' && only.returnIngredientId) {
-        return '返回原料编辑';
+        return only.returnIngredientMode === 'edit' ? '返回原料编辑' : '返回原料详情';
       }
       return tab === 'list' ? '返回配方库' : `返回${TAB_LABELS[tab]}`;
     }
@@ -140,6 +154,7 @@ export function useNavigation(initial: Tab = 'list'): NavState {
       inDetail,
       backLabel,
       returnIngredientId,
+      returnIngredientMode,
       compareBaseId,
       compareTargetId,
       go,
@@ -154,6 +169,7 @@ export function useNavigation(initial: Tab = 'list'): NavState {
       inDetail,
       backLabel,
       returnIngredientId,
+      returnIngredientMode,
       compareBaseId,
       compareTargetId,
       go,

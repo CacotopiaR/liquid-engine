@@ -216,14 +216,25 @@ function AppShell(): React.JSX.Element {
             <FlavorGraphScreen onRegisterBack={registerBackHandler} />
           ) : (
             <IngredientLibrary
-              onOpenRecipe={(ingredientId) =>
+              onOpenRecipe={(ingredientId, returnMode = 'edit') =>
                 nav.pushDetail(
                   'editor',
-                  ingredientId !== undefined ? { returnIngredientId: ingredientId } : undefined,
+                  ingredientId !== undefined
+                    ? { returnIngredientId: ingredientId, returnIngredientMode: returnMode }
+                    : undefined,
                 )
               }
-              initialEditId={nav.returnIngredientId}
-              onConsumeInitialEditId={nav.clearReturnIngredient}
+              onOpenRecipeDetail={(ingredientId) =>
+                nav.pushDetail(
+                  'detail',
+                  ingredientId !== undefined
+                    ? { returnIngredientId: ingredientId, returnIngredientMode: 'detail' }
+                    : undefined,
+                )
+              }
+              initialReturnId={nav.returnIngredientId}
+              initialReturnMode={nav.returnIngredientMode}
+              onConsumeInitialReturn={nav.clearReturnIngredient}
               onRegisterBack={registerBackHandler}
             />
           )}

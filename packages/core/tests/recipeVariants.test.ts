@@ -214,7 +214,7 @@ describe('JSON 导入导出（liquid-engine.transfer v1 / v2 双向兼容）', (
       aromaTags: [],
     });
     expect(exported.version).toBe(TRANSFER_VERSION);
-    expect(TRANSFER_VERSION).toBe(2);
+    expect(TRANSFER_VERSION).toBe(3);
 
     const parsed = parseTransfer(JSON.stringify(exported));
     expect(parsed.recipes[1]).toMatchObject({

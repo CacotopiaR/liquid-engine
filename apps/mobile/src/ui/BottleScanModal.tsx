@@ -23,8 +23,13 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { vars } from 'nativewind';
 import type { AromaTagDefinition, Ingredient } from '@liquid/types';
-import { AROMA_FAMILY_LABELS, CATEGORY_LABELS_ZH } from '@liquid/types';
-import { matchLocalIngredients, type EnrichedIngredientResult, type LocalIngredientMatch } from '@liquid/core';
+import { AROMA_FAMILY_LABELS } from '@liquid/types';
+import {
+  formatIngredientCategoryPath,
+  matchLocalIngredients,
+  type EnrichedIngredientResult,
+  type LocalIngredientMatch,
+} from '@liquid/core';
 import { useLiquidStore } from '@liquid/state';
 import {
   AI_PRESET_LIST,
@@ -669,7 +674,7 @@ export function BottleScanModal({
                             <Text className="text-[11px] text-dim">{m.ingredient.nameEn}</Text>
                           ) : null}
                           <Mono className="text-[10px] text-muted">
-                            {CATEGORY_LABELS_ZH[m.ingredient.category]} · {m.ingredient.abv}% ABV ·
+                            {formatIngredientCategoryPath(m.ingredient, ' › ')} · {m.ingredient.abv}% ABV ·
                             Brix {m.ingredient.brix} · {m.ingredient.aromaTags.length} 个风味分子
                           </Mono>
                         </View>
@@ -712,7 +717,7 @@ export function BottleScanModal({
                     </View>
                     <View className="rounded-full border border-accent/45 bg-accent/10 px-2.5 py-1">
                       <Text className="text-[10px] font-bold text-accent">
-                        {CATEGORY_LABELS_ZH[enriched.draft.category]}
+                        {formatIngredientCategoryPath(enriched.draft, ' › ')}
                       </Text>
                     </View>
                   </View>

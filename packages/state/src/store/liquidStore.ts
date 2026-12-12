@@ -160,6 +160,8 @@ export interface LiquidState {
    * 打包成可发送的文件内容（JSON 字符串）。
    * 只含配方 / 原料 / 分类 / 自定义标签，不含历史与酒架。
    */
+  /** 关联配方反查条目（用于原料详情页「使用此原料的配方」反查列表） */
+  // (类型导出见底部 selector)
   exportLibrary: (options?: { exportedBy?: string }) => string;
 
   /**
@@ -1217,9 +1219,82 @@ export function selectActiveRecipe(state: LiquidState): Recipe | null {
   return state.draft ?? selectRecipeById(state, state.selectedRecipeId);
 }
 
+/** 原料被某个配方引用的明细（用于原料只读详情页的「关联配方反查列表」） */
+export interface IngredientRecipeUsage {
+  recipe: Recipe;
+  /** 成品配方中投料体积（ml） */
+  volumeMl?: number;
+  /** 自制 SOP 中投料质量（g） */
+  massG?: number;
+  /** 引用位置：成品投料行 / 自制 SOP 成分 / 关联制作 SOP 本体 */
+  role: 'drink_line' | 'prep_component';
+  note?: string;
+}
+
+const ingredientBacklinksCache = new WeakMap<
+  readonly Recipe[],
+  ReadonlyMap<string, readonly IngredientRecipeUsage[]>
+>();
+
+/**
+ * 原料 → 关联配方反查索引（WeakMap 按 recipes 引用缓存，O(1) 查询，避免 Zustand v5 无限重渲染）。
+ *
+ * 覆盖两类引用：
+ *   1. 成品配方 `recipe.lines[].ingredientId`
+ *   2. 自制 SOP `recipe.prepComponents[].ingredientId`
+ */
+export function selectIngredientRecipeBacklinks(
+  state: LiquidState,
+): ReadonlyMap<string, readonly IngredientRecipeUsage[]> {
+  return memoByRef(ingredientBacklinksCache, state.recipes, () => {
+    const map = new Map<string, IngredientRecipeUsage[]>();
+    const addUsage = (ingredientId: string, usage: IngredientRecipeUsage): void => {
+      let list = map.get(ingredientId);
+      if (!list) {
+        list = [];
+        map.set(ingredientId, list);
+      }
+      // 同一配方内若重复引用同一原料则累加用量或保留首条，避免详情页重复卡片
+      const existing = list.find((u) => u.recipe.id === usage.recipe.id && u.role === usage.role);
+      if (existing) {
+        if (usage.volumeMl !== undefined) {
+          existing.volumeMl = (existing.volumeMl ?? 0) + usage.volumeMl;
+        }
+        if (usage.massG !== undefined) {
+          existing.massG = (existing.massG ?? 0) + usage.massG;
+        }
+        return;
+      }
+      list.push(usage);
+    };
+
+    for (const recipe of state.recipes) {
+      for (const line of recipe.lines) {
+        addUsage(line.ingredientId, {
+          recipe,
+          volumeMl: line.volumeMl,
+          role: 'drink_line',
+          ...(line.note !== undefined ? { note: line.note } : {}),
+        });
+      }
+      for (const comp of recipe.prepComponents ?? []) {
+        addUsage(comp.ingredientId, {
+          recipe,
+          ...(comp.volumeMl !== undefined ? { volumeMl: comp.volumeMl } : {}),
+          ...(comp.massG !== undefined ? { massG: comp.massG } : {}),
+          role: 'prep_component',
+          ...(comp.note !== undefined ? { note: comp.note } : {}),
+        });
+      }
+    }
+
+    return map;
+  });
+}
+
 /** 按 id 查原料 */
 export function selectIngredient(state: LiquidState, id: string): Ingredient | undefined {
-  return state.ingredients.find((i) => i.id === id);
+  return selectIngredientIndex(state).get(id);
 }
 
 const tagRegistryCache = new WeakMap<

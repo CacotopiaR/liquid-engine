@@ -200,12 +200,12 @@ async function lookupPublicSources(
     const abvMatch = /(\d{1,2}(?:\.\d)?)\s*%\s*(?:abv|vol|alc)?/i.exec(combinedText);
     const parsedAbv = abvMatch && abvMatch[1] ? Number(abvMatch[1]) : undefined;
     const defaultAbv =
-      category === 'spirit' || category === 'bitters'
+      category === 'spirit' || category === 'bitters_extract'
         ? 40
         : category === 'liqueur'
           ? 24
-          : category === 'modifier'
-            ? 16
+          : category === 'wine_fermented'
+            ? 15
             : 0;
     const abv =
       parsedAbv !== undefined && parsedAbv >= 0 && parsedAbv <= 96 ? parsedAbv : defaultAbv;
@@ -406,12 +406,12 @@ export async function lookupBottleOnline(input: BottleLookupInput): Promise<Bott
     name: hint,
     category: fallbackCategory,
     abv:
-      fallbackCategory === 'spirit' || fallbackCategory === 'bitters'
+      fallbackCategory === 'spirit' || fallbackCategory === 'bitters_extract'
         ? 40
         : fallbackCategory === 'liqueur'
           ? 24
-          : fallbackCategory === 'modifier'
-            ? 16
+          : fallbackCategory === 'wine_fermented'
+            ? 15
             : 0,
     aromaTagIds: [...fallbackExtracted.tags],
     suggestedNewTags: [],

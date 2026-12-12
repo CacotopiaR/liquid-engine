@@ -21,6 +21,7 @@ export * from './data/seed';
 export * from './data/seedAuxiliaries';
 export * from './data/brands';
 export * from './library/rows';
+export * from './taxonomy/ingredientTaxonomy';
 export * from './scan/bottleEnrichment';
 export * from './visual/cocktailVisual';
 export * from './variants/recipeVariants';

@@ -61,8 +61,8 @@ describe('数据库 Schema v1 → v2 幂等非破坏性迁移', () => {
     const db = new KeyValueDatabase(store);
     await db.seed();
 
-    expect(SCHEMA_VERSION).toBe(2);
-    expect(await readStoredSchemaVersion(store)).toBe(2);
+    expect(SCHEMA_VERSION).toBe(3);
+    expect(await readStoredSchemaVersion(store)).toBe(3);
 
     const migrated = await db.recipes.all();
     const d = migrated.find((r) => r.id === 'legacy-daiquiri')!;
@@ -83,9 +83,10 @@ describe('数据库 Schema v1 → v2 幂等非破坏性迁移', () => {
 
     // 幂等性验证：二次调用 migrate() 零改动、零写入
     const secondReport = await db.migrate();
-    expect(secondReport.fromVersion).toBe(2);
-    expect(secondReport.toVersion).toBe(2);
+    expect(secondReport.fromVersion).toBe(3);
+    expect(secondReport.toVersion).toBe(3);
     expect(secondReport.migratedCount).toBe(0);
+    expect(secondReport.migratedIngredientCount).toBe(0);
     expect(secondReport.performedWrite).toBe(false);
   });
 
@@ -117,7 +118,7 @@ describe('数据库 Schema v1 → v2 幂等非破坏性迁移', () => {
     const db = new KeyValueDatabase(nonAtomicStore);
     const report = await db.migrate();
     expect(report.migratedCount).toBe(1);
-    expect(report.toVersion).toBe(2);
+    expect(report.toVersion).toBe(3);
     expect(report.performedWrite).toBe(true);
 
     const after = await db.recipes.all();

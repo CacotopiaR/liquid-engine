@@ -13,7 +13,13 @@ import { useCallback, useRef, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { buildIndex, exportFileName, formatRecipesCsv, TransferFormatError } from '@liquid/core';
+import {
+  buildIndex,
+  exportFileName,
+  formatIngredientsCsv,
+  formatRecipesCsv,
+  TransferFormatError,
+} from '@liquid/core';
 import {
   AtomicCommitUnsupportedError,
   ImportBusyError,
@@ -180,7 +186,9 @@ export function useLibraryTransfer(): TransferState & TransferActions {
       const json = store.exportLibrary();
       const jsonFile = exportFileName();
       const csvFile = jsonFile.replace(/\.json$/i, '.csv');
+      const ingredientsCsvFile = jsonFile.replace(/\.json$/i, '-ingredients.csv');
       const csv = formatRecipesCsv(store.recipes, buildIndex(store.ingredients));
+      const ingredientsCsv = formatIngredientsCsv(store.ingredients);
 
       const jsonRes = await saveBackupToDownloads(jsonFile, json, 'application/json');
       if (jsonRes.fallbackNeeded) {
@@ -191,9 +199,10 @@ export function useLibraryTransfer(): TransferState & TransferActions {
       }
 
       const csvRes = await saveBackupToDownloads(csvFile, csv, 'text/csv');
+      await saveBackupToDownloads(ingredientsCsvFile, ingredientsCsv, 'text/csv');
       triggerHaptic('step_done');
       const summary = csvRes.savedPath
-        ? `已备份至 ${jsonRes.savedPath}（同步导出 CSV）`
+        ? `已备份至 ${jsonRes.savedPath}（同步导出配方与原料 CSV）`
         : `已备份至 ${jsonRes.savedPath}`;
       setState({ status: 'done', message: summary, pending: null });
     } catch (err) {

@@ -29,6 +29,18 @@
   --c-veil: 255 255 255;
 }
 
+/* 彻底隐藏浏览器 / Android WebView 原生 number spinner，保证理化参数纯直填无遮挡 */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 @layer utilities {
   .tabular-nums {
     font-variant-numeric: tabular-nums;
