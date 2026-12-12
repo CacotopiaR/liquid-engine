@@ -73,6 +73,11 @@ export function isRecipeDirty(draft: Recipe | null, saved: Recipe | undefined): 
   if (!draft) return false;
   if (!saved) return true;
   if (draft.name !== saved.name) return true;
+  if ((draft.familyId ?? null) !== (saved.familyId ?? null)) return true;
+  if ((draft.parentRecipeId ?? null) !== (saved.parentRecipeId ?? null)) return true;
+  if ((draft.versionLabel ?? '') !== (saved.versionLabel ?? '')) return true;
+  if ((draft.variantType ?? null) !== (saved.variantType ?? null)) return true;
+  if (Boolean(draft.isCanonical) !== Boolean(saved.isCanonical)) return true;
   if (draft.technique !== saved.technique) return true;
   if ((draft.customDilution ?? 0) !== (saved.customDilution ?? 0)) return true;
   if ((draft.notes ?? '') !== (saved.notes ?? '')) return true;

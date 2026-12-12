@@ -82,8 +82,15 @@
 
 ### 3.3 成品鸡尾酒配方（`Recipe`）
 
+- 本地持久化 Schema 版本已由 `v1` 递增至 **`v2`**（`SCHEMA_VERSION = 2`），导入导出格式同步递增至 **`v2`**（`TRANSFER_VERSION = 2`，完全兼容旧版 `v1` 导入文件）。详细版本谱系与迁移契约见 [docs/contracts/recipe-variants.md](./contracts/recipe-variants.md)。
 - 允许的 `technique` 枚举：`shaken` | `stirred` | `built` | `carbonated` | `blended` | `custom`
 - 允许的 `clarificationMethod` 枚举：`clarification_agar` | `clarification_milk` | `fat_wash` | `sous_vide` | `n2o_rapid_infusion` | `wood_smoke` | `centrifuge` | `infusion` | `syrup` | `other`
+- 多版本谱系可选字段（向下兼容 v1，迁移期自动回填默认值）：
+  - `familyId`：酒款家族 ID（同一款酒的不同版本共享该值；独立配方默认回填自身 `id`）
+  - `parentRecipeId`：派生父版本 `Recipe.id`（根版本为 `null` 或省略）
+  - `versionLabel`：版本标签（如 `经典版`、`House v2`、`奶洗实验`、`5L 预调`）
+  - `variantType`：`classic` | `house` | `experiment` | `batch`
+  - `isCanonical`：是否为家族默认代表主版本（boolean）
 - `lines[].ingredientId` 必须指向已存在的基础原料、辅料或 `brand_<slug>` 商业酒款。
 
 ```json

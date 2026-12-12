@@ -23,3 +23,6 @@ export * from './data/brands';
 export * from './library/rows';
 export * from './scan/bottleEnrichment';
 export * from './visual/cocktailVisual';
+export * from './variants/recipeVariants';
+export * from './diff/diffRecipes';
+

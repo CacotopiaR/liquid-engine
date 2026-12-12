@@ -25,6 +25,7 @@ import { RecipeList } from './screens/RecipeList';
 import { RecipeDetail } from './screens/RecipeDetail';
 import { RecipeEditor } from './screens/RecipeEditor';
 import { BatchGenerator } from './screens/BatchGenerator';
+import { RecipeCompareScreen } from './screens/RecipeCompareScreen';
 import { FlavorGraphScreen } from './screens/FlavorGraphScreen';
 import { IngredientLibrary } from './screens/IngredientLibrary';
 import { FeedbackScreen } from './screens/FeedbackScreen';
@@ -161,7 +162,21 @@ function AppShell(): React.JSX.Element {
               onBack={nav.goBack}
               onOpenEditor={() => nav.pushDetail('editor')}
               onOpenBatch={() => nav.pushDetail('batch')}
+              onOpenCompare={(baseId, targetId) =>
+                nav.pushDetail('compare', {
+                  ...(baseId ? { compareBaseId: baseId } : {}),
+                  ...(targetId ? { compareTargetId: targetId } : {}),
+                })
+              }
               onDeleted={nav.resetDetail}
+              onRegisterBack={registerBackHandler}
+            />
+          ) : nav.detail === 'compare' ? (
+            <RecipeCompareScreen
+              backLabel={nav.backLabel}
+              onBack={nav.goBack}
+              initialBaseId={nav.compareBaseId}
+              initialTargetId={nav.compareTargetId}
               onRegisterBack={registerBackHandler}
             />
           ) : nav.detail === 'editor' ? (
@@ -188,6 +203,12 @@ function AppShell(): React.JSX.Element {
               onOpenDetail={() => nav.pushDetail('detail')}
               onOpenEditor={() => nav.pushDetail('editor')}
               onOpenBatch={() => nav.pushDetail('batch')}
+              onOpenCompare={(baseId, targetId) =>
+                nav.pushDetail('compare', {
+                  ...(baseId ? { compareBaseId: baseId } : {}),
+                  ...(targetId ? { compareTargetId: targetId } : {}),
+                })
+              }
               onOpenFeedback={() => nav.pushDetail('feedback')}
               onRegisterBack={registerBackHandler}
             />

@@ -13,23 +13,33 @@ import { create } from 'zustand';
 import type {
   AromaTagDefinition,
   BatchHistoryEntry,
+  ForkRecipeInput,
   Ingredient,
   LiquidDatabase,
   Recipe,
   RecipeCategory,
+  RecipeFamilyGroup,
+  RecipeVariantType,
   SyncState,
   Technique,
 } from '@liquid/types';
 import {
-  buildIndex,
-  getCachedIngredientIndex,
-  groupIngredientsByCategory,
-  mergeTagRegistry,
-  createCustomTag,
-  SEED_INGREDIENTS,
   buildExportPayload,
+  buildForkedRecipe,
+  buildIndex,
+  cloneRecipeDeep,
+  createCustomTag,
+  getCachedIngredientIndex,
+  getMultiVersionFamilyIds,
+  groupIngredientsByCategory,
+  groupRecipesByFamily,
+  inferDefaultVariantType,
+  inferDefaultVersionLabel,
   mergeImport,
+  mergeTagRegistry,
   parseTransfer,
+  resolveRecipeFamilyId,
+  SEED_INGREDIENTS,
 } from '@liquid/core';
 import type {
   GroupedIngredients,
@@ -47,6 +57,8 @@ export interface CreateRecipeInput {
   isHomemadeComponent?: boolean;
   categoryId?: string;
   technique?: Technique;
+  versionLabel?: string;
+  variantType?: RecipeVariantType;
 }
 
 export interface LiquidState {
@@ -94,6 +106,10 @@ export interface LiquidState {
   saveRecipe: (recipe: Recipe) => Promise<void>;
   createRecipe: (input?: CreateRecipeInput) => Promise<Recipe>;
   duplicateRecipe: (id: string, options?: { name?: string }) => Promise<Recipe | null>;
+  /** 基于现有配方派生同家族子版本，自动选中并写入草稿，便于立即编辑 */
+  forkRecipe: (parentId: string, input: ForkRecipeInput) => Promise<Recipe | null>;
+  /** 将指定版本设为所属酒款家族的主版本（canonical） */
+  setCanonicalVariant: (recipeId: string) => Promise<void>;
   getRecipeById: (id: string) => Promise<Recipe | null>;
   deleteRecipe: (id: string) => Promise<void>;
   upsertIngredient: (ingredient: Ingredient) => Promise<void>;
@@ -226,9 +242,15 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
   },
 
   createDraft(name) {
+    const id = newId('recipe');
     const draft: Recipe = {
-      id: newId('recipe'),
+      id,
       name: name ?? '未命名配方',
+      familyId: id,
+      parentRecipeId: null,
+      variantType: 'house',
+      versionLabel: '主版本',
+      isCanonical: true,
       technique: 'shaken',
       lines: [],
       servings: 1,
@@ -317,10 +339,28 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
 
   async createRecipe(input) {
     const isHomemade = input?.isHomemadeComponent === true;
+    const id = newId('recipe');
+    const variantType =
+      input?.variantType ??
+      inferDefaultVariantType({
+        categoryId: input?.categoryId,
+        isHomemadeComponent: isHomemade,
+      });
+    const versionLabel =
+      input?.versionLabel?.trim() ||
+      inferDefaultVersionLabel(
+        { categoryId: input?.categoryId, isHomemadeComponent: isHomemade, variantType },
+        variantType,
+      );
     const recipe: Recipe = isHomemade
       ? {
-          id: newId('recipe'),
+          id,
           name: input?.name?.trim() || '未命名自制原料',
+          familyId: id,
+          parentRecipeId: null,
+          variantType,
+          versionLabel,
+          isCanonical: true,
           technique: input?.technique ?? 'built',
           customDilution: 0,
           isHomemadeComponent: true,
@@ -331,8 +371,13 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
           ...(input?.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
         }
       : {
-          id: newId('recipe'),
+          id,
           name: input?.name?.trim() || '未命名配方',
+          familyId: id,
+          parentRecipeId: null,
+          variantType,
+          versionLabel,
+          isCanonical: true,
           technique: input?.technique ?? 'shaken',
           lines: [],
           servings: 1,
@@ -346,13 +391,98 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
   async duplicateRecipe(id, options) {
     const source = get().recipes.find((r) => r.id === id);
     if (!source) return null;
+    const copyId = newId('recipe');
     const copy: Recipe = {
-      ...deepCloneRecipe(source),
-      id: newId('recipe'),
+      ...cloneRecipeDeep(source),
+      id: copyId,
       name: options?.name?.trim() || `${source.name} 副本`,
+      familyId: copyId,
+      parentRecipeId: null,
+      isCanonical: true,
     };
     await get().saveRecipe(copy);
     return copy;
+  },
+
+  async forkRecipe(parentId, input) {
+    return withWrite(async () => {
+      assertNotImporting();
+      const db = requireDb();
+      const parent = get().recipes.find((r) => r.id === parentId);
+      if (!parent) return null;
+
+      const { forked, updatedParent } = buildForkedRecipe(parent, input, newId('recipe'));
+      const next = [
+        ...get().recipes.map((r) => (updatedParent && r.id === updatedParent.id ? updatedParent : r)),
+        forked,
+      ];
+
+      if (updatedParent) recipeLookupCache.set(updatedParent.id, updatedParent);
+      recipeLookupCache.set(forked.id, forked);
+      set({
+        recipes: next,
+        selectedRecipeId: forked.id,
+        draft: cloneRecipeDeep(forked),
+      });
+
+      try {
+        if (updatedParent) {
+          await db.recipes.upsert(updatedParent);
+        }
+        await db.recipes.upsert(forked);
+      } catch (err) {
+        set((s) => ({
+          pendingWrites: s.pendingWrites + 1,
+          syncState: 'offline_pending',
+          lastError: toMessage(err),
+        }));
+      }
+
+      return forked;
+    });
+  },
+
+  async setCanonicalVariant(recipeId) {
+    return withWrite(async () => {
+      assertNotImporting();
+      const db = requireDb();
+      const target = get().recipes.find((r) => r.id === recipeId);
+      if (!target) return;
+
+      const familyId = resolveRecipeFamilyId(target);
+      const changed: Recipe[] = [];
+      const next = get().recipes.map((r) => {
+        if (resolveRecipeFamilyId(r) !== familyId) return r;
+        const shouldBeCanonical = r.id === recipeId;
+        if (r.isCanonical === shouldBeCanonical && r.familyId === familyId) return r;
+        const updated: Recipe = { ...r, familyId, isCanonical: shouldBeCanonical };
+        changed.push(updated);
+        recipeLookupCache.set(updated.id, updated);
+        return updated;
+      });
+
+      if (changed.length === 0) return;
+
+      set((s) => ({
+        recipes: next,
+        draft:
+          s.draft && changed.some((c) => c.id === s.draft!.id)
+            ? cloneRecipeDeep(changed.find((c) => c.id === s.draft!.id)!)
+            : s.draft,
+      }));
+
+      try {
+        for (const r of changed) {
+          await db.recipes.upsert(r);
+        }
+      } catch (err) {
+        set((s) => ({
+          pendingWrites: s.pendingWrites + 1,
+          syncState: 'offline_pending',
+          lastError: toMessage(err),
+        }));
+      }
+    });
   },
 
   async getRecipeById(id) {
@@ -378,6 +508,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
       const db = requireDb();
 
       // 若被删除的是自制原料 SOP，同步摘除原料上的 recipeId 悬空引用
+      const target = get().recipes.find((r) => r.id === id) ?? null;
       const unlinked = get()
         .ingredients.filter((ing) => ing.recipeId === id)
         .map((ing) => {
@@ -386,9 +517,43 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
         });
       const unlinkedMap = new Map(unlinked.map((ing) => [ing.id, ing]));
 
+      // 多版本谱系保护：重挂子版本的 parentRecipeId，并在删除主版本时为同家族自动提升新主版本
+      const remaining = get().recipes.filter((r) => r.id !== id);
+      const patchedRecipesMap = new Map<string, Recipe>();
+      if (target) {
+        const targetFamilyId = resolveRecipeFamilyId(target);
+        const fallbackParentId = target.parentRecipeId ?? null;
+        const siblings = remaining.filter((r) => resolveRecipeFamilyId(r) === targetFamilyId);
+        const needPromoteCanonical =
+          target.isCanonical === true &&
+          siblings.length > 0 &&
+          !siblings.some((r) => r.isCanonical === true);
+        const promotedId = needPromoteCanonical
+          ? (siblings.find((r) => !r.parentRecipeId || r.parentRecipeId === id)?.id ?? siblings[0]!.id)
+          : null;
+
+        for (const r of remaining) {
+          const reparent = r.parentRecipeId === id;
+          const promote = promotedId !== null && r.id === promotedId;
+          if (!reparent && !promote) continue;
+          const updated: Recipe = {
+            ...r,
+            ...(reparent ? { parentRecipeId: fallbackParentId } : {}),
+            ...(promote ? { isCanonical: true } : {}),
+          };
+          patchedRecipesMap.set(updated.id, updated);
+          recipeLookupCache.set(updated.id, updated);
+        }
+      }
+
+      const nextRecipes =
+        patchedRecipesMap.size > 0
+          ? remaining.map((r) => patchedRecipesMap.get(r.id) ?? r)
+          : remaining;
+
       recipeLookupCache.delete(id);
       set((s) => ({
-        recipes: s.recipes.filter((r) => r.id !== id),
+        recipes: nextRecipes,
         selectedRecipeId: s.selectedRecipeId === id ? null : s.selectedRecipeId,
         draft: s.draft?.id === id ? null : s.draft,
         ingredients:
@@ -398,6 +563,9 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
       }));
       try {
         await db.recipes.remove(id);
+        for (const patched of patchedRecipesMap.values()) {
+          await db.recipes.upsert(patched);
+        }
         for (const ing of unlinked) {
           await db.ingredients.upsert(ing);
         }
@@ -899,37 +1067,7 @@ export class ImportBusyError extends Error {
 }
 
 function cloneRecipe(recipe: Recipe): Recipe {
-  return { ...recipe, lines: recipe.lines.map((l) => ({ ...l })) };
-}
-
-function deepCloneRecipe(recipe: Recipe): Recipe {
-  return {
-    ...recipe,
-    lines: recipe.lines.map((l) => ({ ...l })),
-    ...(recipe.prepComponents
-      ? { prepComponents: recipe.prepComponents.map((p) => ({ ...p })) }
-      : {}),
-    ...(recipe.steps ? { steps: [...recipe.steps] } : {}),
-    ...(recipe.structuredSteps
-      ? {
-          structuredSteps: recipe.structuredSteps.map((s) => ({
-            ...s,
-            ...(s.criticalParams ? { criticalParams: { ...s.criticalParams } } : {}),
-          })),
-        }
-      : {}),
-    ...(recipe.aromaTags ? { aromaTags: [...recipe.aromaTags] } : {}),
-    ...(recipe.visualOverride
-      ? {
-          visualOverride: {
-            ...recipe.visualOverride,
-            ...(recipe.visualOverride.layers
-              ? { layers: recipe.visualOverride.layers.map((l) => ({ ...l })) }
-              : {}),
-          },
-        }
-      : {}),
-  };
+  return cloneRecipeDeep(recipe);
 }
 
 /** 本地配方索引缓存，增删改与导入时同步维护/清理，防止幽灵数据 */
@@ -1036,6 +1174,35 @@ export function selectRecipeIndex(state: LiquidState): ReadonlyMap<string, Recip
     recipeIndexCache,
     state.recipes,
     () => new Map(state.recipes.map((r) => [r.id, r])),
+  );
+}
+
+const recipeFamiliesCache = new WeakMap<readonly Recipe[], RecipeFamilyGroup[]>();
+
+/** 按酒款家族聚合后的配方家族列表（WeakMap 按 recipes 引用缓存，避免 Zustand v5 无限重渲染） */
+export function selectRecipeFamilies(state: LiquidState): RecipeFamilyGroup[] {
+  return memoByRef(recipeFamiliesCache, state.recipes, () => groupRecipesByFamily(state.recipes));
+}
+
+const recipeFamilyIndexCache = new WeakMap<
+  readonly Recipe[],
+  ReadonlyMap<string, RecipeFamilyGroup>
+>();
+
+/** 按 familyId 索引酒款家族（O(1) 查找同家族全部版本） */
+export function selectRecipeFamilyIndex(state: LiquidState): ReadonlyMap<string, RecipeFamilyGroup> {
+  return memoByRef(recipeFamilyIndexCache, state.recipes, () => {
+    const groups = selectRecipeFamilies(state);
+    return new Map(groups.map((g) => [g.familyId, g]));
+  });
+}
+
+const multiVersionFamilyIdsCache = new WeakMap<readonly Recipe[], ReadonlySet<string>>();
+
+/** 拥有 >= 2 个版本的家族 ID 集合（WeakMap 缓存） */
+export function selectMultiVersionFamilyIds(state: LiquidState): ReadonlySet<string> {
+  return memoByRef(multiVersionFamilyIdsCache, state.recipes, () =>
+    getMultiVersionFamilyIds(state.recipes),
   );
 }
 

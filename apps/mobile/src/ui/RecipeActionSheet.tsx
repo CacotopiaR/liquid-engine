@@ -26,6 +26,7 @@ export interface RecipeActionSheetProps {
   onClose: () => void;
   onEdit: (recipe: Recipe) => void;
   onBatch?: (recipe: Recipe) => void;
+  onFork?: (recipe: Recipe) => void;
   onDuplicate: (recipe: Recipe) => Promise<void>;
   onAssignCategory: (recipe: Recipe, categoryId: string | null) => Promise<void>;
   onDelete: (recipe: Recipe) => Promise<void>;
@@ -38,6 +39,7 @@ export function RecipeActionSheet({
   onClose,
   onEdit,
   onBatch,
+  onFork,
   onDuplicate,
   onAssignCategory,
   onDelete,
@@ -316,6 +318,22 @@ export function RecipeActionSheet({
                     <Text className="text-[11px] text-muted">
                       {recipe.lines.length === 0 ? '需先加原料' : '→'}
                     </Text>
+                  </PressableRow>
+                ) : null}
+
+                {onFork ? (
+                  <PressableRow
+                    onPress={() => {
+                      onClose();
+                      onFork(recipe);
+                    }}
+                    disabled={busy}
+                    testID="action-sheet-fork"
+                    accessibilityRole="button"
+                    className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-too-sweet/45 bg-too-sweet/[0.10] px-4"
+                  >
+                    <Text className="text-[14px] font-bold text-too-sweet">⑂ Fork 派生新版本</Text>
+                    <Text className="text-[11px] text-too-sweet/80">同家族子版本 →</Text>
                   </PressableRow>
                 ) : null}
 

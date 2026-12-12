@@ -17,9 +17,11 @@ import { fileURLToPath } from 'node:url';
 import {
   COMPONENT_CATEGORIES,
   MODERN_TECHNIQUE_TYPES,
+  RECIPE_VARIANT_TYPES,
   TECHNIQUES,
   type ComponentCategory,
   type ModernTechniqueType,
+  type RecipeVariantType,
   type Technique,
 } from '../packages/types/src/index';
 import { BUILTIN_AROMA_TAGS } from '../packages/core/src/data/aromaTags';
@@ -36,6 +38,7 @@ const AUTO_FORMAT = process.argv.includes('--format');
 const VALID_CATEGORIES = new Set<string>(COMPONENT_CATEGORIES);
 const VALID_TECHNIQUES = new Set<string>(TECHNIQUES);
 const VALID_MODERN_TECHNIQUES = new Set<string>(MODERN_TECHNIQUE_TYPES);
+const VALID_VARIANT_TYPES = new Set<string>(RECIPE_VARIANT_TYPES);
 const VALID_AROMA_TAGS = new Set<string>(BUILTIN_AROMA_TAGS.map((t) => t.id));
 const VALID_PROVENANCE_SOURCES = new Set([
   'builtin',
@@ -392,6 +395,11 @@ function validateCategories(parsed: unknown, seenCategoryIds: Set<string>): numb
 const RECIPE_KEYS = new Set([
   'id',
   'name',
+  'familyId',
+  'parentRecipeId',
+  'versionLabel',
+  'variantType',
+  'isCanonical',
   'categoryId',
   'technique',
   'customDilution',
@@ -412,6 +420,11 @@ const RECIPE_KEYS = new Set([
 const SOP_KEYS = new Set([
   'id',
   'name',
+  'familyId',
+  'parentRecipeId',
+  'versionLabel',
+  'variantType',
+  'isCanonical',
   'categoryId',
   'technique',
   'customDilution',
@@ -461,6 +474,24 @@ function validateRecipesOrSops(
     }
 
     if (!isNonEmptyString(row.name)) fail(ctx, 'missing non-empty "name"');
+    if (row.familyId !== undefined && !isNonEmptyString(row.familyId)) {
+      fail(ctx, '"familyId" must be a non-empty string when provided');
+    }
+    if (row.parentRecipeId !== undefined && row.parentRecipeId !== null && !isNonEmptyString(row.parentRecipeId)) {
+      fail(ctx, '"parentRecipeId" must be a non-empty string or null when provided');
+    }
+    if (row.versionLabel !== undefined && !isNonEmptyString(row.versionLabel)) {
+      fail(ctx, '"versionLabel" must be a non-empty string when provided');
+    }
+    if (
+      row.variantType !== undefined &&
+      (!isNonEmptyString(row.variantType) || !VALID_VARIANT_TYPES.has(row.variantType as RecipeVariantType))
+    ) {
+      fail(ctx, `invalid variantType "${String(row.variantType)}"`);
+    }
+    if (row.isCanonical !== undefined && typeof row.isCanonical !== 'boolean') {
+      fail(ctx, '"isCanonical" must be boolean when provided');
+    }
     if (!isNonEmptyString(row.technique) || !VALID_TECHNIQUES.has(row.technique as Technique)) {
       fail(ctx, `invalid technique "${String(row.technique)}"`);
     }

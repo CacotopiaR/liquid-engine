@@ -25,6 +25,33 @@
         "type": "string",
         "minLength": 1
       },
+      "familyId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "parentRecipeId": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "minLength": 1
+      },
+      "versionLabel": {
+        "type": "string",
+        "minLength": 1
+      },
+      "variantType": {
+        "type": "string",
+        "enum": [
+          "classic",
+          "house",
+          "experiment",
+          "batch"
+        ]
+      },
+      "isCanonical": {
+        "type": "boolean"
+      },
       "categoryId": {
         "type": "string",
         "minLength": 1

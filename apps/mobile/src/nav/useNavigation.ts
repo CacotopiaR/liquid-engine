@@ -11,7 +11,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 export type Tab = 'list' | 'graph' | 'library';
 
-export type DetailScreen = 'detail' | 'editor' | 'batch' | 'feedback';
+export type DetailScreen = 'detail' | 'editor' | 'batch' | 'compare' | 'feedback';
 
 export const TAB_LABELS: Readonly<Record<Tab, string>> = {
   list: '配方',
@@ -25,17 +25,24 @@ const DETAIL_BACK_LABELS: Readonly<Record<DetailScreen, string>> = {
   detail: '返回配方详情',
   editor: '返回配方编辑',
   batch: '返回备料单',
+  compare: '返回版本对比',
   feedback: '返回反馈',
 };
 
 export interface DetailOptions {
   /** 从原料编辑页跳去编辑 SOP 时，记住正在编辑的原料 id，返回时恢复到该原料编辑页 */
   returnIngredientId?: string;
+  /** 进入版本对比页时预设的基准配方 ID */
+  compareBaseId?: string;
+  /** 进入版本对比页时预设的目标配方 ID */
+  compareTargetId?: string;
 }
 
 interface DetailEntry {
   screen: DetailScreen;
   returnIngredientId?: string;
+  compareBaseId?: string;
+  compareTargetId?: string;
 }
 
 export interface NavState {
@@ -49,6 +56,10 @@ export interface NavState {
   backLabel: string;
   /** 返回到 library 时需要恢复编辑态的原料 id */
   returnIngredientId: string | null;
+  /** 当前对比页的基准版本 ID */
+  compareBaseId: string | null;
+  /** 当前对比页的目标版本 ID */
+  compareTargetId: string | null;
   /** 切换底部 Tab（清空详情栈） */
   go: (tab: Tab) => void;
   /** 压入详情页 */
@@ -79,7 +90,15 @@ export function useNavigation(initial: Tab = 'list'): NavState {
     setStack((prev) => {
       const top = prev[prev.length - 1];
       if (top?.screen === screen) return prev;
-      return [...prev, { screen, ...(options?.returnIngredientId ? { returnIngredientId: options.returnIngredientId } : {}) }];
+      return [
+        ...prev,
+        {
+          screen,
+          ...(options?.returnIngredientId ? { returnIngredientId: options.returnIngredientId } : {}),
+          ...(options?.compareBaseId ? { compareBaseId: options.compareBaseId } : {}),
+          ...(options?.compareTargetId ? { compareTargetId: options.compareTargetId } : {}),
+        },
+      ];
     });
   }, []);
 
@@ -98,6 +117,8 @@ export function useNavigation(initial: Tab = 'list'): NavState {
   const topEntry = stack.length > 0 ? stack[stack.length - 1]! : null;
   const detail = topEntry ? topEntry.screen : null;
   const inDetail = detail !== null;
+  const compareBaseId = topEntry?.compareBaseId ?? null;
+  const compareTargetId = topEntry?.compareTargetId ?? null;
 
   const backLabel = useMemo(() => {
     if (stack.length === 0) return '';
@@ -119,6 +140,8 @@ export function useNavigation(initial: Tab = 'list'): NavState {
       inDetail,
       backLabel,
       returnIngredientId,
+      compareBaseId,
+      compareTargetId,
       go,
       pushDetail,
       goBack,
@@ -131,6 +154,8 @@ export function useNavigation(initial: Tab = 'list'): NavState {
       inDetail,
       backLabel,
       returnIngredientId,
+      compareBaseId,
+      compareTargetId,
       go,
       pushDetail,
       goBack,

@@ -18,18 +18,26 @@
  * 这个文件只做这件事，能完整地在 node 里跑测试。
  */
 
-import type {
-  AromaTagDefinition,
-  Ingredient,
-  Recipe,
-  RecipeCategory,
+import {
+  RECIPE_VARIANT_TYPES,
+  type AromaTagDefinition,
+  type Ingredient,
+  type Recipe,
+  type RecipeCategory,
 } from '@liquid/types';
 
 // ———————————————————————————————— 格式 ————————————————————————————————
 
-/** 文件格式版本。将来改结构靠它做迁移；不认识的版本直接拒收，别猜。 */
+/**
+ * 文件格式版本。
+ *   - v1：基础配方/原料/分类/标签导出格式
+ *   - v2：新增多版本配方谱系字段（familyId / parentRecipeId / versionLabel / variantType / isCanonical），
+ *         导入器向下兼容 v1 与 v2。
+ */
 export const TRANSFER_FORMAT = 'liquid-engine.transfer';
-export const TRANSFER_VERSION = 1;
+export const TRANSFER_VERSION = 2;
+
+const VALID_VARIANT_TYPES = new Set<string>(RECIPE_VARIANT_TYPES);
 
 export interface TransferPayload {
   format: typeof TRANSFER_FORMAT;
@@ -306,6 +314,21 @@ function validateRecipes(input: unknown): Recipe[] {
     }
 
     optionalString(o, 'categoryId', where);
+    optionalString(o, 'familyId', where);
+    if (o.parentRecipeId !== undefined && o.parentRecipeId !== null) {
+      if (typeof o.parentRecipeId !== 'string') {
+        throw new TransferFormatError(`${where}的「parentRecipeId」应当是文本或空值，文件可能已损坏。`);
+      }
+    }
+    optionalString(o, 'versionLabel', where);
+    if (o.variantType !== undefined && o.variantType !== null) {
+      if (typeof o.variantType !== 'string' || !VALID_VARIANT_TYPES.has(o.variantType)) {
+        throw new TransferFormatError(
+          `${where}的「variantType」取值「${String(o.variantType)}」不合法，文件可能已损坏。`,
+        );
+      }
+    }
+    optionalBool(o, 'isCanonical', where);
     optionalString(o, 'notes', where);
     optionalString(o, 'glassware', where);
     optionalString(o, 'iceType', where);
@@ -597,6 +620,11 @@ export function recipeFingerprint(r: Recipe): string {
 
   return [
     v(r.name),
+    v(r.familyId),
+    v(r.parentRecipeId),
+    v(r.versionLabel),
+    v(r.variantType),
+    v(r.isCanonical),
     v(r.technique),
     v(r.customDilution),
     lines,
@@ -698,7 +726,14 @@ function recipeContentKey(
     })
     .sort()
     .join(',');
-  return [contentName(r.name), r.technique, lines, prep].join('|');
+  return [
+    contentName(r.name),
+    r.versionLabel ?? '',
+    r.variantType ?? '',
+    r.technique,
+    lines,
+    prep,
+  ].join('|');
 }
 
 /**
@@ -897,6 +932,16 @@ export function mergeImport(
       summary.danglingRefs.push(`配方「${name}」引用了不存在的分类 ${r.categoryId}`);
     }
 
+    const parentRecipeId =
+      typeof r.parentRecipeId === 'string' && r.parentRecipeId.length > 0
+        ? (recipeIdMap.get(r.parentRecipeId) ?? r.parentRecipeId)
+        : r.parentRecipeId;
+
+    const sopId =
+      typeof r.sopId === 'string' && r.sopId.length > 0
+        ? (recipeIdMap.get(r.sopId) ?? r.sopId)
+        : r.sopId;
+
     return {
       ...r,
       id,
@@ -904,6 +949,8 @@ export function mergeImport(
       lines,
       ...(prepComponents === undefined ? {} : { prepComponents }),
       ...(categoryId === undefined ? {} : { categoryId }),
+      ...(parentRecipeId === undefined ? {} : { parentRecipeId }),
+      ...(sopId === undefined ? {} : { sopId }),
     };
   };
 
@@ -974,6 +1021,80 @@ export function mergeImport(
     summary.idRemaps.push({ kind: 'recipe', from: inc.id, to: newId, name: inc.name });
   }
 
+  // —— 3.5 配方谱系引用回填（parentRecipeId / familyId / sopId）——
+  // 仅回填本轮新增/覆盖/另存的配方，绝不碰本地既有配方。
+  const touchedRecipeIds = new Set<string>();
+  const renamedRecipeFamilies = new Map<string, string>();
+  const localFamilyIds = new Set(
+    current.recipes.map((r) => r.familyId?.trim()).filter((x): x is string => Boolean(x)),
+  );
+
+  for (const [from, to] of recipeIdMap) {
+    const existedBefore = current.recipes.some((r) => r.id === from);
+    if (!existedBefore || from !== to) touchedRecipeIds.add(to);
+    if (existedBefore && policy === 'overwrite' && summary.recipes.updated > 0) {
+      touchedRecipeIds.add(to);
+    }
+  }
+
+  for (const inc of incoming.recipes) {
+    const mappedId = recipeIdMap.get(inc.id);
+    if (!mappedId || mappedId === inc.id) continue;
+    const rawFam = inc.familyId?.trim();
+    if (!rawFam) continue;
+    if (renamedRecipeFamilies.has(rawFam)) continue;
+    // 若导入家族的 familyId 恰好等于被重命名的配方 id，或与本地已有家族冲突，则分配新家族 id 保持导入家族内聚
+    if (rawFam === inc.id) {
+      renamedRecipeFamilies.set(rawFam, mappedId);
+    } else if (localFamilyIds.has(rawFam)) {
+      renamedRecipeFamilies.set(rawFam, freshId('fam', usedRecipeIds));
+    }
+  }
+
+  const finalRecipes = nextRecipes.map((rec) => {
+    if (!touchedRecipeIds.has(rec.id)) return rec;
+
+    let changed = false;
+    let nextParent = rec.parentRecipeId;
+    if (typeof rec.parentRecipeId === 'string' && rec.parentRecipeId.length > 0) {
+      const mappedParent = recipeIdMap.get(rec.parentRecipeId) ?? rec.parentRecipeId;
+      if (mappedParent !== rec.parentRecipeId) {
+        nextParent = mappedParent;
+        changed = true;
+      }
+    }
+
+    let nextFamily = rec.familyId;
+    if (typeof rec.familyId === 'string' && rec.familyId.length > 0) {
+      const mappedFamily =
+        renamedRecipeFamilies.get(rec.familyId) ??
+        (recipeIdMap.get(rec.familyId) !== undefined && recipeIdMap.get(rec.familyId) !== rec.familyId
+          ? recipeIdMap.get(rec.familyId)!
+          : rec.familyId);
+      if (mappedFamily !== rec.familyId) {
+        nextFamily = mappedFamily;
+        changed = true;
+      }
+    }
+
+    let nextSop = rec.sopId;
+    if (typeof rec.sopId === 'string' && rec.sopId.length > 0) {
+      const mappedSop = recipeIdMap.get(rec.sopId) ?? rec.sopId;
+      if (mappedSop !== rec.sopId) {
+        nextSop = mappedSop;
+        changed = true;
+      }
+    }
+
+    if (!changed) return rec;
+    return {
+      ...rec,
+      ...(nextFamily !== undefined ? { familyId: nextFamily } : {}),
+      ...(nextParent !== undefined ? { parentRecipeId: nextParent } : {}),
+      ...(nextSop !== undefined ? { sopId: nextSop } : {}),
+    };
+  });
+
   // —— 4. 原料的 recipeId 回填 ——
   // 必须放在配方都进来之后：自制原料指向的 SOP 可能就在这一包里。
   //
@@ -1003,7 +1124,7 @@ export function mergeImport(
     if (!touchedIngredientIds.has(ing.id)) return ing;
 
     const mapped = recipeIdMap.get(ing.recipeId) ?? ing.recipeId;
-    if (!nextRecipes.some((r) => r.id === mapped)) {
+    if (!finalRecipes.some((r) => r.id === mapped)) {
       summary.danglingRefs.push(`自制原料「${ing.name}」的 SOP 引用失效（${ing.recipeId}）`);
     }
     return mapped === ing.recipeId ? ing : { ...ing, recipeId: mapped };
@@ -1025,7 +1146,7 @@ export function mergeImport(
 
   return {
     ingredients: finalIngredients,
-    recipes: nextRecipes,
+    recipes: finalRecipes,
     recipeCategories: nextCategories,
     aromaTags: nextTags,
     summary,

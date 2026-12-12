@@ -6,3 +6,5 @@ export * from './flavor';
 export * from './persistence';
 export * from './feedback';
 export * from './visual';
+export * from './diff';
+

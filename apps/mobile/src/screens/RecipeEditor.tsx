@@ -30,11 +30,19 @@ import {
   BALANCE_VERDICT_LABELS_ZH,
   CATEGORY_LABELS_ZH,
   MODERN_TECHNIQUE_LABELS_ZH,
+  RECIPE_VARIANT_LABELS_ZH,
+  RECIPE_VARIANT_TYPES,
   TECHNIQUES,
   TECHNIQUE_DILUTION_ZH,
   TECHNIQUE_LABELS_ZH,
 } from '@liquid/types';
-import { MAX_DILUTION, MIN_DILUTION, resolveDilutionRate } from '@liquid/core';
+import {
+  MAX_DILUTION,
+  MIN_DILUTION,
+  resolveDilutionRate,
+  resolveVariantType,
+  resolveVersionLabel,
+} from '@liquid/core';
 import {
   selectTagRegistry,
   useLiquidStore,
@@ -395,6 +403,9 @@ export function RecipeEditor({
         <Eyebrow>Liquid Engine · Recipe Lab</Eyebrow>
         <Text className="text-[28px] font-bold tracking-tight text-ink">{draft.name}</Text>
         <View className="mt-1 flex-row flex-wrap items-center gap-2">
+          <MetaChip>
+            {resolveVersionLabel(draft)} · {RECIPE_VARIANT_LABELS_ZH[resolveVariantType(draft)].split(' ')[0]}
+          </MetaChip>
           <MetaChip>{TECHNIQUE_LABELS_ZH[draft.technique]}</MetaChip>
           <MetaChip>融水 {(dilution * 100).toFixed(1)}%</MetaChip>
           <MetaChip>{liquid ? `成品 ${Math.round(liquid.finalVolumeMl)} ml` : '待计算'}</MetaChip>
@@ -406,6 +417,49 @@ export function RecipeEditor({
           ) : null}
         </View>
       </View>
+
+      {/* 版本与命名 */}
+      <GlassCard className="gap-3">
+        <Eyebrow>Recipe Identity · 酒款与版本信息</Eyebrow>
+        <View className="gap-2">
+          <Text className="text-[11px] font-semibold text-dim">酒款名称</Text>
+          <TextInput
+            value={draft.name}
+            onChangeText={(text) => setDraft({ ...draft, name: text })}
+            placeholder="配方名称"
+            placeholderTextColor={c.faint}
+            selectionColor={c.accent}
+            testID="editor-recipe-name"
+            className="h-12 rounded-xl border border-veil/10 bg-veil/[0.03] px-3.5 text-[14px] text-ink"
+          />
+        </View>
+        <View className="gap-2">
+          <Text className="text-[11px] font-semibold text-dim">版本标签（versionLabel）</Text>
+          <TextInput
+            value={draft.versionLabel ?? ''}
+            onChangeText={(text) => setDraft({ ...draft, versionLabel: text })}
+            placeholder={resolveVersionLabel(draft)}
+            placeholderTextColor={c.faint}
+            selectionColor={c.accent}
+            testID="editor-version-label"
+            className="h-12 rounded-xl border border-veil/10 bg-veil/[0.03] px-3.5 text-[14px] text-ink"
+          />
+        </View>
+        <View className="gap-2">
+          <Text className="text-[11px] font-semibold text-dim">版本定位（variantType）</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {RECIPE_VARIANT_TYPES.map((vt) => (
+              <Pill
+                key={vt}
+                label={RECIPE_VARIANT_LABELS_ZH[vt]}
+                active={resolveVariantType(draft) === vt}
+                onPress={() => setDraft({ ...draft, variantType: vt })}
+                testID={`editor-variant-type-${vt}`}
+              />
+            ))}
+          </View>
+        </View>
+      </GlassCard>
 
       {/* ★ Liquid Balance Bar */}
       <GlassCard className="gap-4 overflow-hidden">

@@ -1,4 +1,5 @@
 export * from './persistence/database';
+export * from './persistence/migrations';
 export * from './store/liquidStore';
 export * from './dal/recipeDal';
 export * from './hooks/useMetrics';

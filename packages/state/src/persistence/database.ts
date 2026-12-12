@@ -19,7 +19,18 @@ import type {
   Recipe,
   RecipeCategory,
 } from '@liquid/types';
-import { BRAND_INGREDIENTS, SEED_INGREDIENTS, SEED_RECIPE_CATEGORIES, SEED_RECIPES } from '@liquid/core';
+import {
+  BRAND_INGREDIENTS,
+  normalizeRecipeVariants,
+  SEED_INGREDIENTS,
+  SEED_RECIPE_CATEGORIES,
+  SEED_RECIPES,
+} from '@liquid/core';
+import {
+  migrateDatabaseToLatest,
+  SCHEMA_VERSION,
+  type DatabaseMigrationReport,
+} from './migrations';
 
 /**
  * 仓储用的 store 抽象。
@@ -218,8 +229,8 @@ const KEY = {
   schemaVersion: 'liquid.schema.v1',
 } as const;
 
-/** 当前数据结构版本，将来改模型时用来做迁移 */
-export const SCHEMA_VERSION = 1;
+/** 当前数据结构版本，由 migrations.ts 统一定义与递增（v2 支持多版本配方谱系） */
+export { SCHEMA_VERSION };
 
 /** 读 JSON，坏数据不炸，返回兜底值 */
 async function readJson<T>(store: KeyValueStore, key: string, fallback: T): Promise<T> {
@@ -347,18 +358,21 @@ export class KeyValueDatabase implements LiquidDatabase {
   async seed(): Promise<void> {
     const seeded = await this.store.getItem(KEY.seeded);
     if (seeded === '1') {
-      // 老库补齐：
+      // 老库补齐与幂等安全迁移：
       //   1. 分类是 0.2.x 才加的，当时的安装已经 seeded=1，不打补丁老库永远看不到分类
       //   2. 品牌原料库随版本扩充，给已初始化老库增量补入新增内置原料（仅进全局库，不碰酒架、不覆盖修改、不复活已删条目）
+      //   3. Schema v1 → v2 幂等非破坏性迁移：为存量配方回填默认家族、版本类型、版本标签与主版本标记
       await this.backfillRecipeCategories();
       await this.backfillSeedIngredients();
+      await this.migrate();
       return;
     }
 
     const allBuiltIn: readonly Ingredient[] = [...SEED_INGREDIENTS, ...BRAND_INGREDIENTS];
+    const { recipes: normalizedSeeds } = normalizeRecipeVariants(SEED_RECIPES);
     await this.ingredients.upsertMany(SEED_INGREDIENTS);
     await this.ingredients.upsertMany(BRAND_INGREDIENTS);
-    await this.recipes.upsertMany(SEED_RECIPES);
+    await this.recipes.upsertMany(normalizedSeeds);
     await this.recipeCategories.set(SEED_RECIPE_CATEGORIES);
     await this.shelf.set(SEED_INGREDIENTS.map((i) => i.id));
     await writeJson(
@@ -368,6 +382,25 @@ export class KeyValueDatabase implements LiquidDatabase {
     );
     await writeJson(this.store, KEY.schemaVersion, SCHEMA_VERSION);
     await this.store.setItem(KEY.seeded, '1');
+  }
+
+  /**
+   * 执行数据库版本迁移（幂等、非破坏性）。
+   * 若底层存储支持 `setMany`（Android SQLite 事务），则原子写入迁移后的配方与最新版本号。
+   */
+  async migrate(): Promise<DatabaseMigrationReport> {
+    return this.tracked.operation(async () => {
+      const recipes = await this.recipes.all();
+      const targetStore: KeyValueStore =
+        typeof this.store.setMany === 'function' ? this.tracked : this.store;
+      const report = await migrateDatabaseToLatest(targetStore, recipes);
+      return {
+        fromVersion: report.fromVersion,
+        toVersion: report.toVersion,
+        migratedCount: report.migratedCount,
+        performedWrite: report.performedWrite,
+      };
+    });
   }
 
   /**

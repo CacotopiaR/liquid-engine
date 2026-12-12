@@ -120,6 +120,30 @@ export const MODERN_TECHNIQUE_LABELS_ZH: Readonly<Record<ModernTechniqueType, st
   other: '其他工艺',
 };
 
+/** 配方版本定位类型（阶段二多版本一等公民契约） */
+export type RecipeVariantType = 'classic' | 'house' | 'experiment' | 'batch';
+
+export const RECIPE_VARIANT_TYPES: readonly RecipeVariantType[] = [
+  'classic',
+  'house',
+  'experiment',
+  'batch',
+];
+
+export const RECIPE_VARIANT_LABELS_ZH: Readonly<Record<RecipeVariantType, string>> = {
+  classic: '经典 Classic',
+  house: '店版 House',
+  experiment: '实验 Experiment',
+  batch: '预调 Batch',
+};
+
+export const RECIPE_VARIANT_LABELS_EN: Readonly<Record<RecipeVariantType, string>> = {
+  classic: 'Classic',
+  house: 'House',
+  experiment: 'Experiment',
+  batch: 'Batch',
+};
+
 /** 现代工艺 SOP 步骤的关键量化参数 */
 export interface SopCriticalParams {
   /** 目标温度 ℃ */
@@ -152,6 +176,28 @@ export interface SopStep {
 export interface Recipe {
   id: string;
   name: string;
+  /**
+   * 所属酒款家族 ID：同一款酒的经典/店版/实验/预调版本共享相同 familyId。
+   * 存量 v1 数据迁移时默认回填为自身的 `id`（单版本独立家族）。
+   */
+  familyId?: string;
+  /**
+   * 派生来源配方 ID（Fork 时的父版本 Recipe.id）。
+   * 根版本为 `null` 或 `undefined`。
+   */
+  parentRecipeId?: string | null;
+  /**
+   * 版本标签，如「经典版」「House v2」「奶洗实验」「5L 预调」。
+   */
+  versionLabel?: string;
+  /**
+   * 版本定位类型：classic / house / experiment / batch。
+   */
+  variantType?: RecipeVariantType;
+  /**
+   * 是否为该酒款家族的主版本（列表「按家族折叠」视图默认展示的代表卡片）。
+   */
+  isCanonical?: boolean;
   /** 出品技法 */
   technique: Technique;
   /** 自定义稀释率 0–1，仅 technique === 'custom' 时使用 */

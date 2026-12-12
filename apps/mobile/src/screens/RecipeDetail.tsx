@@ -10,25 +10,36 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import type { BalanceVerdict, Recipe, SopStep } from '@liquid/types';
+import type { BalanceVerdict, ForkRecipeInput, Recipe, SopStep } from '@liquid/types';
 import {
   BALANCE_VERDICT_LABELS_EN,
   BALANCE_VERDICT_LABELS_ZH,
   CATEGORY_LABELS_ZH,
   GLASSWARE_SHAPE_LABELS_ZH,
   MODERN_TECHNIQUE_LABELS_ZH,
+  RECIPE_VARIANT_LABELS_ZH,
   TECHNIQUE_LABELS_ZH,
 } from '@liquid/types';
-import { calculateRecipe, deriveCocktailVisualSpec, resolveDilutionRate } from '@liquid/core';
+import {
+  calculateRecipe,
+  deriveCocktailVisualSpec,
+  resolveDilutionRate,
+  resolveRecipeFamilyId,
+  resolveVariantType,
+  resolveVersionLabel,
+} from '@liquid/core';
 import {
   selectIngredientIndex,
   selectRecipeById,
+  selectRecipeFamilyIndex,
+  selectRecipeIndex,
   selectTagRegistry,
   useLiquidStore,
 } from '@liquid/state';
 import { recipeAccess } from '../storage/localStorage';
 import { BackBar } from '../ui/BackBar';
 import { useFamilyColor } from '../ui/FlavorWeb';
+import { ForkRecipeModal } from '../ui/ForkRecipeModal';
 import { RecipeActionSheet } from '../ui/RecipeActionSheet';
 import { CocktailGlassThumbnail } from '../ui/CocktailGlassThumbnail';
 import {
@@ -60,6 +71,7 @@ export function RecipeDetail({
   onBack,
   onOpenEditor,
   onOpenBatch,
+  onOpenCompare,
   onDeleted,
   onRegisterBack,
 }: {
@@ -67,6 +79,7 @@ export function RecipeDetail({
   onBack: () => void;
   onOpenEditor: () => void;
   onOpenBatch: () => void;
+  onOpenCompare: (baseId?: string, targetId?: string) => void;
   onDeleted: () => void;
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 }): React.JSX.Element {
@@ -77,15 +90,22 @@ export function RecipeDetail({
 
   const selectedRecipeId = useLiquidStore((s) => s.selectedRecipeId);
   const recipe = useLiquidStore((s) => selectRecipeById(s, s.selectedRecipeId));
+  const recipeIndex = useLiquidStore(selectRecipeIndex);
+  const familyIndex = useLiquidStore(selectRecipeFamilyIndex);
   const ingredientIndex = useLiquidStore(selectIngredientIndex);
   const categories = useLiquidStore((s) => s.recipeCategories);
   const registry = useLiquidStore(selectTagRegistry);
 
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [forkOpen, setForkOpen] = useState(false);
 
   useEffect(() => {
     if (!onRegisterBack) return;
     onRegisterBack(() => {
+      if (forkOpen) {
+        setForkOpen(false);
+        return true;
+      }
       if (sheetOpen) {
         setSheetOpen(false);
         return true;
@@ -93,7 +113,7 @@ export function RecipeDetail({
       return false;
     });
     return () => onRegisterBack(null);
-  }, [onRegisterBack, sheetOpen]);
+  }, [onRegisterBack, sheetOpen, forkOpen]);
 
   const metrics = useMemo(() => {
     if (!recipe || recipe.isHomemadeComponent === true || recipe.lines.length === 0) {
@@ -133,6 +153,15 @@ export function RecipeDetail({
     }
     return [...set];
   }, [recipe, ingredientIndex]);
+
+  const familyGroup = useMemo(() => {
+    if (!recipe) return null;
+    return familyIndex.get(resolveRecipeFamilyId(recipe)) ?? null;
+  }, [recipe, familyIndex]);
+
+  const familyVariants = familyGroup?.variants ?? (recipe ? [recipe] : []);
+  const parentRecipe =
+    recipe?.parentRecipeId ? (recipeIndex.get(recipe.parentRecipeId) ?? null) : null;
 
   if (!recipe || !selectedRecipeId) {
     return (
@@ -186,6 +215,29 @@ export function RecipeDetail({
     onDeleted();
   };
 
+  const handleConfirmFork = async (input: ForkRecipeInput): Promise<void> => {
+    const created = await recipeAccess.fork(recipe.id, input);
+    if (created) {
+      setForkOpen(false);
+      recipeAccess.select(created.id);
+      onOpenEditor();
+    }
+  };
+
+  const handleOpenCompare = (): void => {
+    const siblingBase =
+      (parentRecipe && parentRecipe.id !== recipe.id ? parentRecipe.id : undefined) ??
+      (familyGroup && familyGroup.canonical.id !== recipe.id
+        ? familyGroup.canonical.id
+        : undefined) ??
+      familyVariants.find((v) => v.id !== recipe.id)?.id;
+    onOpenCompare(siblingBase, recipe.id);
+  };
+
+  const versionLabel = resolveVersionLabel(recipe);
+  const variantType = resolveVariantType(recipe);
+  const isMultiVersion = familyVariants.length > 1;
+
   return (
     <View className="flex-1 bg-bg">
       <ScrollView
@@ -230,6 +282,16 @@ export function RecipeDetail({
             <Eyebrow>{isSop ? 'Homemade Component · SOP Detail' : 'Liquid Engine · Recipe Detail'}</Eyebrow>
             <Text className="text-[26px] font-bold tracking-tight text-ink">{recipe.name}</Text>
             <View className="mt-1 flex-row flex-wrap items-center gap-2">
+              <View className="rounded-full border border-accent/50 bg-accent/[0.12] px-2.5 py-1">
+                <Text className="text-[10px] font-bold text-accent">
+                  {versionLabel} · {RECIPE_VARIANT_LABELS_ZH[variantType].split(' ')[0]}
+                </Text>
+              </View>
+              {recipe.isCanonical === true && isMultiVersion ? (
+                <View className="rounded-full border border-too-sweet/50 bg-too-sweet/[0.12] px-2.5 py-1">
+                  <Text className="text-[10px] font-bold text-too-sweet">主版本</Text>
+                </View>
+              ) : null}
               {category ? <DetailChip>{category.name}</DetailChip> : null}
               {isSop ? (
                 <>
@@ -255,6 +317,100 @@ export function RecipeDetail({
             </View>
           </View>
         </View>
+
+        {/* 多版本谱系、一键 Fork 与双版本 Diff 入口 */}
+        <GlassCard className="gap-3">
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="flex-1 gap-0.5">
+              <Eyebrow>Version Lineage · 版本谱系</Eyebrow>
+              <Text className="text-[12px] text-muted">
+                {isMultiVersion
+                  ? `同家族共 ${familyVariants.length} 个版本，点选可快速切换`
+                  : '单版本酒款，可一键 Fork 派生店版 / 实验 / 预调版本'}
+              </Text>
+            </View>
+            {isMultiVersion && recipe.isCanonical !== true ? (
+              <PressableRow
+                onPress={() => void recipeAccess.setCanonical(recipe.id)}
+                testID="detail-set-canonical"
+                accessibilityRole="button"
+                className="min-h-[48px] items-center justify-center rounded-xl border border-too-sweet/40 bg-too-sweet/[0.08] px-3"
+              >
+                <Text className="text-[11px] font-semibold text-too-sweet">设为主版本</Text>
+              </PressableRow>
+            ) : null}
+          </View>
+
+          {parentRecipe ? (
+            <PressableRow
+              onPress={() => recipeAccess.select(parentRecipe.id)}
+              accessibilityRole="button"
+              className="min-h-[48px] flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3.5"
+            >
+              <Text className="text-[11px] text-muted" numberOfLines={1}>
+                派生自：{parentRecipe.name} · {resolveVersionLabel(parentRecipe)}
+              </Text>
+              <Text className="text-[11px] font-semibold text-accent">查看父版 →</Text>
+            </PressableRow>
+          ) : null}
+
+          {isMultiVersion ? (
+            <View className="flex-row flex-wrap gap-2">
+              {familyVariants.map((v) => {
+                const active = v.id === recipe.id;
+                const vLabel = resolveVersionLabel(v);
+                const vTypeShort = RECIPE_VARIANT_LABELS_ZH[resolveVariantType(v)].split(' ')[0];
+                return (
+                  <PressableRow
+                    key={v.id}
+                    onPress={() => recipeAccess.select(v.id)}
+                    testID={`lineage-switch-${v.id}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    className={cx(
+                      'min-h-[48px] flex-row items-center gap-1.5 rounded-xl border px-3 py-2',
+                      active
+                        ? 'border-accent/70 bg-accent/15'
+                        : 'border-veil/10 bg-veil/[0.03]',
+                    )}
+                  >
+                    <Text className={cx('text-[12px] font-bold', active ? 'text-accent' : 'text-soft')}>
+                      {vLabel}
+                    </Text>
+                    <Text className="text-[10px] text-dim">{vTypeShort}</Text>
+                    {v.isCanonical === true ? (
+                      <Text className="text-[10px] font-bold text-too-sweet">★</Text>
+                    ) : null}
+                  </PressableRow>
+                );
+              })}
+            </View>
+          ) : null}
+
+          <View className="flex-row gap-2.5">
+            <PressableRow
+              onPress={() => setForkOpen(true)}
+              testID="detail-fork-recipe"
+              accessibilityRole="button"
+              accessibilityLabel="Fork 派生新版本"
+              className="min-h-[48px] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-too-sweet/50 bg-too-sweet/[0.12] px-3"
+            >
+              <Text className="text-[13px] font-bold text-too-sweet">⑂ Fork 派生新版本</Text>
+            </PressableRow>
+
+            {isMultiVersion ? (
+              <PressableRow
+                onPress={handleOpenCompare}
+                testID="detail-compare-recipe"
+                accessibilityRole="button"
+                accessibilityLabel="同家族版本对比 Diff"
+                className="min-h-[48px] flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-accent/50 bg-accent/[0.10] px-3"
+              >
+                <Text className="text-[13px] font-bold text-accent">⇄ 版本对比 Diff</Text>
+              </PressableRow>
+            ) : null}
+          </View>
+        </GlassCard>
 
         {isSop ? (
           <>
@@ -583,9 +739,18 @@ export function RecipeDetail({
         onClose={() => setSheetOpen(false)}
         onEdit={handleEdit}
         onBatch={handleBatch}
+        onFork={() => setForkOpen(true)}
         onDuplicate={handleDuplicate}
         onAssignCategory={handleAssignCategory}
         onDelete={handleDelete}
+      />
+
+      <ForkRecipeModal
+        parentRecipe={recipe}
+        familyVariants={familyVariants}
+        visible={forkOpen}
+        onClose={() => setForkOpen(false)}
+        onConfirm={handleConfirmFork}
       />
     </View>
   );

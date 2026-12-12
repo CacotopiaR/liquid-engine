@@ -9,8 +9,9 @@
  *      防止幽灵数据残留。
  */
 
-import type { Ingredient, Recipe } from '@liquid/types';
+import type { ForkRecipeInput, Ingredient, Recipe } from '@liquid/types';
 import { UNCATEGORIZED_ID } from '@liquid/types';
+import { getMultiVersionFamilyIds, resolveRecipeFamilyId } from '@liquid/core';
 import {
   clearRecipeLookupCache,
   selectIngredientIndex,
@@ -19,7 +20,7 @@ import {
   type CreateRecipeInput,
 } from '../store/liquidStore';
 
-export type RecipeKindFilter = 'all' | 'drink' | 'sop';
+export type RecipeKindFilter = 'all' | 'drink' | 'sop' | 'multi_version';
 
 export interface RecipeQueryOptions {
   /** 关键词检索（匹配配方名、备注、原料名、风味标签） */
@@ -39,8 +40,12 @@ export interface RecipeDataAccess {
   create(input?: CreateRecipeInput): Promise<Recipe>;
   /** 保存或更新配方并落库 */
   save(recipe: Recipe): Promise<Recipe>;
-  /** 复制现有配方生成新副本并落库 */
+  /** 复制现有配方生成独立新副本并落库 */
   duplicate(id: string, options?: { name?: string }): Promise<Recipe | null>;
+  /** 基于现有配方 Fork 派生同家族子版本并落库（自动选中为草稿） */
+  fork(parentId: string, input: ForkRecipeInput): Promise<Recipe | null>;
+  /** 将指定版本设为所属家族的主版本 */
+  setCanonical(recipeId: string): Promise<void>;
   /** 删除配方并同步清理状态、悬空引用及本地缓存索引 */
   remove(id: string): Promise<boolean>;
   /** 将配方移入指定分类（传 null 表示移至未分类） */
@@ -62,10 +67,19 @@ export function filterRecipes(
   const kind = options.kind ?? 'all';
   const q = (options.query ?? '').trim().toLowerCase();
   const categoryId = options.categoryId;
+  const multiVersionFamilies =
+    kind === 'multi_version' ? getMultiVersionFamilyIds(recipes) : null;
 
   return recipes.filter((r) => {
     if (kind === 'drink' && r.isHomemadeComponent === true) return false;
     if (kind === 'sop' && r.isHomemadeComponent !== true) return false;
+    if (
+      kind === 'multi_version' &&
+      multiVersionFamilies !== null &&
+      !multiVersionFamilies.has(resolveRecipeFamilyId(r))
+    ) {
+      return false;
+    }
 
     if (categoryId !== undefined && categoryId !== null) {
       if ((r.categoryId ?? UNCATEGORIZED_ID) !== categoryId) return false;
@@ -73,6 +87,7 @@ export function filterRecipes(
 
     if (q === '') return true;
     if (r.name.toLowerCase().includes(q)) return true;
+    if ((r.versionLabel ?? '').toLowerCase().includes(q)) return true;
     if ((r.notes ?? '').toLowerCase().includes(q)) return true;
     if ((r.aromaTags ?? []).some((t) => t.toLowerCase().includes(q))) return true;
     if (r.lines.some((l) => (ingredientById.get(l.ingredientId)?.name ?? '').toLowerCase().includes(q))) {
@@ -115,6 +130,14 @@ export function createRecipeDataAccess(): RecipeDataAccess {
 
     async duplicate(id, options) {
       return useLiquidStore.getState().duplicateRecipe(id, options);
+    },
+
+    async fork(parentId, input) {
+      return useLiquidStore.getState().forkRecipe(parentId, input);
+    },
+
+    async setCanonical(recipeId) {
+      await useLiquidStore.getState().setCanonicalVariant(recipeId);
     },
 
     async remove(id) {
