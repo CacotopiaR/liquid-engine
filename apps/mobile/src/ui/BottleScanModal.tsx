@@ -43,6 +43,11 @@ import {
   type AiConfig,
   type AiProviderPreset,
 } from '../storage/aiConfig';
+import {
+  getSecretStorageMode,
+  resolveSecretStorageMode,
+  type SecretStorageMode,
+} from '../storage/secretStorage';
 import { lookupBottleOnline } from '../services/bottleLookup';
 import { useTheme, useThemeColors } from '../theme/ThemeProvider';
 import { cx, DashedLine, Eyebrow, Mono, Pill, PressableRow, useGlow } from './liquid';
@@ -95,12 +100,16 @@ export function BottleScanModal({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiConfig, setAiConfig] = useState<AiConfig>(() => ({ ...DEFAULT_AI_CONFIG }));
   const [configNote, setConfigNote] = useState<string | null>(null);
+  const [secretMode, setSecretMode] = useState<SecretStorageMode>(() => getSecretStorageMode());
 
   useEffect(() => {
     if (!visible) return;
     let alive = true;
-    void loadAiConfig().then((loaded) => {
-      if (alive) setAiConfig(loaded);
+    void Promise.all([loadAiConfig(), resolveSecretStorageMode()]).then(([loaded, mode]) => {
+      if (alive) {
+        setAiConfig(loaded);
+        setSecretMode(mode);
+      }
     });
     return () => {
       alive = false;
@@ -324,16 +333,30 @@ export function BottleScanModal({
   };
 
   const handleSaveConfig = async (): Promise<void> => {
-    const saved = await saveAiConfig(aiConfig);
-    setAiConfig(saved);
-    setConfigNote('已保存在本机（独立私有存储，绝不随库导出）');
-    setSettingsOpen(false);
+    try {
+      const saved = await saveAiConfig(aiConfig);
+      const mode = await resolveSecretStorageMode();
+      setAiConfig(saved);
+      setSecretMode(mode);
+      setConfigNote(
+        mode === 'secure_store'
+          ? '已加密保存在本机安全存储（Android Keystore，绝不随库导出）'
+          : '已保存在当前页面内存（Web 预览非持久化，刷新后需重新输入；绝不随库导出）',
+      );
+      setSettingsOpen(false);
+    } catch {
+      setConfigNote('保存 API Key 至设备安全存储失败，请重试或检查系统锁屏安全设置。');
+    }
   };
 
   const handleClearConfig = async (): Promise<void> => {
-    const cleared = await clearAiConfig();
-    setAiConfig(cleared);
-    setConfigNote('已清除本机保存的 API Key');
+    try {
+      const cleared = await clearAiConfig();
+      setAiConfig(cleared);
+      setConfigNote('已清除本机保存的 API Key');
+    } catch {
+      setConfigNote('清除 API Key 失败，请稍后重试。');
+    }
   };
 
   const activePresetMeta = AI_PRESETS[aiConfig.preset];
@@ -498,7 +521,9 @@ export function BottleScanModal({
                       配置视觉大模型或公开库通道
                     </Text>
                     <Text className="text-[10px] leading-4 text-muted">
-                      API Key 仅保存在你手机本地的独立私有存储中，**绝不随配方库分享或上传**。
+                      {secretMode === 'secure_store'
+                        ? 'API Key 由设备安全存储（Android Keystore）独立加密保护，与普通配置隔离，绝不随配方库分享或上传。'
+                        : '当前为 Web / 预览模式：API Key 仅保存在当前页面内存（不写入浏览器本地存储），刷新页面后需重新输入；绝不随配方库分享或上传。'}
                     </Text>
 
                     <View className="flex-row flex-wrap gap-1.5">
