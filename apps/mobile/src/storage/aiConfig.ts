@@ -15,6 +15,7 @@
  */
 
 import type { KeyValueStorageAdapter } from '@liquid/state';
+import { legacyAsyncStorageAdapter } from './LegacyAsyncStorageAdapter';
 import { getAppKeyValueStorage } from './localStorage';
 import { deleteApiKey, getApiKey, setApiKey } from './secretStorage';
 
@@ -265,6 +266,37 @@ export async function loadAiConfig(
   }
 
   if (!hasLegacyApiKeyField) {
+    // 若已升级至新 KV（如 SQLite KV），旧 AsyncStorage 备份中可能仍有未及迁移的明文 apiKey；
+    // 仅当 secretStorage 为空且当前 KV 非旧适配器时做一次只读探查，安全迁入 Keystore 且永不写入 SQLite KV。
+    if (storedApiKey.length === 0 && kv !== legacyAsyncStorageAdapter) {
+      try {
+        const legacyRaw = await legacyAsyncStorageAdapter.getItem(AI_CONFIG_STORAGE_KEY);
+        if (legacyRaw) {
+          const legacyParsed: unknown = JSON.parse(legacyRaw);
+          const rescuedKey =
+            isPlainObject(legacyParsed) && typeof legacyParsed.apiKey === 'string'
+              ? legacyParsed.apiKey.trim()
+              : '';
+          if (rescuedKey.length > 0) {
+            try {
+              await setApiKey(rescuedKey);
+              const verified = await getApiKey();
+              if (verified === rescuedKey) {
+                await scrubLegacyApiKeyFromKv(normalizeAiConfig(legacyParsed), legacyAsyncStorageAdapter);
+              }
+            } catch {
+              // SecureStore 失败时保留旧备份不删
+            }
+            return {
+              ...baseConfig,
+              apiKey: rescuedKey,
+            };
+          }
+        }
+      } catch {
+        // 旧备份不可读时忽略，不影响主流程
+      }
+    }
     return {
       ...baseConfig,
       apiKey: storedApiKey,
