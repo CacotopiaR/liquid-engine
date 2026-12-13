@@ -48,6 +48,7 @@ import type {
   ImportSummary,
   IngredientSearchIndex,
 } from '@liquid/core';
+import { getDocumentRepositoryAdapter } from '../persistence/adapters';
 
 /** 默认上架的原料：内置种子。品牌库需要调酒师自己挑着上架。 */
 const SEED_INGREDIENT_IDS: readonly string[] = SEED_INGREDIENTS.map((i) => i.id);
@@ -92,7 +93,7 @@ export interface LiquidState {
   draft: Recipe | null;
 
   // —— Actions ——
-  bootstrap: (db: LiquidDatabase) => Promise<void>;
+  bootstrap: (db?: LiquidDatabase) => Promise<void>;
   reload: () => Promise<void>;
   selectRecipe: (id: string | null) => void;
   setDraft: (recipe: Recipe | null) => void;
@@ -209,9 +210,17 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
   draft: null,
 
   async bootstrap(db) {
-    attachDatabase(db);
+    const resolvedDb = db ?? getDocumentRepositoryAdapter();
+    if (!resolvedDb) {
+      const err = new Error(
+        '数据库适配器尚未注册，请先调用 registerDocumentRepositoryAdapter() 或向 bootstrap(db) 传入实例。',
+      );
+      set({ ready: false, lastError: toMessage(err) });
+      throw err;
+    }
+    attachDatabase(resolvedDb);
     try {
-      await db.seed();
+      await resolvedDb.seed();
       await get().reload();
       set({ ready: true, syncState: 'local_only', lastError: null });
     } catch (err) {

@@ -1,3 +1,4 @@
+export * from './persistence/adapters';
 export * from './persistence/database';
 export * from './persistence/migrations';
 export * from './store/liquidStore';

@@ -93,7 +93,7 @@ export async function migrateDatabaseToLatest(
   }
   entries.push([STORAGE_MIGRATION_KEYS.schemaVersion, JSON.stringify(targetVersion)]);
 
-  if (typeof store.setMany === 'function') {
+  if (typeof store.setMany === 'function' && store.capabilities?.atomicBatch !== false) {
     await store.setMany(entries);
   } else {
     for (const [k, v] of entries) {

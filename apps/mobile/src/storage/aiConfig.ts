@@ -14,7 +14,8 @@
  *      若 `SecureStore` 写入失败则保留旧记录不删，避免用户丢 Key。
  */
 
-import { readStorageKey, removeStorageKey, writeStorageKey } from './AsyncStorageAdapter';
+import type { KeyValueStorageAdapter } from '@liquid/state';
+import { getAppKeyValueStorage } from './localStorage';
 import { deleteApiKey, getApiKey, setApiKey } from './secretStorage';
 
 export const AI_CONFIG_STORAGE_KEY = 'liquid.ai-config.v1';
@@ -214,28 +215,33 @@ export function hasConfiguredLlm(config: AiConfig): boolean {
   );
 }
 
-async function scrubLegacyApiKeyFromAsyncStorage(config: AiConfig): Promise<void> {
+async function scrubLegacyApiKeyFromKv(
+  config: AiConfig,
+  kv: KeyValueStorageAdapter,
+): Promise<void> {
   try {
     const persisted = toPersistedAiConfig(config);
-    await writeStorageKey(AI_CONFIG_STORAGE_KEY, JSON.stringify(persisted));
+    await kv.setItem(AI_CONFIG_STORAGE_KEY, JSON.stringify(persisted));
   } catch {
-    // 清理旧 AsyncStorage 记录失败时不阻塞主流程；下次 loadAiConfig 会以幂等方式重试。
+    // 清理旧 KV 记录失败时不阻塞主流程；下次 loadAiConfig 会以幂等方式重试。
   }
 }
 
 /**
- * 读取本地保存的 AI 配置（含旧版 AsyncStorage 明文 `apiKey` 无损幂等热迁移）。
+ * 读取本地保存的 AI 配置（含旧版 KV 明文 `apiKey` 无损幂等热迁移）。
  *
  * 热迁移不变量：
  *   - 检测到旧 `liquid.ai-config.v1` JSON 残留非空 `apiKey` 时：
- *     1. 若 `secretStorage` 已有非空 Key（如上次迁移中断），直接复用并清理旧 AsyncStorage 明文字段；
- *     2. 否则先写入 `secretStorage` 并读回校验一致后，才从 AsyncStorage 中移除 `apiKey`；
- *     3. 若 `secretStorage` 写入或读回失败，**绝不抹除旧 AsyncStorage 记录**，并返回内存可用配置避免丢 Key。
+ *     1. 若 `secretStorage` 已有非空 Key（如上次迁移中断），直接复用并清理旧 KV 明文字段；
+ *     2. 否则先写入 `secretStorage` 并读回校验一致后，才从普通 KV 中移除 `apiKey`；
+ *     3. 若 `secretStorage` 写入或读回失败，**绝不抹除旧 KV 记录**，并返回内存可用配置避免丢 Key。
  */
-export async function loadAiConfig(): Promise<AiConfig> {
+export async function loadAiConfig(
+  kv: KeyValueStorageAdapter = getAppKeyValueStorage(),
+): Promise<AiConfig> {
   let parsedRaw: unknown = null;
   try {
-    const raw = await readStorageKey(AI_CONFIG_STORAGE_KEY);
+    const raw = await kv.getItem(AI_CONFIG_STORAGE_KEY);
     if (raw) {
       parsedRaw = JSON.parse(raw);
     }
@@ -267,7 +273,7 @@ export async function loadAiConfig(): Promise<AiConfig> {
 
   // 旧记录仅残留空/非字符串 apiKey 字段：直接清理结构即可
   if (legacyApiKey.length === 0) {
-    await scrubLegacyApiKeyFromAsyncStorage(baseConfig);
+    await scrubLegacyApiKeyFromKv(baseConfig, kv);
     return {
       ...baseConfig,
       apiKey: storedApiKey,
@@ -276,22 +282,22 @@ export async function loadAiConfig(): Promise<AiConfig> {
 
   // secretStorage 已有非空 Key（例如上次迁移写入成功后未及清理旧键）
   if (storedApiKey.length > 0) {
-    await scrubLegacyApiKeyFromAsyncStorage(baseConfig);
+    await scrubLegacyApiKeyFromKv(baseConfig, kv);
     return {
       ...baseConfig,
       apiKey: storedApiKey,
     };
   }
 
-  // 执行热迁移：先写入 secretStorage 并读回校验一致，再清理旧 AsyncStorage 中的 apiKey
+  // 执行热迁移：先写入 secretStorage 并读回校验一致，再清理旧 KV 中的 apiKey
   try {
     await setApiKey(legacyApiKey);
     const verified = await getApiKey();
     if (verified === legacyApiKey) {
-      await scrubLegacyApiKeyFromAsyncStorage(baseConfig);
+      await scrubLegacyApiKeyFromKv(baseConfig, kv);
     }
   } catch {
-    // SecureStore 写入或校验失败：保留 AsyncStorage 旧值不删除，确保用户不会丢 Key
+    // SecureStore 写入或校验失败：保留旧值不删除，确保用户不会丢 Key
   }
 
   return {
@@ -303,9 +309,12 @@ export async function loadAiConfig(): Promise<AiConfig> {
 /**
  * 保存 AI 配置：
  *   - `apiKey` 独立写入 `secretStorage`（空串则删除）；
- *   - 其余非敏感配置剥离 `apiKey` 后写入 AsyncStorage `liquid.ai-config.v1`。
+ *   - 其余非敏感配置剥离 `apiKey` 后写入普通 KV 适配器 `liquid.ai-config.v1`。
  */
-export async function saveAiConfig(config: AiConfig): Promise<AiConfig> {
+export async function saveAiConfig(
+  config: AiConfig,
+  kv: KeyValueStorageAdapter = getAppKeyValueStorage(),
+): Promise<AiConfig> {
   const normalized = normalizeAiConfig(config);
   const trimmedKey = normalized.apiKey.trim();
 
@@ -316,15 +325,17 @@ export async function saveAiConfig(config: AiConfig): Promise<AiConfig> {
   }
 
   const persisted = toPersistedAiConfig(normalized);
-  await writeStorageKey(AI_CONFIG_STORAGE_KEY, JSON.stringify(persisted));
+  await kv.setItem(AI_CONFIG_STORAGE_KEY, JSON.stringify(persisted));
   return normalized;
 }
 
 /**
- * 清除本地保存的 AI 配置（同步清除 `secretStorage` 中的 API Key 与 AsyncStorage 配置），恢复默认状态。
+ * 清除本地保存的 AI 配置（同步清除 `secretStorage` 中的 API Key 与普通 KV 配置），恢复默认状态。
  */
-export async function clearAiConfig(): Promise<AiConfig> {
+export async function clearAiConfig(
+  kv: KeyValueStorageAdapter = getAppKeyValueStorage(),
+): Promise<AiConfig> {
   await deleteApiKey();
-  await removeStorageKey(AI_CONFIG_STORAGE_KEY);
+  await kv.removeItem(AI_CONFIG_STORAGE_KEY);
   return { ...DEFAULT_AI_CONFIG };
 }

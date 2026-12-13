@@ -130,3 +130,93 @@ export interface LibrarySnapshot {
 
 /** 同步状态，用于离线优先 UI 提示 */
 export type SyncState = 'local_only' | 'syncing' | 'synced' | 'offline_pending' | 'conflict';
+
+// ─────────────── 持久化适配器契约（Phase 2 / T2-1） ───────────────
+
+/** 轻量键值存储驱动类型标识 */
+export type KeyValueStorageDriver =
+  | 'memory'
+  | 'async-storage'
+  | 'mmkv'
+  | 'web-local-storage'
+  | 'custom';
+
+/** 轻量键值存储能力声明 */
+export interface KeyValueStorageCapabilities {
+  readonly driver: KeyValueStorageDriver;
+  /** 是否具备跨应用重启的本地持久化能力 */
+  readonly persistent: boolean;
+  /** `setMany` 是否具备真正的单事务/同步原子批量提交语义 */
+  readonly atomicBatch: boolean;
+}
+
+/**
+ * 轻量键值存储适配器契约。
+ *
+ * 面向偏好设置（主题）、筛选态、AI 非敏感配置、离线反馈草稿与内部元信息键。
+ *
+ * 安全红线：LLM API Key 等高敏凭证**严禁**写入本适配器，必须继续独占原生安全存储（Keystore / Keychain）
+ * 或 Web 进程内存兜底。
+ */
+export interface KeyValueStorageAdapter {
+  readonly capabilities?: KeyValueStorageCapabilities;
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+  /** 批量读取（可选，供迁移与初始化减少往返） */
+  getMany?(keys: readonly string[]): Promise<ReadonlyMap<string, string | null>>;
+  /**
+   * 原子批量写入（可选）。
+   * 仅当底层驱动可保证「全写成功或全失败」时才允许实现此方法；
+   * 禁止用循环 `setItem` 伪造原子能力。
+   */
+  setMany?(entries: readonly (readonly [string, string])[]): Promise<void>;
+  /** 批量删除（可选） */
+  removeMany?(keys: readonly string[]): Promise<void>;
+  /** 枚举已有键名（可选，供版本迁移扫描） */
+  getAllKeys?(): Promise<string[]>;
+}
+
+/** 结构化文档仓储驱动类型标识 */
+export type DocumentRepositoryDriver = 'memory' | 'async-storage' | 'sqlite' | 'custom';
+
+/** 结构化文档仓储能力声明 */
+export interface DocumentRepositoryCapabilities {
+  readonly driver: DocumentRepositoryDriver;
+  /** 是否具备跨重启的本地持久化能力 */
+  readonly persistent: boolean;
+  /** `commitLibrary` 是否具备真正的原子事务提交能力 */
+  readonly atomicCommit: boolean;
+  /** 是否具备原生全文索引检索能力（如 SQLite FTS5） */
+  readonly fullTextSearch: boolean;
+}
+
+/** 结构化集合检索查询参数（供 SQLite FTS5 与内存回退检索统一复用） */
+export interface DocumentSearchQuery {
+  /** 关键词（匹配中英文名称、品牌、芳香分子标签、备注等） */
+  readonly query: string;
+  /** 可选返回条数上限 */
+  readonly limit?: number;
+  /** 可选分类过滤（配方检索时生效） */
+  readonly categoryId?: string | null;
+}
+
+/**
+ * 结构化文档仓储适配器契约。
+ *
+ * 面向配方、原料、配方分类、芳香分子标签、本店酒架、Pre-batch 历史与自制 SOP 等业务集合，
+ * 显式声明持久化、原子提交与全文检索能力，向上屏蔽底层 AsyncStorage / SQLite / 内存驱动差异。
+ */
+export interface DocumentRepositoryAdapter extends LiquidDatabase {
+  readonly capabilities: DocumentRepositoryCapabilities;
+  /** 按关键词检索原料（SQLite FTS5 或内存回退） */
+  searchIngredients?(options: DocumentSearchQuery): Promise<Ingredient[]>;
+  /** 按关键词检索配方与自制 SOP（SQLite FTS5 或内存回退） */
+  searchRecipes?(options: DocumentSearchQuery): Promise<Recipe[]>;
+}
+
+/** 运行时注入到 `@liquid/state` 的持久化适配器组合 */
+export interface StorageAdapterBundle {
+  readonly kv: KeyValueStorageAdapter;
+  readonly documents: DocumentRepositoryAdapter;
+}

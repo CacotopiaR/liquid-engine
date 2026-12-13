@@ -13,26 +13,23 @@ import type {
   FeedbackSubmitResult,
   FeedbackTransport,
 } from '@liquid/types';
-import {
-  readStorageKey,
-  removeStorageKey,
-  writeStorageKey,
-} from '../../storage/AsyncStorageAdapter';
+import type { KeyValueStorageAdapter } from '@liquid/state';
+import { getAppKeyValueStorage } from '../../storage/localStorage';
 import { buildShareableFeedbackMarkdown } from './markdown';
 
 export const FEEDBACK_DRAFTS_STORAGE_KEY = 'liquid.feedback-drafts.v1';
 const MAX_LOCAL_DRAFTS = 20;
 
-export interface DraftStorageAdapter {
-  getItem(key: string): Promise<string | null>;
-  setItem(key: string, value: string): Promise<void>;
-  removeItem(key: string): Promise<void>;
-}
+export type DraftStorageAdapter = Pick<
+  KeyValueStorageAdapter,
+  'getItem' | 'setItem' | 'removeItem'
+>;
 
+/** 延迟解析当前注册的应用级 KV 适配器，确保底层从 AsyncStorage 切到 MMKV 时无须改动草稿箱 */
 const DEFAULT_DRAFT_STORAGE: DraftStorageAdapter = {
-  getItem: readStorageKey,
-  setItem: writeStorageKey,
-  removeItem: removeStorageKey,
+  getItem: (key) => getAppKeyValueStorage().getItem(key),
+  setItem: (key, value) => getAppKeyValueStorage().setItem(key, value),
+  removeItem: (key) => getAppKeyValueStorage().removeItem(key),
 };
 
 function isFeedbackCategory(val: unknown): val is FeedbackCategory {
