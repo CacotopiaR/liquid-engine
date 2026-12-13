@@ -2,6 +2,30 @@
 
 All notable changes to Liquid Engine are documented in this file.
 
+## [v0.4.0] - 2026-12-13
+
+Android APK (`versionCode 14`, `versionName 0.4.0`)
+
+### Added
+- **SQLite FTS5 本地持久化与事务型启动迁移 (`SqliteDocumentRepositoryAdapter` / `SqliteKeyValueAdapter` / `bootstrapMigrator`)**：引入 `expo-sqlite@~15.1.4`，构建基于 SQLite FTS5 全文检索的原料/配方仓储与 KV 适配器，支持从历史 AsyncStorage 数据幂等、原子化迁移至 SQLite（附可选 `MmkvKeyValueAdapter` 壳与存储适配器 DI 抽象）。
+- **本地滚动快照与外部备份提醒 (`snapshots` / `LibraryTransfer`)**：在 SQLite 与 KV 双端支持最多 7 份滚动本地快照（自动/手动/导入前/回滚前触发）与原子回滚；新增外部备份提醒横幅（按未备份变更次数与天数触发，支持 3 天延后静默）。
+- **非理想溶液物理边界诊断与误差带披露 (`solutionBoundary` / `PhysicsAccuracyBanner`)**：针对乙醇-蔗糖-水三元体系、极端高酒精度/高糖度、非均相乳化/蛋白体系及密度异常场景输出分级误差带（ABV / Brix / 体积 / 质量）与工程校准建议，并在配方详情页与 Pre-batch 备料单中明确披露。
+- **可配置化识酒 LLM 引擎与连通性自测 (`aiConfig` / `bottleLookup` / `BottleScanModal`)**：新增 9 个模型服务商预设（含 Gemini、OpenRouter 与免 Key 本地 Ollama），支持自定义端点 URL 安全校验、温度/清晰度/附加提示词等高级推理参数及结构化连通性探针（`200` / `401` / `404` 诊断且绝不泄漏密钥）。
+- **API Key 安全隔离与 Transfer 防泄密白名单 (`secretStorage` / `transfer`)**：使用 `expo-secure-store@~14.0.1` 将 LLM API Key 移出明文 AsyncStorage 并完成旧 Key 幂等迁移；导入导出强制执行字段白名单与敏感键清洗，新增 `pnpm verify:transfer` 安全门禁。
+- **Transfer 版本迁移管道与安全原料降级 (`migrate` / `resolveIngredient`)**：支持跨版本 Transfer JSON 幂等迁移，以及废弃原料自动重定向、缺失原料安全占位降级与环路保护。
+- **种子 ID 不可变契约与 Android Debug 冒烟 CI (`seedContract` / `verify:seed-immutability` / `android-smoke.yml`)**：在 Schema 与校验脚本中强制种子 ID 不可变与废弃图谱完整性检验，并新增 GitHub Actions Android Debug APK（SDK 35 / NDK 26）冒烟构建工作流。
+
+### Changed
+- **锁定 Expo Bare 原生工作流 (`docs/NATIVE-CHANGES.md` / `AGENTS.md`)**：正式登记全部 `apps/mobile/android/` 手工原生改动并在 `apps/mobile/package.json` 拦截误执行 `expo prebuild`。
+- **Release 签名硬防呆守卫 (`app/build.gradle` / `scripts/build-apk.ps1` / `docs/BUILD-APK.md`)**：移除 Release 构建静默回退 `debug.keystore` 行为，缺失发布签名配置直接中止构建；构建脚本新增 `apksigner` 验签、证书 SHA-256 指纹打印与预期指纹强校验。
+- **存储抽象与依赖注入重构 (`packages/state/src/persistence/adapters.ts`)**：将主题、草稿与非敏感配置统一经由 `KeyValueStorageAdapter` / `DocumentRepositoryAdapter` 注入，彻底解耦底层存储实现。
+
+### Release Artifact
+- 文件名：`LiquidEngine-0.4.0.apk`
+- 大小：38.41 MB
+- SHA256：`4A32A5A5FBF68ED6045B24F2034DB5B654D97238827ED239B46A82324AF5FFBF`
+- 签名：APK Signature Scheme v2 验签通过（证书 SHA-256 与 `v0.3.0` 一致，支持无损覆盖升级）
+
 ## [v0.3.0] - 2026-12-13
 
 Android APK (`versionCode 13`, `versionName 0.3.0`)
