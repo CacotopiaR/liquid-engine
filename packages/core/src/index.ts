@@ -20,6 +20,7 @@ export * from './data/pairings';
 export * from './data/seed';
 export * from './data/seedAuxiliaries';
 export * from './data/brands';
+export * from './data/seedContract';
 export * from './library/rows';
 export * from './taxonomy/ingredientTaxonomy';
 export * from './scan/bottleEnrichment';

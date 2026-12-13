@@ -141,6 +141,21 @@
       },
       "notes": {
         "type": "string"
+      },
+      "deprecated": {
+        "type": "boolean",
+        "default": false,
+        "description": "Marks a published brand slug as deprecated instead of hard-deleting it."
+      },
+      "replacedBy": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Target replacement Ingredient ID (e.g. brand_<slug> or base ingredient id) when deprecated is true."
+      },
+      "dataSourceNote": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Source calibration note (objective distillery specs or lab measurements only)."
       }
     }
   }

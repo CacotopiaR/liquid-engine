@@ -189,6 +189,21 @@
         "type": "string",
         "pattern": "^#[0-9A-Fa-f]{6}$"
       },
+      "deprecated": {
+        "type": "boolean",
+        "default": false,
+        "description": "Marks a published seed ID as deprecated instead of hard-deleting it."
+      },
+      "replacedBy": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Target replacement Ingredient ID when deprecated is true."
+      },
+      "dataSourceNote": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Calibration or provenance note (e.g. distillery stated ABV or lab measurement)."
+      },
       "provenance": {
         "type": "object",
         "additionalProperties": false,

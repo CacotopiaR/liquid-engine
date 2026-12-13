@@ -166,11 +166,43 @@ SOP 必须设置 `"isHomemadeComponent": true`、保持 `"lines": []`，并使�
 
 ---
 
-## 5. 校验命令
+## 5. ID 不可变契约与废弃替代规范
+
+用户的私有配方、SOP 与离线备份文件（`liquid-engine.transfer`）会长期通过 `ingredientId`、`categoryId` 与 `aromaTags` 外键引用 `data/seeds/` 中的公开实体。因此本仓库执行**「ID 永不硬删规范」**：
+
+1. **禁止硬删除与原地改名**：任何已合入 `main` 的公开种子 `id`（基础原料、辅料、分类、配方、SOP）与商业品牌 `slug`（映射到 `brand_<slug>`）**严禁删除或修改 ID**。
+2. **标准废弃流程**：若某条记录因勘误、合并或停产需要下线，必须保留原实体与原 ID，并设置以下可选生命周期字段：
+   - `"deprecated": true`（默认为 `false`）
+   - `"replacedBy": "<target-id>"`（可选；当 `deprecated: true` 时指向目标替代实体 ID，如 `brand_<new-slug>` 或基础原料 `id`）
+   - `"dataSourceNote": "<说明>"`（可选；标注标称值或实测口径，例如 `"公开酒厂标称 ABV / 实验室折光仪实测"`）
+3. **自动门禁约束**：
+   - `pnpm validate:data` 自动校验 `replacedBy` 目标必须存在、必须同时声明 `"deprecated": true`，且严禁出现自指或任意长度的循环替代链（`A -> B -> A`）。
+   - `pnpm verify:seed-immutability` 对比 Git 基准分支（默认 `origin/main` / `main`），拦截任何已发布种子 ID 被硬删除的变更。
+
+---
+
+## 6. 商业品牌数据版权与开源合规声明
+
+Liquid Engine 仓库与 `data/seeds/` 数据集以 **MIT License** 开源。为确保 420+ 商业品牌酒款数据边界清晰、无侵权风险，所有数据贡献必须遵守以下口径：
+
+1. **允许收录的内容（客观理化参数与公开事实）**：
+   - 公开酒厂官网或酒标标称的酒精度（`abv`）、产地（`origin`）、酒类大类/子类（`category` / `subCategory`）与客观理化实测值（`brix`、`ta`、`density`、`ph`）；
+   - 通过 `dataSourceNote` 与 `provenance` 标明参数口径（如「公开酒厂标称 ABV」「折光仪实测」「按品类模型估算」）；
+   - 由贡献者基于自身感官品鉴**独立原创撰写**的简短中英文风味概括及本项目的 78 标准分子标签映射。
+2. **严格禁止收录的内容**：
+   - 严禁整段复制、抓取或翻译受版权保护的第三方酒评网站、付费风味数据库或商业出版物的专有品鉴文案；
+   - 严禁在公开种子中写入任何商业采购价/成本字段（`cost`、`price` 等）或门店私有秘方。
+
+---
+
+## 7. 校验命令
 
 ```bash
-# 检查全部 JSON 格式、Schema、标签与外键
+# 检查全部 JSON 格式、Schema、标签、废弃替代图与外键
 pnpm validate:data
+
+# 对比基准分支检查已发布种子 ID 是否被硬删除
+pnpm verify:seed-immutability
 
 # 自动将所有种子与 Schema 格式化为标准 2 空格 UTF-8 无 BOM JSON
 pnpm validate:data -- --format
