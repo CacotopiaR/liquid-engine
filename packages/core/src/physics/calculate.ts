@@ -10,10 +10,12 @@ import type {
   BalanceScore,
   Ingredient,
   IngredientIndex,
+  IngredientResolutionWarning,
   LiquidResult,
   Recipe,
   ResolvedLine,
 } from '@liquid/types';
+import { resolveIngredientRef } from '../data/resolveIngredient';
 import { round } from '../utils/numeric';
 import { applyDilution, resolveDilutionRate, type DilutionOptions } from './dilution';
 import {
@@ -35,6 +37,12 @@ export interface CalculateOptions extends DilutionOptions {
   balanceBenchmark?: BalanceOptions['benchmark'];
   /** 是否抛错于缺失原料，默认 true */
   strictIngredients?: boolean;
+  /**
+   * 当 `strictIngredients: false` 且原料 ID 彻底缺失时的处理策略：
+   * - `'omit'`（默认）：跳过缺失行并收集至 `missingIngredientIds`（保持既有行为兼容）
+   * - `'placeholder'`：降级构造安全中性「未知占位原料」并标记 `isMissingPlaceholder: true`，保留行体积且绝不产出 NaN
+   */
+  missingPolicy?: 'omit' | 'placeholder';
   /** 若配方关联了现代工艺 SOP，传入以便精准识别奶洗澄清等工艺 */
   sopRecipe?: Recipe;
 }
@@ -44,6 +52,8 @@ export interface CalculateResult {
   balance: BalanceScore;
   /** 缺失的原料 id（strictIngredients: false 时会被收集） */
   missingIngredientIds: string[];
+  /** 原料外键解析预警（废弃自动重定向、缺失占位降级、环路保护） */
+  resolutionWarnings: IngredientResolutionWarning[];
 }
 
 /**
@@ -56,7 +66,7 @@ export function calculateRecipe(
   index: IngredientIndex,
   options: CalculateOptions = {},
 ): CalculateResult {
-  const { strictIngredients = true } = options;
+  const { strictIngredients = true, missingPolicy = 'omit' } = options;
   const dilutionRate = resolveDilutionRate(recipe.technique, {
     customRate: recipe.customDilution,
     strict: options.strict,
@@ -64,36 +74,60 @@ export function calculateRecipe(
   });
 
   const missing: string[] = [];
+  const resolutionWarnings: IngredientResolutionWarning[] = [];
   const lines: (ResolvedLine & { density: number })[] = [];
 
   for (const line of recipe.lines) {
-    const ing = index.get(line.ingredientId);
-    if (!ing) {
+    const resolved = resolveIngredientRef(line.ingredientId, index, {
+      fallbackToPlaceholder: !strictIngredients && missingPolicy === 'placeholder',
+    });
+    if (!resolved) {
       if (strictIngredients) {
         throw new Error(`原料库里找不到 ingredientId="${line.ingredientId}"（配方：${recipe.name}）`);
       }
       missing.push(line.ingredientId);
+      resolutionWarnings.push({
+        kind: 'missing_placeholder',
+        requestedId: line.ingredientId,
+        resolvedId: line.ingredientId,
+        message: `原料 ID「${line.ingredientId}」在当前原料库中缺失，已在计算中安全跳过，请及时修复。`,
+      });
       continue;
     }
+
+    if (resolved.isMissingPlaceholder) {
+      missing.push(line.ingredientId);
+    }
+    if (resolved.warning) {
+      resolutionWarnings.push(resolved.warning);
+    }
+
+    const ing = resolved.ingredient;
     if (!(line.volumeMl >= 0)) {
       throw new RangeError(`配方行 ${ing.name} 的 volumeMl 必须非负，收到 ${line.volumeMl}`);
     }
 
     const amountMl = line.volumeMl;
-    const weightG = amountMl * ing.density;
+    const safeDensity = Number.isFinite(ing.density) && ing.density > 0 ? ing.density : WATER_DENSITY;
+    const safeAbv = Number.isFinite(ing.abv) ? ing.abv : 0;
+    const safeBrix = Number.isFinite(ing.brix) ? ing.brix : 0;
+    const safeTa = Number.isFinite(ing.ta) ? ing.ta : 0;
+    const weightG = amountMl * safeDensity;
     lines.push({
       ingredientId: ing.id,
       name: ing.name,
       ...(ing.nameEn !== undefined ? { nameEn: ing.nameEn } : {}),
       amountMl,
       weightG,
-      density: ing.density,
-      abv: ing.abv,
-      brix: ing.brix,
-      ta: ing.ta,
-      alcoholMl: amountMl * (ing.abv / 100),
-      sugarG: weightG * (ing.brix / 100),
-      acidG: weightG * (ing.ta / 100),
+      density: safeDensity,
+      abv: safeAbv,
+      brix: safeBrix,
+      ta: safeTa,
+      alcoholMl: amountMl * (safeAbv / 100),
+      sugarG: weightG * (safeBrix / 100),
+      acidG: weightG * (safeTa / 100),
+      ...(resolved.isMissingPlaceholder ? { isMissingPlaceholder: true } : {}),
+      ...(resolved.wasRedirected ? { redirectedFromId: resolved.requestedId } : {}),
     });
   }
 
@@ -152,6 +186,7 @@ export function calculateRecipe(
       sugarG: round(l.sugarG, 3),
       acidG: round(l.acidG, 3),
     })),
+    ...(resolutionWarnings.length > 0 ? { resolutionWarnings } : {}),
   };
 
   // 苦度加权：配方里带苦精 / 苦味利口酒时传入
@@ -162,7 +197,7 @@ export function calculateRecipe(
     { benchmark: options.balanceBenchmark },
   );
 
-  return { liquid, balance, missingIngredientIds: missing };
+  return { liquid, balance, missingIngredientIds: missing, resolutionWarnings };
 }
 
 /** 按体积加权平均苦度（未标注苦度的原料按 0 计） */

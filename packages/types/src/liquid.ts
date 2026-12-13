@@ -4,6 +4,8 @@
  * 注：成本字段已移除。
  */
 
+import type { IngredientResolutionWarning } from './transfer';
+
 /** 单行原料的解析结果 */
 export interface ResolvedLine {
   ingredientId: string;
@@ -21,6 +23,10 @@ export interface ResolvedLine {
   sugarG: number;
   /** 该行贡献的酸重 g */
   acidG: number;
+  /** 是否由缺失外键自动降级生成的未知占位原料（UI 应标红提示修复） */
+  isMissingPlaceholder?: boolean;
+  /** 若由已废弃原料 ID 通过 replacedBy 自动重定向，记录原始请求的 ID */
+  redirectedFromId?: string;
 }
 
 /** 平衡评估状态 */
@@ -95,4 +101,6 @@ export interface LiquidResult {
   curdlingReason?: string;
   /** 逐行解析 */
   lines: ResolvedLine[];
+  /** 原料外键解析预警（废弃自动重定向、缺失占位降级或环路保护） */
+  resolutionWarnings?: IngredientResolutionWarning[];
 }
