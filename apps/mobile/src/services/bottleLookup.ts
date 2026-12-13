@@ -1,10 +1,11 @@
 /**
- * 在线识酒与风味富化服务（客户端 I/O 层）
+ * 在线识酒与风味富化服务（客户端 I/O 层 · T3-3 全配置化驱动）
  *
  * 三级联动流程：
  *   1. 本地 249+ 酒款库优先匹配（`matchLocalIngredients`）：已有酒款直接命中并提示一键上架。
- *   2. 视觉 / 文本大模型解构（当用户配置了兼容 OpenAI `/chat/completions` 的 API Key 时）：
- *      支持拍照识酒标或按酒名解构理化参数（ABV / Brix / TA / 苦度）+ 78 分子标签 + 稀有新标签建议。
+ *   2. 视觉 / 文本大模型解构（支持任意 OpenAI `/chat/completions` 兼容端点，含本地 Ollama 免 Key）：
+ *      所有推理参数（baseUrl / model / timeoutMs / temperature / maxTokens / visionDetail /
+ *      supportsVision / extraPromptHint）均由 `AiConfig` 动态驱动，零硬编码。
  *   3. 免费公开库兜底（Open Food Facts + Wikipedia 中英百科）：
  *      免 Key 模式下或大模型请求失败时，按酒名/条码拉取公开词条并经本地词典与物理模型推导风味与糖酸度。
  *
@@ -26,7 +27,13 @@ import {
   type ParsedBottleCandidate,
 } from '@liquid/core';
 import { newId } from '@liquid/state';
-import { AI_PRESETS, hasConfiguredLlm, type AiConfig } from '../storage/aiConfig';
+import {
+  AI_PRESETS,
+  hasConfiguredLlm,
+  resolveEffectiveVisionSupport,
+  validateAiBaseUrl,
+  type AiConfig,
+} from '../storage/aiConfig';
 
 export interface BottleLookupInput {
   imageBase64?: string;
@@ -35,6 +42,8 @@ export interface BottleLookupInput {
   config: AiConfig;
   ingredients: readonly Ingredient[];
   customTags: readonly AromaTagDefinition[];
+  /** 可选自定义 fetch（单元测试隔离网络使用） */
+  fetchImpl?: typeof fetch;
 }
 
 export interface BottleLookupOutput {
@@ -50,22 +59,60 @@ export interface BottleLookupOutput {
   error: string | null;
 }
 
+export interface LlmConnectionTestResult {
+  ok: boolean;
+  latencyMs: number;
+  statusCode?: number;
+  message: string;
+  suggestion?: string;
+}
+
+class HttpStatusError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`HTTP ${status}`);
+    this.name = 'HttpStatusError';
+    this.status = status;
+  }
+}
+
 async function fetchJsonWithTimeout(
   url: string,
   init: RequestInit,
   timeoutMs: number,
+  fetchImpl: typeof fetch = fetch,
 ): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { ...init, signal: controller.signal });
+    const res = await fetchImpl(url, { ...init, signal: controller.signal });
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+      throw new HttpStatusError(res.status);
     }
     return await res.json();
   } finally {
     clearTimeout(timer);
   }
+}
+
+function buildLlmRequestHeaders(config: AiConfig): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  const trimmedKey = config.apiKey.trim();
+  if (trimmedKey.length > 0) {
+    headers.Authorization = `Bearer ${trimmedKey}`;
+  }
+  return headers;
+}
+
+function resolveChatCompletionsEndpoint(baseUrl: string): string {
+  const normalized = baseUrl.trim().replace(/\/+$/, '');
+  if (/\/chat\/completions$/i.test(normalized)) {
+    return normalized;
+  }
+  return `${normalized}/chat/completions`;
 }
 
 function extractChatCompletionText(payload: unknown): string | null {
@@ -93,6 +140,151 @@ function extractChatCompletionText(payload: unknown): string | null {
   return null;
 }
 
+/**
+ * 轻量探测当前 LLM 配置连通性（T3-3）。
+ *
+ * 绝不打印、回显或透出 `config.apiKey` 与 `Authorization` 头。
+ */
+export async function testLlmConnection(
+  config: AiConfig,
+  options: { fetchImpl?: typeof fetch } = {},
+): Promise<LlmConnectionTestResult> {
+  const startedAt = Date.now();
+  if (config.preset === 'free_only') {
+    return {
+      ok: true,
+      latencyMs: 0,
+      message: '当前为「仅免费公开库」模式，无需配置或测试大模型接口。',
+    };
+  }
+
+  const urlCheck = validateAiBaseUrl(config.baseUrl);
+  if (!urlCheck.valid) {
+    return {
+      ok: false,
+      latencyMs: Date.now() - startedAt,
+      message: urlCheck.error ?? '接口地址无效。',
+      suggestion: '请检查 Base URL 格式（如 https://open.bigmodel.cn/api/paas/v4）。',
+    };
+  }
+
+  if (config.model.trim().length === 0) {
+    return {
+      ok: false,
+      latencyMs: Date.now() - startedAt,
+      message: '尚未填写模型名称（Model）。',
+      suggestion: '请填写服务端支持的模型 ID（如 glm-4v-flash / gemini-2.5-flash / gpt-4o-mini）。',
+    };
+  }
+
+  const meta = AI_PRESETS[config.preset];
+  if (meta.requiresApiKey && config.apiKey.trim().length === 0) {
+    return {
+      ok: false,
+      latencyMs: Date.now() - startedAt,
+      message: `当前预设「${meta.shortLabel}」需要填写 API Key。`,
+      suggestion: '填入有效 API Key 后再测试，或切换为本地 Ollama / 免费公开库模式。',
+    };
+  }
+
+  const endpoint = resolveChatCompletionsEndpoint(urlCheck.normalizedUrl);
+  const probeTimeoutMs = Math.min(Math.max(config.timeoutMs, 5_000), 15_000);
+
+  try {
+    const raw = await fetchJsonWithTimeout(
+      endpoint,
+      {
+        method: 'POST',
+        headers: buildLlmRequestHeaders(config),
+        body: JSON.stringify({
+          model: config.model.trim(),
+          messages: [{ role: 'user', content: 'ping' }],
+          temperature: 0,
+          max_tokens: 16,
+        }),
+      },
+      probeTimeoutMs,
+      options.fetchImpl ?? fetch,
+    );
+    const latencyMs = Date.now() - startedAt;
+    const text = extractChatCompletionText(raw);
+    if (text === null) {
+      return {
+        ok: false,
+        latencyMs,
+        message: '接口已返回 200，但响应格式不符合 OpenAI /chat/completions 规范。',
+        suggestion: '请确认所填 Base URL 指向 OpenAI 兼容网关。',
+      };
+    }
+    return {
+      ok: true,
+      latencyMs,
+      statusCode: 200,
+      message: `连接成功（${latencyMs} ms）· ${meta.shortLabel} (${config.model.trim()}) 响应正常`,
+      ...(urlCheck.warning ? { suggestion: urlCheck.warning } : {}),
+    };
+  } catch (err) {
+    const latencyMs = Date.now() - startedAt;
+    if (err instanceof HttpStatusError) {
+      if (err.status === 401 || err.status === 403) {
+        return {
+          ok: false,
+          latencyMs,
+          statusCode: err.status,
+          message: `鉴权失败（HTTP ${err.status}）：API Key 无效或无权访问该模型。`,
+          suggestion: '请重新核对 API Key 与账号模型权限（密钥已隔离加密，不会明文回显）。',
+        };
+      }
+      if (err.status === 404) {
+        return {
+          ok: false,
+          latencyMs,
+          statusCode: err.status,
+          message: '接口路径或模型不存在（HTTP 404）。',
+          suggestion: '请检查 Base URL 是否多写/漏写版本号（如 /v1 或 /v4）以及模型名称拼写。',
+        };
+      }
+      if (err.status === 429) {
+        return {
+          ok: false,
+          latencyMs,
+          statusCode: err.status,
+          message: '请求被限流或额度不足（HTTP 429）。',
+          suggestion: '请稍后重试，或检查对应服务商余额与并发配额。',
+        };
+      }
+      return {
+        ok: false,
+        latencyMs,
+        statusCode: err.status,
+        message: `服务端返回错误（HTTP ${err.status}）。`,
+        suggestion: '请检查模型 ID 与接口网关状态。',
+      };
+    }
+
+    const isAbort =
+      err instanceof Error &&
+      (err.name === 'AbortError' || /abort|timeout/i.test(err.message));
+    if (isAbort) {
+      return {
+        ok: false,
+        latencyMs,
+        message: `连接超时（>${Math.round(probeTimeoutMs / 1000)}s 未响应）。`,
+        suggestion: '吧台弱网环境下可在高级参数调大超时时间，或切换国内/本地 Ollama 接口。',
+      };
+    }
+
+    return {
+      ok: false,
+      latencyMs,
+      message: '无法连接到接口地址，请检查网络、代理或局域网服务是否已启动。',
+      suggestion: urlCheck.isLocalNetwork
+        ? '请确认手机与局域网服务在同一 Wi-Fi，且 Ollama 已监听 0.0.0.0。'
+        : '请确认设备可访问该域名；离线时仍可使用本地原料库检索。',
+    };
+  }
+}
+
 interface WikiSummary {
   title: string;
   extract: string;
@@ -102,6 +294,7 @@ interface WikiSummary {
 async function queryWikipediaSummary(
   query: string,
   lang: 'zh' | 'en',
+  fetchImpl: typeof fetch,
 ): Promise<WikiSummary | null> {
   const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
     query,
@@ -112,6 +305,7 @@ async function queryWikipediaSummary(
       searchUrl,
       { headers: { Accept: 'application/json' } },
       8000,
+      fetchImpl,
     );
     if (typeof searchJson !== 'object' || searchJson === null) return null;
     const qNode = (searchJson as Record<string, unknown>).query as
@@ -130,6 +324,7 @@ async function queryWikipediaSummary(
       summaryUrl,
       { headers: { Accept: 'application/json' } },
       8000,
+      fetchImpl,
     );
     if (typeof summaryJson !== 'object' || summaryJson === null) return null;
     const sObj = summaryJson as Record<string, unknown>;
@@ -152,6 +347,7 @@ async function queryWikipediaSummary(
 
 async function lookupPublicSources(
   query: string,
+  fetchImpl: typeof fetch,
 ): Promise<{
   candidate: ParsedBottleCandidate;
   source: 'open_food_facts' | 'wikipedia';
@@ -163,11 +359,11 @@ async function lookupPublicSources(
   )}&search_simple=1&action=process&json=1&page_size=5`;
 
   const [offRaw, wikiZh, wikiEn] = await Promise.all([
-    fetchJsonWithTimeout(offUrl, { headers: { Accept: 'application/json' } }, 10000).catch(
+    fetchJsonWithTimeout(offUrl, { headers: { Accept: 'application/json' } }, 10000, fetchImpl).catch(
       () => null,
     ),
-    queryWikipediaSummary(query, 'zh'),
-    queryWikipediaSummary(query, 'en'),
+    queryWikipediaSummary(query, 'zh', fetchImpl),
+    queryWikipediaSummary(query, 'en', fetchImpl),
   ]);
 
   const offCandidate = offRaw ? parseOpenFoodFactsResponse(offRaw, query) : null;
@@ -236,6 +432,7 @@ async function lookupPublicSources(
 
 export async function lookupBottleOnline(input: BottleLookupInput): Promise<BottleLookupOutput> {
   const { imageBase64, mimeType, config, ingredients, customTags } = input;
+  const fetchImpl = input.fetchImpl ?? fetch;
   const hint = (input.hintText ?? '').trim();
   const hasImage = Boolean(imageBase64 && imageBase64.trim().length > 0);
 
@@ -255,18 +452,19 @@ export async function lookupBottleOnline(input: BottleLookupInput): Promise<Bott
 
   const presetMeta = AI_PRESETS[config.preset];
   const llmReady = hasConfiguredLlm(config);
+  const visionEnabled = resolveEffectiveVisionSupport(config);
   let aiFailureNotice: string | null = null;
 
-  // 2. 若已配置大模型 Key，优先走多模态 / 文本大模型解构
+  // 2. 若已配置大模型（含本地 Ollama 免 Key 模式），优先走多模态 / 文本大模型解构
   if (llmReady) {
-    const canSendImage = hasImage && presetMeta.supportsVision;
-    if (hasImage && !presetMeta.supportsVision && hint.length === 0) {
+    const canSendImage = hasImage && visionEnabled;
+    if (hasImage && !visionEnabled && hint.length === 0) {
       return {
         localMatches,
         enriched: null,
         channelLabel: presetMeta.shortLabel,
         notice: null,
-        error: `当前所选「${presetMeta.shortLabel}」为纯文本模型，不支持直接识图。请补充输入酒名检索，或在设置中切换为智谱 GLM-4V / 通义千问 Qwen-VL / OpenAI。`,
+        error: `当前配置「${presetMeta.shortLabel}」未开启多模态识图。请补充输入酒名检索，或在高级设置中开启「多模态识图」或切换视觉模型。`,
       };
     }
 
@@ -276,25 +474,27 @@ export async function lookupBottleOnline(input: BottleLookupInput): Promise<Bott
         ...(canSendImage && mimeType ? { mimeType } : {}),
         ...(hint.length > 0 ? { hintText: hint } : {}),
         customTags,
+        visionDetail: config.visionDetail,
+        ...(config.extraPromptHint.trim().length > 0
+          ? { extraPromptHint: config.extraPromptHint }
+          : {}),
       });
 
-      const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+      const endpoint = resolveChatCompletionsEndpoint(config.baseUrl);
       const rawResponse = await fetchJsonWithTimeout(
         endpoint,
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${config.apiKey.trim()}`,
-          },
+          headers: buildLlmRequestHeaders(config),
           body: JSON.stringify({
             model: config.model.trim(),
             messages,
-            temperature: 0.2,
-            max_tokens: 900,
+            temperature: config.temperature,
+            max_tokens: config.maxTokens,
           }),
         },
-        25000,
+        config.timeoutMs,
+        fetchImpl,
       );
 
       const contentText = extractChatCompletionText(rawResponse);
@@ -326,8 +526,8 @@ export async function lookupBottleOnline(input: BottleLookupInput): Promise<Bott
           enriched,
           channelLabel: `${presetMeta.shortLabel} (${config.model})`,
           notice:
-            hasImage && !presetMeta.supportsVision
-              ? `当前模型不支持直接看图，已按输入的「${hint}」完成风味解构。`
+            hasImage && !visionEnabled
+              ? `当前模型未启用识图，已按输入的「${hint}」完成风味解构。`
               : null,
           error: null,
         };
@@ -349,7 +549,7 @@ export async function lookupBottleOnline(input: BottleLookupInput): Promise<Bott
       notice: aiFailureNotice,
       error: llmReady
         ? `${aiFailureNotice ?? '图片未能识别出酒款'} 请在输入框补充酒瓶上的中英文名称后再试。`
-        : '直接拍照识标需要配置视觉大模型 API Key（点击下方「⚙ AI 识图与联网设置」即可填入）。你也可以直接在输入框填写酒名，免 Key 检索公开库与本地库。',
+        : '直接拍照识标需要配置视觉大模型（点击下方「⚙ AI 识图与模型配置」即可设置，亦支持本地 Ollama 免 Key）。你也可以直接填写酒名免 Key 检索。',
     };
   }
 
@@ -363,7 +563,7 @@ export async function lookupBottleOnline(input: BottleLookupInput): Promise<Bott
     };
   }
 
-  const publicHit = await lookupPublicSources(hint);
+  const publicHit = await lookupPublicSources(hint, fetchImpl);
   if (publicHit) {
     const pubMatches = matchLocalIngredients(
       {
@@ -393,7 +593,7 @@ export async function lookupBottleOnline(input: BottleLookupInput): Promise<Bott
       notice:
         aiFailureNotice ??
         (!llmReady && hasImage
-          ? '当前未配置视觉大模型 Key，已根据你输入的酒名从公开库与本地词典完成风味归类。'
+          ? '当前未配置视觉大模型，已根据你输入的酒名从公开库与本地词典完成风味归类。'
           : null),
       error: null,
     };

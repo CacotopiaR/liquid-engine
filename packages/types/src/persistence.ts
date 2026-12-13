@@ -128,6 +128,56 @@ export interface LibrarySnapshot {
   aromaTags: readonly AromaTagDefinition[];
 }
 
+// ─────────────── 滚动快照与备份提醒契约（Phase 3 / T3-2） ───────────────
+
+/** 本地滚动快照触发原因 */
+export type SnapshotReason = 'auto' | 'manual' | 'pre_import' | 'pre_restore';
+
+/** 单条本地滚动快照记录（严禁包含任何 API Key 或敏感凭据） */
+export interface LibrarySnapshotRecord {
+  id: string;
+  reason: SnapshotReason | string;
+  createdAt: string;
+  /** 可选简短说明（如「导入前自动保护」「手动备份点」） */
+  note?: string;
+  payload: LibrarySnapshot;
+}
+
+/** 面向 UI 列表展示的轻量快照摘要（不含整库大数组） */
+export interface LibrarySnapshotSummary {
+  id: string;
+  reason: SnapshotReason | string;
+  createdAt: string;
+  note?: string;
+  recipeCount: number;
+  ingredientCount: number;
+  categoryCount: number;
+  aromaTagCount: number;
+}
+
+/** 外部备份提醒元数据（持久化于 KV，不随 transfer 导出） */
+export interface BackupReminderMeta {
+  /** 最近一次用户主动完成外部备份（分享或导出至 Downloads）的 ISO 时间 */
+  lastExternalBackupAt: string | null;
+  /** 最近一次本地业务库变更的 ISO 时间 */
+  lastMutationAt: string | null;
+  /** 自上次外部备份以来累计的变更次数 */
+  changesSinceBackup: number;
+  /** 用户点「稍后提醒」后的静默截止 ISO 时间 */
+  snoozedUntil: string | null;
+  /** 最近一次自动滚动快照时间 */
+  lastAutoSnapshotAt: string | null;
+}
+
+/** 备份提醒评估结果 */
+export interface BackupReminderStatus {
+  shouldRemind: boolean;
+  level: 'none' | 'gentle' | 'urgent';
+  reason: string | null;
+  daysSinceBackup: number | null;
+  changesSinceBackup: number;
+}
+
 /** 同步状态，用于离线优先 UI 提示 */
 export type SyncState = 'local_only' | 'syncing' | 'synced' | 'offline_pending' | 'conflict';
 
@@ -214,6 +264,16 @@ export interface DocumentRepositoryAdapter extends LiquidDatabase {
   searchIngredients?(options: DocumentSearchQuery): Promise<Ingredient[]>;
   /** 按关键词检索配方与自制 SOP（SQLite FTS5 或内存回退） */
   searchRecipes?(options: DocumentSearchQuery): Promise<Recipe[]>;
+  /** 读取本地滚动快照列表（按 createdAt 倒序） */
+  listSnapshots?(limit?: number): Promise<LibrarySnapshotRecord[]>;
+  /** 按 id 读取单条本地滚动快照 */
+  getSnapshotById?(id: string): Promise<LibrarySnapshotRecord | null>;
+  /** 写入一条本地滚动快照 */
+  saveSnapshot?(record: LibrarySnapshotRecord): Promise<void>;
+  /** 删除指定 id 的快照 */
+  deleteSnapshot?(id: string): Promise<void>;
+  /** 裁剪本地快照，仅保留最新的 maxCount 条（返回被清理条数） */
+  pruneSnapshots?(maxCount: number): Promise<number>;
 }
 
 /** 运行时注入到 `@liquid/state` 的持久化适配器组合 */

@@ -39,16 +39,23 @@ import {
   DEFAULT_AI_CONFIG,
   hasConfiguredLlm,
   loadAiConfig,
+  resolveEffectiveVisionSupport,
   saveAiConfig,
+  validateAiBaseUrl,
   type AiConfig,
   type AiProviderPreset,
+  type AiVisionDetail,
 } from '../storage/aiConfig';
 import {
   getSecretStorageMode,
   resolveSecretStorageMode,
   type SecretStorageMode,
 } from '../storage/secretStorage';
-import { lookupBottleOnline } from '../services/bottleLookup';
+import {
+  lookupBottleOnline,
+  testLlmConnection,
+  type LlmConnectionTestResult,
+} from '../services/bottleLookup';
 import { useTheme, useThemeColors } from '../theme/ThemeProvider';
 import { cx, DashedLine, Eyebrow, Mono, Pill, PressableRow, useGlow } from './liquid';
 
@@ -96,10 +103,13 @@ export function BottleScanModal({
   /** 用户勾选要一并采纳进自定义分子库的新风味标签 id */
   const [adoptedNewTagIds, setAdoptedNewTagIds] = useState<ReadonlySet<string>>(() => new Set());
 
-  // —— AI 设置面板状态 ——
+  // —— AI 设置面板状态（T3-3 全配置化 + 连通性测试） ——
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [aiConfig, setAiConfig] = useState<AiConfig>(() => ({ ...DEFAULT_AI_CONFIG }));
   const [configNote, setConfigNote] = useState<string | null>(null);
+  const [testingLlm, setTestingLlm] = useState(false);
+  const [probeResult, setProbeResult] = useState<LlmConnectionTestResult | null>(null);
   const [secretMode, setSecretMode] = useState<SecretStorageMode>(() => getSecretStorageMode());
 
   useEffect(() => {
@@ -330,9 +340,29 @@ export function BottleScanModal({
   const handleSelectPreset = (preset: AiProviderPreset): void => {
     setAiConfig((prev) => applyAiPreset(preset, prev));
     setConfigNote(null);
+    setProbeResult(null);
+  };
+
+  const handleTestConnection = async (): Promise<void> => {
+    if (testingLlm || busy) return;
+    setTestingLlm(true);
+    setProbeResult(null);
+    try {
+      const res = await testLlmConnection(aiConfig);
+      setProbeResult(res);
+    } finally {
+      setTestingLlm(false);
+    }
   };
 
   const handleSaveConfig = async (): Promise<void> => {
+    if (aiConfig.preset !== 'free_only') {
+      const check = validateAiBaseUrl(aiConfig.baseUrl);
+      if (!check.valid) {
+        setConfigNote(check.error ?? '请检查接口地址格式。');
+        return;
+      }
+    }
     try {
       const saved = await saveAiConfig(aiConfig);
       const mode = await resolveSecretStorageMode();
@@ -340,8 +370,8 @@ export function BottleScanModal({
       setSecretMode(mode);
       setConfigNote(
         mode === 'secure_store'
-          ? '已加密保存在本机安全存储（Android Keystore，绝不随库导出）'
-          : '已保存在当前页面内存（Web 预览非持久化，刷新后需重新输入；绝不随库导出）',
+          ? '配置已保存（API Key 由 Android Keystore 独立加密，绝不随库导出）'
+          : '配置已保存（Web 预览 API Key 仅存进程内存，刷新需重填；绝不随库导出）',
       );
       setSettingsOpen(false);
     } catch {
@@ -353,7 +383,8 @@ export function BottleScanModal({
     try {
       const cleared = await clearAiConfig();
       setAiConfig(cleared);
-      setConfigNote('已清除本机保存的 API Key');
+      setProbeResult(null);
+      setConfigNote('已重置 AI 配置并清除本机保存的 API Key');
     } catch {
       setConfigNote('清除 API Key 失败，请稍后重试。');
     }
@@ -361,6 +392,9 @@ export function BottleScanModal({
 
   const activePresetMeta = AI_PRESETS[aiConfig.preset];
   const llmConfigured = hasConfiguredLlm(aiConfig);
+  const visionEnabled = resolveEffectiveVisionSupport(aiConfig);
+  const baseUrlValidation =
+    aiConfig.preset === 'free_only' ? null : validateAiBaseUrl(aiConfig.baseUrl);
 
   return (
     <Modal
@@ -449,7 +483,7 @@ export function BottleScanModal({
                   <View className="flex-1 gap-1">
                     <Text className="text-[12px] font-semibold text-ink">已载入酒瓶照片</Text>
                     <Text className="text-[10px] leading-4 text-muted">
-                      {llmConfigured && activePresetMeta.supportsVision
+                      {llmConfigured && visionEnabled
                         ? `将使用 ${activePresetMeta.shortLabel} 视觉模型识别酒标`
                         : '可补充下方酒名辅助检索，或在设置中开启视觉模型'}
                     </Text>
@@ -514,11 +548,11 @@ export function BottleScanModal({
                   </PressableRow>
                 </View>
 
-                {/* 折叠的 AI 识图与联网设置面板 */}
+                {/* 折叠的 AI 识图与模型配置面板（T3-3） */}
                 {settingsOpen ? (
                   <View className="mt-2 gap-3 rounded-xl border border-accent/25 bg-bg p-3">
                     <Text className="text-[11px] font-bold text-ink">
-                      配置视觉大模型或公开库通道
+                      配置识酒大模型与联网参数
                     </Text>
                     <Text className="text-[10px] leading-4 text-muted">
                       {secretMode === 'secure_store'
@@ -539,20 +573,31 @@ export function BottleScanModal({
 
                     <Text className="text-[10px] leading-4 text-dim">{activePresetMeta.hint}</Text>
 
-                    {activePresetMeta.requiresApiKey ? (
+                    {aiConfig.preset !== 'free_only' ? (
                       <View className="gap-2.5">
                         <View className="gap-1">
-                          <Text className="text-[10px] text-dim">API Key</Text>
+                          <Text className="text-[10px] text-dim">
+                            {activePresetMeta.requiresApiKey
+                              ? 'API Key（必填）'
+                              : 'API Key（可选 · 本地免 Key 可留空）'}
+                          </Text>
                           <TextInput
                             value={aiConfig.apiKey}
-                            onChangeText={(apiKey) => setAiConfig((s) => ({ ...s, apiKey }))}
-                            placeholder="填入 API Key（如智谱 / 百炼 / OpenAI Key）"
+                            onChangeText={(apiKey) => {
+                              setAiConfig((s) => ({ ...s, apiKey }));
+                              setProbeResult(null);
+                            }}
+                            placeholder={
+                              activePresetMeta.requiresApiKey
+                                ? '填入 API Key（如智谱 / Gemini / 百炼 / OpenAI Key）'
+                                : '本地 Ollama 通常无需填写，可留空'
+                            }
                             placeholderTextColor={c.faint}
                             selectionColor={c.accent}
                             secureTextEntry
                             autoCapitalize="none"
                             autoCorrect={false}
-                            className="h-10 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[13px] text-ink"
+                            className="h-11 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[13px] text-ink"
                           />
                         </View>
 
@@ -561,12 +606,16 @@ export function BottleScanModal({
                             <Text className="text-[10px] text-dim">模型名称 (Model)</Text>
                             <TextInput
                               value={aiConfig.model}
-                              onChangeText={(model) => setAiConfig((s) => ({ ...s, model }))}
+                              onChangeText={(model) => {
+                                setAiConfig((s) => ({ ...s, model }));
+                                setProbeResult(null);
+                              }}
                               placeholder={activePresetMeta.defaultModel || 'gpt-4o-mini'}
                               placeholderTextColor={c.faint}
                               selectionColor={c.accent}
                               autoCapitalize="none"
-                              className="h-10 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[12px] text-ink"
+                              autoCorrect={false}
+                              className="h-11 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[12px] text-ink"
                             />
                           </View>
 
@@ -574,17 +623,164 @@ export function BottleScanModal({
                             <Text className="text-[10px] text-dim">接口地址 (Base URL)</Text>
                             <TextInput
                               value={aiConfig.baseUrl}
-                              onChangeText={(baseUrl) => setAiConfig((s) => ({ ...s, baseUrl }))}
+                              onChangeText={(baseUrl) => {
+                                setAiConfig((s) => ({ ...s, baseUrl }));
+                                setProbeResult(null);
+                              }}
                               placeholder={
                                 activePresetMeta.baseUrl || 'https://api.openai.com/v1'
                               }
                               placeholderTextColor={c.faint}
                               selectionColor={c.accent}
                               autoCapitalize="none"
-                              className="h-10 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[12px] text-ink"
+                              autoCorrect={false}
+                              className="h-11 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[12px] text-ink"
                             />
                           </View>
                         </View>
+
+                        {baseUrlValidation && !baseUrlValidation.valid && baseUrlValidation.error ? (
+                          <Text className="text-[10px] leading-4 text-too-sour">
+                            ⚠ {baseUrlValidation.error}
+                          </Text>
+                        ) : null}
+
+                        {baseUrlValidation?.warning ? (
+                          <Text className="text-[10px] leading-4 text-too-sweet">
+                            △ {baseUrlValidation.warning}
+                          </Text>
+                        ) : null}
+
+                        {/* 高级参数折叠开关 */}
+                        <PressableRow
+                          onPress={() => setAdvancedOpen((v) => !v)}
+                          accessibilityRole="button"
+                          className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3 py-2"
+                        >
+                          <Text className="text-[11px] font-semibold text-soft">
+                            高级推理参数（超时 / 识图开关 / 清晰度 / 提示词）
+                          </Text>
+                          <Text className="text-[11px] font-semibold text-accent">
+                            {advancedOpen ? '收起 ▴' : '展开 ▾'}
+                          </Text>
+                        </PressableRow>
+
+                        {advancedOpen ? (
+                          <View className="gap-3 rounded-xl border border-veil/10 bg-surface/60 p-3">
+                            {/* 多模态识图开关 */}
+                            <PressableRow
+                              onPress={() =>
+                                setAiConfig((s) => ({ ...s, supportsVision: !s.supportsVision }))
+                              }
+                              accessibilityRole="checkbox"
+                              accessibilityState={{ checked: aiConfig.supportsVision }}
+                              className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3 py-2"
+                            >
+                              <Text className="flex-1 text-[11px] text-soft">
+                                启用多模态拍照识标（传图给当前模型）
+                              </Text>
+                              <Text
+                                className={cx(
+                                  'ml-2 text-[11px] font-bold',
+                                  aiConfig.supportsVision ? 'text-balanced' : 'text-dim',
+                                )}
+                              >
+                                {aiConfig.supportsVision ? '已开启' : '仅文本'}
+                              </Text>
+                            </PressableRow>
+
+                            {/* 超时时间档位 */}
+                            <View className="gap-1.5">
+                              <Text className="text-[10px] text-dim">
+                                请求超时（当前 {Math.round(aiConfig.timeoutMs / 1000)} 秒）
+                              </Text>
+                              <View className="flex-row flex-wrap gap-1.5">
+                                {([15000, 25000, 45000, 60000] as const).map((ms) => (
+                                  <Pill
+                                    key={ms}
+                                    label={`${ms / 1000}s`}
+                                    active={aiConfig.timeoutMs === ms}
+                                    onPress={() => setAiConfig((s) => ({ ...s, timeoutMs: ms }))}
+                                  />
+                                ))}
+                              </View>
+                            </View>
+
+                            {/* 识图清晰度 */}
+                            <View className="gap-1.5">
+                              <Text className="text-[10px] text-dim">图片清晰度（Vision Detail）</Text>
+                              <View className="flex-row flex-wrap gap-1.5">
+                                {(
+                                  [
+                                    { id: 'auto', label: '自动 Auto' },
+                                    { id: 'low', label: '省流 Low' },
+                                    { id: 'high', label: '高清 High' },
+                                  ] as readonly { id: AiVisionDetail; label: string }[]
+                                ).map((opt) => (
+                                  <Pill
+                                    key={opt.id}
+                                    label={opt.label}
+                                    active={aiConfig.visionDetail === opt.id}
+                                    onPress={() =>
+                                      setAiConfig((s) => ({ ...s, visionDetail: opt.id }))
+                                    }
+                                  />
+                                ))}
+                              </View>
+                            </View>
+
+                            {/* 温度与 Max Tokens */}
+                            <View className="gap-1.5">
+                              <Text className="text-[10px] text-dim">
+                                采样温度（当前 {aiConfig.temperature.toFixed(1)}） · 最大输出{' '}
+                                {aiConfig.maxTokens} tokens
+                              </Text>
+                              <View className="flex-row flex-wrap gap-1.5">
+                                {([0, 0.2, 0.5] as const).map((temp) => (
+                                  <Pill
+                                    key={`t-${temp}`}
+                                    label={`T=${temp.toFixed(1)}`}
+                                    active={Math.abs(aiConfig.temperature - temp) < 0.01}
+                                    onPress={() =>
+                                      setAiConfig((s) => ({ ...s, temperature: temp }))
+                                    }
+                                  />
+                                ))}
+                                {([600, 900, 1500] as const).map((tok) => (
+                                  <Pill
+                                    key={`m-${tok}`}
+                                    label={`${tok} tok`}
+                                    active={aiConfig.maxTokens === tok}
+                                    onPress={() =>
+                                      setAiConfig((s) => ({ ...s, maxTokens: tok }))
+                                    }
+                                  />
+                                ))}
+                              </View>
+                            </View>
+
+                            {/* 吧台自定义提示词补充 */}
+                            <View className="gap-1">
+                              <Text className="text-[10px] text-dim">
+                                自定义品鉴偏好提示（可选，限 300 字）
+                              </Text>
+                              <TextInput
+                                value={aiConfig.extraPromptHint}
+                                onChangeText={(extraPromptHint) =>
+                                  setAiConfig((s) => ({
+                                    ...s,
+                                    extraPromptHint: extraPromptHint.slice(0, 300),
+                                  }))
+                                }
+                                placeholder="如：优先采用中国大陆酒吧常用译名，重点关注泥煤与桶陈风味"
+                                placeholderTextColor={c.faint}
+                                selectionColor={c.accent}
+                                multiline
+                                className="min-h-[56px] rounded-xl border border-veil/10 bg-veil/[0.03] px-3 py-2 text-[12px] text-ink"
+                              />
+                            </View>
+                          </View>
+                        ) : null}
                       </View>
                     ) : null}
 
@@ -597,7 +793,7 @@ export function BottleScanModal({
                       }
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: aiConfig.enablePublicFallback }}
-                      className="flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3 py-2"
+                      className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3 py-2"
                     >
                       <Text className="flex-1 text-[11px] text-soft">
                         AI 未配置或超时时自动用公开库（Open Food Facts + Wikipedia）兜底
@@ -612,18 +808,68 @@ export function BottleScanModal({
                       </Text>
                     </PressableRow>
 
+                    {/* 连通性测试结果回显 */}
+                    {probeResult ? (
+                      <View
+                        className={cx(
+                          'gap-1 rounded-xl border px-3 py-2.5',
+                          probeResult.ok
+                            ? 'border-balanced/45 bg-balanced/[0.10]'
+                            : 'border-too-sour/45 bg-too-sour/[0.10]',
+                        )}
+                      >
+                        <Text
+                          className={cx(
+                            'text-[11px] font-semibold leading-4',
+                            probeResult.ok ? 'text-balanced' : 'text-too-sour',
+                          )}
+                        >
+                          {probeResult.ok ? '✓ ' : '✗ '}
+                          {probeResult.message}
+                        </Text>
+                        {probeResult.suggestion ? (
+                          <Text className="text-[10px] leading-4 text-muted">
+                            {probeResult.suggestion}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null}
+
                     <View className="flex-row gap-2 pt-1">
+                      {aiConfig.preset !== 'free_only' ? (
+                        <PressableRow
+                          onPress={() => void handleTestConnection()}
+                          disabled={testingLlm || busy}
+                          testID="llm-test-connection"
+                          accessibilityRole="button"
+                          className={cx(
+                            'h-12 items-center justify-center rounded-xl border border-accent/45 bg-accent/10 px-3',
+                            (testingLlm || busy) && 'opacity-50',
+                          )}
+                        >
+                          <Text className="text-[12px] font-bold text-accent">
+                            {testingLlm ? '测试中…' : '⚡ 测试连通'}
+                          </Text>
+                        </PressableRow>
+                      ) : null}
+
                       <PressableRow
                         onPress={() => void handleSaveConfig()}
-                        className="h-9 flex-1 items-center justify-center rounded-xl bg-accent"
+                        disabled={testingLlm}
+                        testID="llm-save-config"
+                        accessibilityRole="button"
+                        className="h-12 flex-1 items-center justify-center rounded-xl bg-accent"
                       >
                         <Text className="text-[12px] font-bold text-on-accent">保存配置</Text>
                       </PressableRow>
+
                       <PressableRow
                         onPress={() => void handleClearConfig()}
-                        className="h-9 items-center justify-center rounded-xl border border-veil/10 px-3"
+                        disabled={testingLlm}
+                        accessibilityRole="button"
+                        className="h-12 items-center justify-center rounded-xl border border-veil/10 px-3"
                       >
-                        <Text className="text-[11px] text-muted">清空 Key</Text>
+                        <Text className="text-[11px] text-muted">重置</Text>
                       </PressableRow>
                     </View>
                   </View>

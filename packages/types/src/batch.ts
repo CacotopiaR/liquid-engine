@@ -5,6 +5,8 @@
  * 备料单只关心「称多少克」，不再带价格与毛利。
  */
 
+import type { PhysicsAccuracyProfile } from './liquid';
+
 /** 备料单的生成目标 */
 export type BatchTarget =
   | { readonly kind: 'volume'; readonly totalVolumeMl: number }
@@ -85,6 +87,8 @@ export interface PrepSheet {
   finishedBrix: number;
   /** 成品 TA */
   finishedTa: number;
+  /** 非理想溶液边界诊断与误差带披露（按当前 premixed / concentrate 实际批次浓度评估） */
+  physicsAccuracy?: PhysicsAccuracyProfile;
   /** 吧台操作提示 */
   instructions: string[];
 }

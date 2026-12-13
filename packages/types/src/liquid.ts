@@ -67,6 +67,57 @@ export interface BalanceScore {
   advice: string;
 }
 
+/** 溶液物理体系分类（T3-1 非理想溶液边界诊断） */
+export type SolutionRegime =
+  | 'ideal_dilute'
+  | 'ethanol_water_binary'
+  | 'ternary_high_sugar_alcohol'
+  | 'extreme_concentration'
+  | 'heterogeneous_colloid';
+
+/** 非理想溶液边界预警类型 */
+export type PhysicsBoundaryWarningKind =
+  | 'high_abv_contraction'
+  | 'ternary_ethanol_sugar'
+  | 'extreme_abv'
+  | 'extreme_brix'
+  | 'heterogeneous_suspension'
+  | 'density_anomaly';
+
+/** 单条物理模型边界预警 */
+export interface PhysicsBoundaryWarning {
+  kind: PhysicsBoundaryWarningKind;
+  severity: 'info' | 'caution';
+  title: string;
+  message: string;
+  advice: string;
+}
+
+/** 理化估算误差带（±绝对值或相对百分比，面向吧台工程复核） */
+export interface PhysicsErrorBand {
+  /** ABV 估算误差带（± 百分点，如 0.5 表示 ±0.5% ABV） */
+  abvMarginPct: number;
+  /** Brix 估算误差带（± °Bx） */
+  brixMarginPct: number;
+  /** 成品总体积相对误差带（± %） */
+  volumeMarginPct: number;
+  /** 成品总质量相对误差带（± %） */
+  weightMarginPct: number;
+}
+
+/** 物理模型精度与非理想溶液边界诊断摘要 */
+export interface PhysicsAccuracyProfile {
+  regime: SolutionRegime;
+  /** 中文体系名称（如「理想稀溶液」「乙醇-水二元高醇体系」「乙醇-蔗糖-水三元非理想体系」） */
+  label: string;
+  /** 是否进入非理想溶液或高误差边界区域 */
+  isNonIdeal: boolean;
+  errorBand: PhysicsErrorBand;
+  warnings: PhysicsBoundaryWarning[];
+  /** 一句话面向调酒师的工程校准结论 */
+  summary: string;
+}
+
 /** 完整计算结果 */
 export interface LiquidResult {
   /** 投料原液总量 ml */
@@ -99,6 +150,8 @@ export interface LiquidResult {
   curdlingRisk?: boolean;
   /** 絮凝风险说明与工艺建议 */
   curdlingReason?: string;
+  /** 非理想溶液边界诊断与误差带披露（T3-1） */
+  physicsAccuracy?: PhysicsAccuracyProfile;
   /** 逐行解析 */
   lines: ResolvedLine[];
   /** 原料外键解析预警（废弃自动重定向、缺失占位降级或环路保护） */

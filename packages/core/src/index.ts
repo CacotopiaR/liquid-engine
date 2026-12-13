@@ -4,6 +4,7 @@ export * from './physics/abv';
 export * from './physics/concentration';
 export * from './physics/balance';
 export * from './physics/curdling';
+export * from './physics/solutionBoundary';
 export * from './physics/calculate';
 export * from './batch/scale';
 export * from './batch/prepSheet';

@@ -20,6 +20,7 @@ import type {
 } from '@liquid/types';
 import { TECHNIQUE_LABELS_ZH } from '@liquid/types';
 import { round } from '../utils/numeric';
+import { calculateRecipe } from '../physics/calculate';
 import { scaleRecipe, scaleToBottles, scaleToVolume, batchConcentration } from './scale';
 
 export interface GenerateOptions {
@@ -100,6 +101,10 @@ export function generatePrepSheet(
   }));
 
   const concentration = batchConcentration(recipe, index, waterHandling, overrideDilution);
+  // 按当前批次实际水份模式（concentrate 时稀释率 = 0）评估非理想溶液边界
+  const batchLiquid = calculateRecipe(recipe, index, {
+    overrideRate: waterHandling === 'concentrate' ? 0 : overrideDilution,
+  }).liquid;
 
   const targetDescription =
     target.kind === 'servings'
@@ -131,6 +136,9 @@ export function generatePrepSheet(
     finishedAbv: concentration.abv,
     finishedBrix: concentration.brix,
     finishedTa: concentration.ta,
+    ...(batchLiquid.physicsAccuracy !== undefined
+      ? { physicsAccuracy: batchLiquid.physicsAccuracy }
+      : {}),
     instructions: buildInstructions(recipe, scaled, waterHandling),
   };
 }

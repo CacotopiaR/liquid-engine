@@ -21,6 +21,7 @@ import type {
   KeyValueStorageAdapter,
   KeyValueStorageCapabilities,
   LibrarySnapshot,
+  LibrarySnapshotRecord,
   LiquidDatabase,
   Recipe,
   RecipeCategory,
@@ -314,6 +315,7 @@ export const LEGACY_STORAGE_KEYS = {
   batches: 'liquid.batches.v1',
   aromaTags: 'liquid.aromatags.v1',
   shelf: 'liquid.shelf.v1',
+  snapshots: 'liquid.snapshots.v1',
   seeded: 'liquid.seeded.v1',
   seededIngredientIds: 'liquid.seeded-ingredient-ids.v1',
   schemaVersion: 'liquid.schema.v1',
@@ -519,6 +521,51 @@ export class KeyValueDatabase implements DocumentRepositoryAdapter, LiquidDataba
     await this.tracked.setMany(entries);
   }
 
+  async listSnapshots(limit = 10): Promise<LibrarySnapshotRecord[]> {
+    const all = await readJson<LibrarySnapshotRecord[]>(this.tracked, KEY.snapshots, []);
+    const sorted = [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const max = Math.max(0, Math.floor(limit));
+    return sorted.slice(0, max);
+  }
+
+  async getSnapshotById(id: string): Promise<LibrarySnapshotRecord | null> {
+    const all = await readJson<LibrarySnapshotRecord[]>(this.tracked, KEY.snapshots, []);
+    return all.find((item) => item.id === id) ?? null;
+  }
+
+  async saveSnapshot(record: LibrarySnapshotRecord): Promise<void> {
+    await this.tracked.operation(async () => {
+      const all = await readJson<LibrarySnapshotRecord[]>(this.tracked, KEY.snapshots, []);
+      const filtered = all.filter((item) => item.id !== record.id);
+      filtered.unshift(record);
+      filtered.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      await writeJson(this.tracked, KEY.snapshots, filtered);
+    });
+  }
+
+  async deleteSnapshot(id: string): Promise<void> {
+    await this.tracked.operation(async () => {
+      const all = await readJson<LibrarySnapshotRecord[]>(this.tracked, KEY.snapshots, []);
+      await writeJson(
+        this.tracked,
+        KEY.snapshots,
+        all.filter((item) => item.id !== id),
+      );
+    });
+  }
+
+  async pruneSnapshots(maxCount: number): Promise<number> {
+    const keep = Math.max(0, Math.floor(maxCount));
+    return this.tracked.operation(async () => {
+      const all = await readJson<LibrarySnapshotRecord[]>(this.tracked, KEY.snapshots, []);
+      const sorted = [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      if (sorted.length <= keep) return 0;
+      const removed = sorted.length - keep;
+      await writeJson(this.tracked, KEY.snapshots, sorted.slice(0, keep));
+      return removed;
+    });
+  }
+
   /**
    * 幂等写入种子数据：只在首次运行时写。
    *
@@ -667,6 +714,7 @@ export class KeyValueDatabase implements DocumentRepositoryAdapter, LiquidDataba
     await this.store.removeItem(KEY.batches);
     await this.store.removeItem(KEY.aromaTags);
     await this.store.removeItem(KEY.shelf);
+    await this.store.removeItem(KEY.snapshots);
     await this.seed();
   }
 

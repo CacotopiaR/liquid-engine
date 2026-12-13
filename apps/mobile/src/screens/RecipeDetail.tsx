@@ -42,6 +42,7 @@ import { useFamilyColor } from '../ui/FlavorWeb';
 import { ForkRecipeModal } from '../ui/ForkRecipeModal';
 import { RecipeActionSheet } from '../ui/RecipeActionSheet';
 import { CocktailGlassThumbnail } from '../ui/CocktailGlassThumbnail';
+import { PhysicsAccuracyBanner } from '../ui/PhysicsAccuracyBanner';
 import {
   cx,
   DashedLine,
@@ -595,6 +596,13 @@ export function RecipeDetail({
                   <Text className="text-[12px] font-bold text-too-sour">⚠ 感官絮凝风险警报</Text>
                   <Text className="text-[11px] leading-5 text-ink">{liquid.curdlingReason}</Text>
                 </View>
+              ) : null}
+
+              {liquid?.physicsAccuracy ? (
+                <PhysicsAccuracyBanner
+                  profile={liquid.physicsAccuracy}
+                  testID="detail-physics-accuracy"
+                />
               ) : null}
             </GlassCard>
 

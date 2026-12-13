@@ -1,25 +1,44 @@
 /**
- * 「分享我的库 / 导入别人的库」两个按钮 + 导入确认弹窗。
+ * 「分享我的库 / 导入别人的库」+ 本地备份提醒 + 滚动快照与一键回滚弹窗（T3-2）。
  *
- * 设计原则：**用户不该做决定**。
- *   - 按钮只有两个，文案是动作不是功能名（「分享我的库」而不是「导出 JSON」）
- *   - 导入前弹一次确认，把「会新增几个、跳过几个」写清楚
- *   - 冲突默认「都留下」，所以确认框里不需要让用户选策略
- *   - 结果用一句话告诉他发生了什么，不显示 id、不显示字段名
+ * 设计原则：
+ *   - 暗光低眩光，高频按钮严格满足 >= 48dp 触控热区与 >= 8px 间距。
+ *   - 导入前自动由 store 留存 `pre_import` 本地快照，确认弹窗把新增/跳过写清楚。
+ *   - 备份提醒横幅非侵入式展示，支持「立即备份」与「3 天后提醒」。
+ *   - 本地滚动快照弹窗支持手动创建快照、查看最近 7 份快照与二次确认原子回滚。
  */
 
-import React from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { vars } from 'nativewind';
+import type { LibrarySnapshotSummary } from '@liquid/types';
+import {
+  DEFAULT_MAX_ROLLING_SNAPSHOTS,
+  formatSnapshotReasonLabel,
+  useLiquidStore,
+} from '@liquid/state';
+import { triggerHaptic } from '../native/barNative';
 import { previewLines, type useLibraryTransfer } from './useLibraryTransfer';
-import { cx, PressableRow } from './liquid';
+import { cx, Eyebrow, Mono, PressableRow } from './liquid';
 import { useTheme, useThemeColors } from '../theme/ThemeProvider';
+
+function formatSnapshotTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 /**
  * 传入 hook 的返回值，**不要在组件内部自己调 useLibraryTransfer()**。
- *
- * 两个按钮和弹窗必须共享同一个 hook 实例，否则会是两份独立 state：
- * 点「导入」时弹窗那个实例永远是 null，永远不弹。
  */
 export function LibraryTransferButtons({
   transfer,
@@ -34,8 +53,152 @@ export function LibraryTransferButtons({
   const accentColor = c.accent;
   const busy = t.status === 'exporting' || t.status === 'picking' || t.status === 'importing';
 
+  const snapshots = useLiquidStore((s) => s.snapshots);
+  const backupReminder = useLiquidStore((s) => s.backupReminder);
+  const createSnapshot = useLiquidStore((s) => s.createSnapshot);
+  const restoreSnapshot = useLiquidStore((s) => s.restoreSnapshot);
+  const deleteSnapshot = useLiquidStore((s) => s.deleteSnapshot);
+  const snoozeBackupReminder = useLiquidStore((s) => s.snoozeBackupReminder);
+
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false);
+  const [snapshotBusy, setSnapshotBusy] = useState(false);
+  const [snapshotNotice, setSnapshotNotice] = useState<string | null>(null);
+
+  const handleCreateManualSnapshot = async (): Promise<void> => {
+    if (snapshotBusy || busy) return;
+    setSnapshotBusy(true);
+    setSnapshotNotice(null);
+    try {
+      const created = await createSnapshot('manual', '手动备份点');
+      if (created) {
+        triggerHaptic('step_done');
+        setSnapshotNotice(
+          `已创建本地快照（${created.recipeCount} 配方 · ${created.ingredientCount} 原料）`,
+        );
+      } else {
+        setSnapshotNotice('当前存储驱动不支持本地快照。');
+      }
+    } catch (err) {
+      setSnapshotNotice(err instanceof Error ? err.message : '创建快照失败，请重试。');
+    } finally {
+      setSnapshotBusy(false);
+    }
+  };
+
+  const handleConfirmRestore = (snap: LibrarySnapshotSummary): void => {
+    if (snapshotBusy || busy) return;
+    Alert.alert(
+      '恢复至此本地快照？',
+      `将回滚到 ${formatSnapshotTime(snap.createdAt)} 的「${formatSnapshotReasonLabel(snap.reason)}」（${snap.recipeCount} 配方 · ${snap.ingredientCount} 原料）。恢复前系统会自动保留当前状态的保护快照。`,
+      [
+        { text: '取消', style: 'cancel' },
+        {
+          text: '确认恢复',
+          style: 'destructive',
+          onPress: () => {
+            setSnapshotBusy(true);
+            setSnapshotNotice(null);
+            void restoreSnapshot(snap.id)
+              .then((ok) => {
+                if (ok) {
+                  triggerHaptic('step_done');
+                  setSnapshotNotice('已原子恢复至所选快照，恢复前状态已自动留档。');
+                } else {
+                  setSnapshotNotice('未找到该快照或已被清理。');
+                }
+              })
+              .catch((err: unknown) => {
+                setSnapshotNotice(err instanceof Error ? err.message : '恢复快照失败，请重试。');
+              })
+              .finally(() => {
+                setSnapshotBusy(false);
+              });
+          },
+        },
+      ],
+    );
+  };
+
+  const handleDeleteSnapshot = (snap: LibrarySnapshotSummary): void => {
+    if (snapshotBusy || busy) return;
+    setSnapshotBusy(true);
+    setSnapshotNotice(null);
+    void deleteSnapshot(snap.id)
+      .then(() => {
+        setSnapshotNotice('已删除该条本地快照。');
+      })
+      .catch((err: unknown) => {
+        setSnapshotNotice(err instanceof Error ? err.message : '删除快照失败。');
+      })
+      .finally(() => {
+        setSnapshotBusy(false);
+      });
+  };
+
+  const urgentReminder = backupReminder.level === 'urgent';
+
   return (
     <View className={className}>
+      {/* T3-2 外部备份提醒横幅（低眩光暗光卡片） */}
+      {backupReminder.shouldRemind && backupReminder.reason ? (
+        <View
+          testID="backup-reminder-banner"
+          className={cx(
+            'mb-2.5 gap-2.5 rounded-2xl border p-3.5',
+            urgentReminder
+              ? 'border-too-sour/50 bg-too-sour/[0.10]'
+              : 'border-too-sweet/45 bg-too-sweet/[0.08]',
+          )}
+        >
+          <View className="gap-1">
+            <View className="flex-row items-center justify-between gap-2">
+              <Text
+                className={cx(
+                  'text-[12px] font-bold',
+                  urgentReminder ? 'text-too-sour' : 'text-too-sweet',
+                )}
+              >
+                {urgentReminder ? '⚠ 长期未外部备份提醒' : '◈ 建议导出一份外部备份'}
+              </Text>
+              <Mono className="text-[10px] text-muted">
+                {backupReminder.changesSinceBackup} 次未备份改动
+              </Mono>
+            </View>
+            <Text className="text-[11px] leading-4 text-soft">{backupReminder.reason}</Text>
+          </View>
+
+          <View className="flex-row gap-2">
+            <PressableRow
+              onPress={() => void t.backupToDownloads()}
+              disabled={busy}
+              testID="backup-reminder-now"
+              accessibilityRole="button"
+              className={cx(
+                'h-12 min-w-0 flex-1 items-center justify-center rounded-xl px-3',
+                urgentReminder ? 'bg-too-sour' : 'bg-accent',
+                busy && 'opacity-50',
+              )}
+            >
+              <Text className="text-[12px] font-bold text-on-accent" numberOfLines={1}>
+                ↓ 立即备份
+              </Text>
+            </PressableRow>
+
+            <PressableRow
+              onPress={() => void snoozeBackupReminder(3)}
+              disabled={busy}
+              testID="backup-reminder-snooze"
+              accessibilityRole="button"
+              className="h-12 shrink-0 items-center justify-center rounded-xl border border-veil/15 bg-surface px-3.5"
+            >
+              <Text className="text-[12px] font-semibold text-muted" numberOfLines={1}>
+                3 天后提醒
+              </Text>
+            </PressableRow>
+          </View>
+        </View>
+      ) : null}
+
       <View className="flex-row gap-2">
         <PressableRow
           onPress={() => void t.shareLibrary()}
@@ -62,24 +225,46 @@ export function LibraryTransferButtons({
         </PressableRow>
       </View>
 
-      <PressableRow
-        onPress={() => void t.backupToDownloads()}
-        disabled={busy}
-        accessibilityRole="button"
-        accessibilityLabel="备份 JSON 和 CSV 到本地下载目录"
-        className="mt-2 h-12 items-center justify-center rounded-xl border border-balanced/35 bg-balanced/[0.08] px-3"
-      >
-        <Text className="text-[12px] font-semibold text-balanced" numberOfLines={1}>
-          ↓ 备份至 Downloads/LiquidEngine (JSON/CSV)
-        </Text>
-      </PressableRow>
+      <View className="mt-2 flex-row gap-2">
+        <PressableRow
+          onPress={() => void t.backupToDownloads()}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel="备份 JSON 和 CSV 到本地下载目录"
+          className="h-12 min-w-0 flex-1 items-center justify-center rounded-xl border border-balanced/35 bg-balanced/[0.08] px-3"
+        >
+          <Text className="text-[12px] font-semibold text-balanced" numberOfLines={1}>
+            ↓ 备份 Downloads (JSON/CSV)
+          </Text>
+        </PressableRow>
+
+        <PressableRow
+          onPress={() => {
+            setSnapshotNotice(null);
+            setSnapshotsOpen(true);
+          }}
+          disabled={busy}
+          testID="open-snapshots-modal"
+          accessibilityRole="button"
+          accessibilityLabel="管理本地滚动快照与回滚"
+          className="h-12 shrink-0 items-center justify-center rounded-xl border border-veil/15 bg-surface px-3"
+        >
+          <Text className="text-[12px] font-semibold text-soft" numberOfLines={1}>
+            ↺ 快照 ({snapshots.length})
+          </Text>
+        </PressableRow>
+      </View>
 
       {/* 进行中 */}
       {busy ? (
         <View className="mt-2 flex-row items-center gap-2 px-1">
           <ActivityIndicator size="small" color={accentColor} />
           <Text className="text-[11px] text-muted">
-            {t.status === 'exporting' ? '正在打包…' : t.status === 'importing' ? '正在写入…' : '请选择文件…'}
+            {t.status === 'exporting'
+              ? '正在打包…'
+              : t.status === 'importing'
+                ? '正在写入…'
+                : '请选择文件…'}
           </Text>
         </View>
       ) : null}
@@ -107,107 +292,191 @@ export function LibraryTransferButtons({
         </Pressable>
       ) : null}
 
+      {/* 本地滚动快照管理与一键原子回滚弹窗 */}
+      <Modal
+        visible={snapshotsOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!snapshotBusy) setSnapshotsOpen(false);
+        }}
+      >
+        <View className="flex-1 justify-end bg-black/75">
+          <View style={vars(theme.vars)} className="max-h-[85%] w-full">
+            <View className="max-h-full w-full gap-3.5 rounded-t-3xl border-t border-veil/15 bg-bg px-5 pt-4 pb-6">
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Eyebrow>Rolling Snapshots · 本地滚动快照</Eyebrow>
+                  <Text className="text-[18px] font-bold text-ink">时光机与一键回滚</Text>
+                </View>
+                <PressableRow
+                  onPress={() => {
+                    if (!snapshotBusy) setSnapshotsOpen(false);
+                  }}
+                  disabled={snapshotBusy}
+                  accessibilityRole="button"
+                  className="h-12 min-w-[48px] items-center justify-center rounded-xl border border-veil/10 bg-surface px-3.5"
+                >
+                  <Text className="text-[12px] font-semibold text-muted">关闭</Text>
+                </PressableRow>
+              </View>
+
+              <Text className="text-[11px] leading-4 text-muted">
+                系统在导入前、回滚前及日常累计编辑后自动滚存本地快照（最多保留最近{' '}
+                {DEFAULT_MAX_ROLLING_SNAPSHOTS} 份，绝不含 API Key）。卸载应用会清空本地快照，重要配方仍请定期备份至 Downloads。
+              </Text>
+
+              <PressableRow
+                onPress={() => void handleCreateManualSnapshot()}
+                disabled={snapshotBusy || busy}
+                testID="create-manual-snapshot"
+                accessibilityRole="button"
+                className={cx(
+                  'h-12 items-center justify-center rounded-xl bg-accent',
+                  (snapshotBusy || busy) && 'opacity-50',
+                )}
+              >
+                <Text className="text-[13px] font-bold text-on-accent">
+                  {snapshotBusy ? '处理中…' : '＋ 立即拍一份手动快照'}
+                </Text>
+              </PressableRow>
+
+              {snapshotNotice ? (
+                <View className="rounded-xl border border-balanced/35 bg-balanced/[0.08] px-3 py-2">
+                  <Text className="text-[11px] leading-4 text-balanced">{snapshotNotice}</Text>
+                </View>
+              ) : null}
+
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ gap: 10, paddingBottom: 16 }}
+              >
+                {snapshots.length === 0 ? (
+                  <View className="items-center rounded-2xl border border-veil/10 bg-surface px-4 py-8">
+                    <Text className="text-[13px] font-semibold text-muted">暂无本地快照</Text>
+                    <Text className="mt-1 text-center text-[11px] text-dim">
+                      点上方按钮手动留档，或在导入/连续编辑后系统将自动生成。
+                    </Text>
+                  </View>
+                ) : (
+                  snapshots.map((snap) => (
+                    <View
+                      key={snap.id}
+                      className="gap-2.5 rounded-2xl border border-veil/10 bg-surface p-3.5"
+                    >
+                      <View className="flex-row items-center justify-between gap-2">
+                        <Text className="min-w-0 flex-1 text-[13px] font-bold text-ink" numberOfLines={1}>
+                          {formatSnapshotReasonLabel(snap.reason)}
+                        </Text>
+                        <Mono className="shrink-0 text-[10px] text-dim">
+                          {formatSnapshotTime(snap.createdAt)}
+                        </Mono>
+                      </View>
+                      <Mono className="text-[11px] text-muted">
+                        {snap.recipeCount} 配方 · {snap.ingredientCount} 原料 · {snap.categoryCount} 分类
+                      </Mono>
+                      <View className="flex-row gap-2">
+                        <PressableRow
+                          onPress={() => handleConfirmRestore(snap)}
+                          disabled={snapshotBusy || busy}
+                          accessibilityRole="button"
+                          className="h-12 min-w-0 flex-1 items-center justify-center rounded-xl border border-accent/45 bg-accent/10 px-3"
+                        >
+                          <Text className="text-[12px] font-bold text-accent">↺ 恢复至此版本</Text>
+                        </PressableRow>
+                        <PressableRow
+                          onPress={() => handleDeleteSnapshot(snap)}
+                          disabled={snapshotBusy || busy}
+                          accessibilityRole="button"
+                          className="h-12 min-w-[52px] items-center justify-center rounded-xl border border-veil/10 bg-veil/[0.03] px-3"
+                        >
+                          <Text className="text-[12px] text-muted">删除</Text>
+                        </PressableRow>
+                      </View>
+                    </View>
+                  ))
+                )}
+              </ScrollView>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* 导入确认 */}
       <Modal
         visible={t.pending !== null}
         transparent
         animationType="fade"
-        /*
-         * 写入中不给返回键关闭的机会。
-         *
-         * 安卓物理返回键会走 onRequestClose；如果此时允许关闭，
-         * 弹窗消失但写库还在跑，用户以为取消了 —— 之后数据突然出现，
-         * 或者写到一半他退出 App，库处于半新半旧状态。
-         * 写入是不可中断的，那就别给假的「取消」按钮。
-         */
         onRequestClose={() => {
           if (!busy) t.cancelImport();
         }}
       >
         <View className="flex-1 items-center justify-center bg-black/70 px-6">
-          {/*
-            这里必须再注入一次 vars()。
-            
-            Modal 在 RN 里不是普通子树——它被挂到独立的原生视图根
-            （web 上是 React portal，实测 cardInRoot=false），
-            拿不到外层那个注入变量的 View。实测症状：
-              dark  卡片背景 transparent / 标题 color rgb(0,0,0)
-              light 同上
-            也就是变量没继承，className 全部解析失败，透明底 + 黑字。
-
-            在 Modal 的最外层再铺一次同一份 theme.vars 就恢复正常，
-            且不依赖 Provider 的实现方式。
-          */}
           <View style={vars(theme.vars)} className="w-full items-center justify-center">
             <View className="w-full max-w-[420px] gap-4 rounded-2xl border border-veil/10 bg-surface p-5">
               <Text className="text-[17px] font-bold text-ink">导入这份库？</Text>
 
               <Text className="text-[11px] leading-4 text-muted">
-                文件里有这些内容。导入只会**新增**，不会改动你现有的配方和原料。
+                文件里有这些内容。导入只会新增，不会改动你现有的配方和原料；导入前系统会自动留存一份本地保护快照。
               </Text>
 
               <View className="gap-2 rounded-xl border border-veil/10 bg-veil/[0.02] p-3">
-              {t.pending === null
-                ? null
-                : previewLines(t.pending).map((row) => (
-                    <View key={row.label} className="flex-row justify-between">
-                      <Text className="text-[11px] text-dim">{row.label}</Text>
-                      <Text className="text-[11px] font-semibold text-ink">{row.value}</Text>
-                    </View>
+                {t.pending === null
+                  ? null
+                  : previewLines(t.pending).map((row) => (
+                      <View key={row.label} className="flex-row justify-between">
+                        <Text className="text-[11px] text-dim">{row.label}</Text>
+                        <Text className="text-[11px] font-semibold text-ink">{row.value}</Text>
+                      </View>
+                    ))}
+              </View>
+
+              {t.pending !== null && t.pending.summary.danglingRefs.length > 0 ? (
+                <ScrollView className="max-h-24 rounded-xl border border-too-sweet/30 bg-too-sweet/[0.06] p-3">
+                  <Text className="text-[10px] leading-4 text-too-sweet">
+                    这些引用对方没有一起发来，导入后会显示为缺失：
+                  </Text>
+                  {t.pending.summary.danglingRefs.slice(0, 8).map((d) => (
+                    <Text key={d} className="mt-1 text-[10px] leading-4 text-too-sweet/80">
+                      · {d}
+                    </Text>
                   ))}
-            </View>
+                  {t.pending.summary.danglingRefs.length > 8 ? (
+                    <Text className="mt-1 text-[10px] text-too-sweet/60">
+                      还有 {t.pending.summary.danglingRefs.length - 8} 条…
+                    </Text>
+                  ) : null}
+                </ScrollView>
+              ) : null}
 
-            {t.pending !== null && t.pending.summary.danglingRefs.length > 0 ? (
-              <ScrollView className="max-h-24 rounded-xl border border-too-sweet/30 bg-too-sweet/[0.06] p-3">
-                <Text className="text-[10px] leading-4 text-too-sweet">
-                  这些引用对方没有一起发来，导入后会显示为缺失：
-                </Text>
-                {t.pending.summary.danglingRefs.slice(0, 8).map((d) => (
-                  <Text key={d} className="mt-1 text-[10px] leading-4 text-too-sweet/80">
-                    · {d}
+              <View className="flex-row gap-2">
+                <PressableRow
+                  onPress={t.cancelImport}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: busy }}
+                  className={cx(
+                    'h-12 flex-1 items-center justify-center rounded-xl border border-veil/10',
+                    busy && 'opacity-40',
+                  )}
+                >
+                  <Text className="text-[12px] font-semibold text-muted">取消</Text>
+                </PressableRow>
+                <PressableRow
+                  onPress={() => void t.confirmImport()}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: busy }}
+                  className={cx(
+                    'h-12 flex-1 items-center justify-center rounded-xl bg-accent',
+                    busy && 'opacity-60',
+                  )}
+                >
+                  <Text className="text-[12px] font-bold text-on-accent">
+                    {busy ? '写入中…' : '确认导入'}
                   </Text>
-                ))}
-                {t.pending.summary.danglingRefs.length > 8 ? (
-                  <Text className="mt-1 text-[10px] text-too-sweet/60">
-                    还有 {t.pending.summary.danglingRefs.length - 8} 条…
-                  </Text>
-                ) : null}
-              </ScrollView>
-            ) : null}
-
-            {/*
-              写入中：两个按钮都禁用且文案换成「写入中…」。
-              这比只禁用更明确 —— 用户需要知道「它还在跑」，
-              否则看到灰掉的按钮会以为卡死了，转头去按物理返回键。
-            */}
-            <View className="flex-row gap-2">
-              <PressableRow
-                onPress={t.cancelImport}
-                disabled={busy}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: busy }}
-                className={cx(
-                  'h-11 flex-1 items-center justify-center rounded-xl border border-veil/10',
-                  busy && 'opacity-40',
-                )}
-              >
-                <Text className="text-[12px] font-semibold text-muted">取消</Text>
-              </PressableRow>
-              <PressableRow
-                onPress={() => void t.confirmImport()}
-                disabled={busy}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: busy }}
-                className={cx(
-                  'h-11 flex-1 items-center justify-center rounded-xl bg-accent',
-                  busy && 'opacity-60',
-                )}
-              >
-                <Text className="text-[12px] font-bold text-on-accent">
-                  {busy ? '写入中…' : '确认导入'}
-                </Text>
-              </PressableRow>
-            </View>
+                </PressableRow>
+              </View>
             </View>
           </View>
         </View>

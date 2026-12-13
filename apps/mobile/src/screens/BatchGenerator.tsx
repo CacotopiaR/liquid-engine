@@ -28,6 +28,7 @@ import { formatPrepSheetCsv, YIELD_LOSS_PRESETS } from '@liquid/core';
 import { useLiquidStore, usePrepSheet } from '@liquid/state';
 import { saveBackupToDownloads, triggerHaptic, useKeepScreenOn } from '../native/barNative';
 import { BackBar } from '../ui/BackBar';
+import { PhysicsAccuracyBanner } from '../ui/PhysicsAccuracyBanner';
 import {
   cx,
   DashedLine,
@@ -701,6 +702,12 @@ export function BatchGenerator({
               {sheet.meta.servingVolumeMl.toFixed(0)} ml
             </Mono>
           </View>
+          {sheet.physicsAccuracy ? (
+            <PhysicsAccuracyBanner
+              profile={sheet.physicsAccuracy}
+              testID="batch-physics-accuracy"
+            />
+          ) : null}
         </GlassCard>
       ) : null}
 

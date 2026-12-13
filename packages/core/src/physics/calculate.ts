@@ -28,6 +28,7 @@ import {
 import { computeBrix, computeTa, sugarGrams } from './concentration';
 import { assessBalance, type BalanceOptions } from './balance';
 import { detectCurdlingRisk } from './curdling';
+import { assessSolutionBoundary } from './solutionBoundary';
 
 /** 水：融冰水与稀释水的水分 */
 export const WATER_DENSITY = 1.0;
@@ -135,7 +136,7 @@ export function calculateRecipe(
   const { finalVolumeMl: nominalFinalVolumeMl, dilutionWaterMl } = applyDilution(rawVolumeMl, dilutionRate);
 
   const contributions = lines.map((l) => ({ volumeMl: l.amountMl, abv: l.abv }));
-  const { contractionFactor, contractedVolumeMl } = computeEthanolWaterContraction(
+  const { contractionFactor, contractedVolumeMl, nominalAbv } = computeEthanolWaterContraction(
     contributions,
     nominalFinalVolumeMl,
   );
@@ -162,6 +163,18 @@ export function calculateRecipe(
   );
 
   const curdling = detectCurdlingRisk(recipe, index, options.sopRecipe);
+  const physicsAccuracy = assessSolutionBoundary({
+    recipe,
+    index,
+    lines,
+    rawVolumeMl,
+    finalVolumeMl,
+    nominalAbv,
+    finalAbv: abv,
+    finalBrix: brix,
+    contractionFactor,
+    ...(options.sopRecipe !== undefined ? { sopRecipe: options.sopRecipe } : {}),
+  });
 
   const liquid: LiquidResult = {
     rawVolumeMl: round(rawVolumeMl, 2),
@@ -179,6 +192,7 @@ export function calculateRecipe(
     standardDrinks: round(standardDrinks(alcoholMl), 2),
     curdlingRisk: curdling.curdlingRisk,
     ...(curdling.curdlingReason !== undefined ? { curdlingReason: curdling.curdlingReason } : {}),
+    physicsAccuracy,
     lines: lines.map(({ density: _rho, ...l }) => ({
       ...l,
       weightG: round(l.weightG, 2),

@@ -227,12 +227,19 @@ export function buildBottleVisionMessages(opts: {
   mimeType?: string;
   hintText?: string;
   customTags?: readonly AromaTagDefinition[];
+  /** 多模态图片解析清晰度（默认 'auto'） */
+  visionDetail?: 'low' | 'high' | 'auto';
+  /** 吧台自定义提示词补充（限 300 字符内，用于指定译名习惯或关注风味） */
+  extraPromptHint?: string;
 }): AiVisionMessage[] {
   const lexiconSummary = describeLexiconForPrompt();
   const customList =
     opts.customTags && opts.customTags.length > 0
       ? `\n用户已扩展标签：\n${opts.customTags.map((t) => `- ${t.id} (${t.zh} / ${t.en}, family=${t.family})`).join('\n')}`
       : '';
+  const extraHint = opts.extraPromptHint?.trim().slice(0, 300) ?? '';
+  const extraHintBlock =
+    extraHint.length > 0 ? `\n调酒师附加偏好要求（须在不破坏 JSON 结构前提下遵循）：\n${extraHint}` : '';
 
   const systemPrompt = [
     '你是专业调酒师与酒类风味化学顾问。请根据酒瓶照片或用户提供的酒款线索，识别该酒款并解构其理化参数与香气分子标签。',
@@ -259,7 +266,7 @@ export function buildBottleVisionMessages(opts: {
     '',
     '10 大合法风味家族（family 枚举）：citrus, spice, herbal, floral, fruity, woody_smoky, sweet, savory, fermented, earthy。',
     '内置可用风味标签 ID 与同义词表：',
-    lexiconSummary + customList,
+    lexiconSummary + customList + extraHintBlock,
   ].join('\n');
 
   const hint = opts.hintText?.trim();
@@ -273,12 +280,13 @@ export function buildBottleVisionMessages(opts: {
     const dataUrl = rawBase64.startsWith('data:')
       ? rawBase64
       : `data:${mime};base64,${rawBase64}`;
+    const detail = opts.visionDetail ?? 'auto';
     return [
       { role: 'system', content: systemPrompt },
       {
         role: 'user',
         content: [
-          { type: 'image_url', image_url: { url: dataUrl, detail: 'auto' } },
+          { type: 'image_url', image_url: { url: dataUrl, detail } },
           { type: 'text', text: userInstruction },
         ],
       },

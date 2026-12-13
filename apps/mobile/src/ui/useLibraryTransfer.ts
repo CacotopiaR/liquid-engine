@@ -160,6 +160,7 @@ export function useLibraryTransfer(): TransferState & TransferActions {
         UTI: 'public.json',
       });
       shared = true;
+      await useLiquidStore.getState().recordExternalBackup();
 
       setState({ status: 'done', message: '已导出。选微信 / 邮件发给对方就行。', pending: null });
     } catch (err) {
@@ -200,6 +201,7 @@ export function useLibraryTransfer(): TransferState & TransferActions {
 
       const csvRes = await saveBackupToDownloads(csvFile, csv, 'text/csv');
       await saveBackupToDownloads(ingredientsCsvFile, ingredientsCsv, 'text/csv');
+      await useLiquidStore.getState().recordExternalBackup();
       triggerHaptic('step_done');
       const summary = csvRes.savedPath
         ? `已备份至 ${jsonRes.savedPath}（同步导出配方与原料 CSV）`

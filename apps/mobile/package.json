@@ -8,7 +8,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "test": "tsx tests/secretStorage.test.ts && tsx tests/storageAdapter.test.ts && tsx tests/sqliteMobileIntegration.test.ts",
+    "test": "tsx tests/secretStorage.test.ts && tsx tests/storageAdapter.test.ts && tsx tests/sqliteMobileIntegration.test.ts && tsx tests/llmConfigAndProbe.test.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "prebuild": "node -e \"console.error('[BLOCKED] Liquid Engine uses Expo Bare workflow: apps/mobile/android/ is manually maintained. Do NOT run expo prebuild (or --clean). See AGENTS.md and docs/NATIVE-CHANGES.md.'); process.exit(1)\""
   },

@@ -21,6 +21,7 @@ import type {
   Ingredient,
   IngredientRepository,
   LibrarySnapshot,
+  LibrarySnapshotRecord,
   LiquidDatabase,
   Recipe,
   RecipeCategory,
@@ -58,12 +59,7 @@ export interface SopRunRecord {
   notes?: string;
 }
 
-export interface LibrarySnapshotRecord {
-  id: string;
-  reason: string;
-  createdAt: string;
-  payload: LibrarySnapshot;
-}
+export type { LibrarySnapshotRecord };
 
 export interface SqliteDocumentRepositoryOptions {
   /** 仅用于测试验证无 FTS5 环境下的自动降级路径 */
@@ -688,6 +684,15 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
       .filter((x): x is LibrarySnapshotRecord => x !== null);
   }
 
+  async getSnapshotById(id: string): Promise<LibrarySnapshotRecord | null> {
+    await this.ensureReady();
+    const row = await this.driver.getFirst<{ payload_json: string }>(
+      'SELECT payload_json FROM snapshots WHERE id = ? LIMIT 1',
+      [id],
+    );
+    return row ? safeParseJson<LibrarySnapshotRecord>(row.payload_json) : null;
+  }
+
   async saveSnapshot(record: LibrarySnapshotRecord): Promise<void> {
     await this.trackWrite(async () => {
       await this.ensureReady();
@@ -707,6 +712,32 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
           JSON.stringify(record),
         ],
       );
+    });
+  }
+
+  async deleteSnapshot(id: string): Promise<void> {
+    await this.trackWrite(async () => {
+      await this.ensureReady();
+      await this.driver.run('DELETE FROM snapshots WHERE id = ?', [id]);
+    });
+  }
+
+  async pruneSnapshots(maxCount: number): Promise<number> {
+    const keep = Math.max(0, Math.floor(maxCount));
+    return this.trackWrite(async () => {
+      await this.ensureReady();
+      if (keep === 0) {
+        const res = await this.driver.run('DELETE FROM snapshots');
+        return res.changes;
+      }
+      const res = await this.driver.run(
+        `DELETE FROM snapshots
+         WHERE id NOT IN (
+           SELECT id FROM snapshots ORDER BY created_at DESC LIMIT ?
+         )`,
+        [keep],
+      );
+      return res.changes;
     });
   }
 

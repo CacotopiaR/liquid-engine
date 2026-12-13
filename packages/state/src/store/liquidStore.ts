@@ -12,14 +12,21 @@
 import { create } from 'zustand';
 import type {
   AromaTagDefinition,
+  BackupReminderMeta,
+  BackupReminderStatus,
   BatchHistoryEntry,
+  DocumentRepositoryAdapter,
   ForkRecipeInput,
   Ingredient,
+  LibrarySnapshot,
+  LibrarySnapshotRecord,
+  LibrarySnapshotSummary,
   LiquidDatabase,
   Recipe,
   RecipeCategory,
   RecipeFamilyGroup,
   RecipeVariantType,
+  SnapshotReason,
   SyncState,
   Technique,
 } from '@liquid/types';
@@ -48,7 +55,20 @@ import type {
   ImportSummary,
   IngredientSearchIndex,
 } from '@liquid/core';
-import { getDocumentRepositoryAdapter } from '../persistence/adapters';
+import { getDocumentRepositoryAdapter, getKeyValueAdapter } from '../persistence/adapters';
+import {
+  createDefaultBackupReminderMeta,
+  DEFAULT_MAX_ROLLING_SNAPSHOTS,
+  evaluateBackupReminder,
+  loadBackupReminderMeta,
+  recordExternalBackupMeta,
+  recordLibraryMutationMeta,
+  sanitizeLibrarySnapshot,
+  saveBackupReminderMeta,
+  shouldTakeAutoSnapshot,
+  snoozeBackupReminderMeta,
+  toSnapshotSummary,
+} from '../persistence/snapshots';
 
 /** 默认上架的原料：内置种子。品牌库需要调酒师自己挑着上架。 */
 const SEED_INGREDIENT_IDS: readonly string[] = SEED_INGREDIENTS.map((i) => i.id);
@@ -86,6 +106,11 @@ export interface LiquidState {
   /** 落库失败、等待重放的写操作数 */
   pendingWrites: number;
   lastError: string | null;
+
+  // —— 本地滚动快照与备份提醒（T3-2） ——
+  snapshots: LibrarySnapshotSummary[];
+  backupReminderMeta: BackupReminderMeta;
+  backupReminder: BackupReminderStatus;
 
   // —— 选择 ——
   selectedRecipeId: string | null;
@@ -173,6 +198,22 @@ export interface LiquidState {
 
   /** 落库。应当传入 `previewImport` 的结果，不要重新解析一遍。 */
   applyImport: (merged: ImportResult) => Promise<ImportSummary>;
+
+  // ———————————————————— 本地滚动快照与备份提醒（T3-2） ————————————————————
+  /** 刷新本地快照摘要列表 */
+  refreshSnapshots: () => Promise<LibrarySnapshotSummary[]>;
+  /** 手动或按原因创建一份本地快照（自动白名单净化并滚动裁剪保留最新 7 份） */
+  createSnapshot: (reason?: SnapshotReason, note?: string) => Promise<LibrarySnapshotSummary | null>;
+  /** 原子回滚到指定本地快照（回滚前先自动留存 pre_restore 快照防误操作） */
+  restoreSnapshot: (snapshotId: string) => Promise<boolean>;
+  /** 删除指定本地快照 */
+  deleteSnapshot: (snapshotId: string) => Promise<void>;
+  /** 标记已完成一次外部备份（分享或导出至 Downloads），立即重置未备份计数 */
+  recordExternalBackup: (now?: Date) => Promise<void>;
+  /** 稍后提醒（默认延后 3 天） */
+  snoozeBackupReminder: (days?: number, now?: Date) => Promise<void>;
+  /** 重新评估当前备份提醒状态 */
+  refreshBackupReminder: (now?: Date) => Promise<BackupReminderStatus>;
 }
 
 let dbRef: LiquidDatabase | null = null;
@@ -195,7 +236,78 @@ export function newId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${rnd}`;
 }
 
-export const useLiquidStore = create<LiquidState>((set, get) => ({
+function asSnapshotRepo(db: LiquidDatabase): DocumentRepositoryAdapter | null {
+  const candidate = db as Partial<DocumentRepositoryAdapter>;
+  if (
+    typeof candidate.listSnapshots === 'function' &&
+    typeof candidate.saveSnapshot === 'function'
+  ) {
+    return candidate as DocumentRepositoryAdapter;
+  }
+  return null;
+}
+
+const EMPTY_REMINDER_META: BackupReminderMeta = createDefaultBackupReminderMeta();
+const EMPTY_REMINDER_STATUS: BackupReminderStatus = evaluateBackupReminder(EMPTY_REMINDER_META);
+
+export const useLiquidStore = create<LiquidState>((set, get) => {
+  const buildCurrentSnapshot = (): LibrarySnapshot =>
+    sanitizeLibrarySnapshot({
+      ingredients: get().ingredients,
+      recipes: get().recipes,
+      recipeCategories: get().recipeCategories,
+      aromaTags: get().aromaTags,
+    });
+
+  const persistRollingSnapshot = async (
+    db: LiquidDatabase,
+    reason: SnapshotReason,
+    note?: string,
+    now: Date = new Date(),
+  ): Promise<LibrarySnapshotSummary | null> => {
+    const repo = asSnapshotRepo(db);
+    if (!repo || !repo.saveSnapshot || !repo.listSnapshots) {
+      return null;
+    }
+    const record: LibrarySnapshotRecord = {
+      id: newId('snap'),
+      reason,
+      createdAt: now.toISOString(),
+      ...(note !== undefined ? { note } : {}),
+      payload: buildCurrentSnapshot(),
+    };
+    await repo.saveSnapshot(record);
+    if (typeof repo.pruneSnapshots === 'function') {
+      await repo.pruneSnapshots(DEFAULT_MAX_ROLLING_SNAPSHOTS);
+    }
+    const latest = await repo.listSnapshots(DEFAULT_MAX_ROLLING_SNAPSHOTS);
+    const summaries = latest.map(toSnapshotSummary);
+    set({ snapshots: summaries });
+    return toSnapshotSummary(record);
+  };
+
+  const trackMutationAndAutoSnapshot = async (db: LiquidDatabase): Promise<void> => {
+    try {
+      const kv = getKeyValueAdapter();
+      const now = new Date();
+      let meta = await recordLibraryMutationMeta(kv, now);
+      if (shouldTakeAutoSnapshot(meta, now) && asSnapshotRepo(db) !== null) {
+        await persistRollingSnapshot(db, 'auto', '自动滚动快照', now);
+        meta = await saveBackupReminderMeta(kv, {
+          ...meta,
+          lastAutoSnapshotAt: now.toISOString(),
+        });
+      }
+      set({
+        backupReminderMeta: meta,
+        backupReminder: evaluateBackupReminder(meta, now),
+      });
+    } catch {
+      // 元数据与自动快照异常绝不阻塞主业务落库
+    }
+  };
+
+  return {
   ingredients: [],
   recipes: [],
   recipeCategories: [],
@@ -206,6 +318,9 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
   syncState: 'local_only',
   pendingWrites: 0,
   lastError: null,
+  snapshots: [],
+  backupReminderMeta: EMPTY_REMINDER_META,
+  backupReminder: EMPTY_REMINDER_STATUS,
   selectedRecipeId: null,
   draft: null,
 
@@ -222,6 +337,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
     try {
       await resolvedDb.seed();
       await get().reload();
+      await Promise.all([get().refreshSnapshots(), get().refreshBackupReminder()]);
       set({ ready: true, syncState: 'local_only', lastError: null });
     } catch (err) {
       set({ ready: false, lastError: toMessage(err) });
@@ -341,6 +457,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
 
       try {
         await db.recipes.upsert(recipe);
+        await trackMutationAndAutoSnapshot(db);
       } catch (err) {
         // 落库失败：状态保留在内存，标记待重放
         set((s) => ({ pendingWrites: s.pendingWrites + 1, syncState: 'offline_pending', lastError: toMessage(err) }));
@@ -580,6 +697,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
         for (const ing of unlinked) {
           await db.ingredients.upsert(ing);
         }
+        await trackMutationAndAutoSnapshot(db);
       } catch (err) {
         set((s) => ({ pendingWrites: s.pendingWrites + 1, syncState: 'offline_pending', lastError: toMessage(err) }));
       }
@@ -598,6 +716,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
       });
       try {
         await db.ingredients.upsert(ingredient);
+        await trackMutationAndAutoSnapshot(db);
       } catch (err) {
         set((s) => ({ pendingWrites: s.pendingWrites + 1, syncState: 'offline_pending', lastError: toMessage(err) }));
       }
@@ -611,6 +730,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
       set((s) => ({ ingredients: s.ingredients.filter((i) => i.id !== id) }));
       try {
         await db.ingredients.remove(id);
+        await trackMutationAndAutoSnapshot(db);
       } catch (err) {
         set((s) => ({ pendingWrites: s.pendingWrites + 1, syncState: 'offline_pending', lastError: toMessage(err) }));
       }
@@ -630,6 +750,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
       });
       try {
         await db.aromaTags.upsert(stored);
+        await trackMutationAndAutoSnapshot(db);
       } catch (err) {
         set((s) => ({ pendingWrites: s.pendingWrites + 1, syncState: 'offline_pending', lastError: toMessage(err) }));
       }
@@ -751,6 +872,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
       set({ recipeCategories: [...existing, category] });
       try {
         await db.recipeCategories.upsert(category);
+        await trackMutationAndAutoSnapshot(db);
       } catch (err) {
         set((s) => ({ pendingWrites: s.pendingWrites + 1, syncState: 'offline_pending', lastError: toMessage(err) }));
       }
@@ -765,6 +887,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
       set({ recipeCategories: get().recipeCategories.map((c) => (c.id === category.id ? category : c)) });
       try {
         await db.recipeCategories.upsert(category);
+        await trackMutationAndAutoSnapshot(db);
       } catch (err) {
         set((s) => ({ pendingWrites: s.pendingWrites + 1, syncState: 'offline_pending', lastError: toMessage(err) }));
       }
@@ -960,6 +1083,16 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
         aromaTags: merged.aromaTags,
       };
 
+      // 导入前自动留存一份本地快照，确保导入不符合预期时可一键回滚（仅当存储具备原子提交能力）
+      const repoCaps = (db as Partial<DocumentRepositoryAdapter>).capabilities;
+      if (repoCaps?.atomicCommit !== false) {
+        try {
+          await persistRollingSnapshot(db, 'pre_import', '导入前自动保护');
+        } catch {
+          // 预快照失败不阻塞主导入原子提交
+        }
+      }
+
       // —— 先落盘 ——
       // 四张表一次提交。实现在 storage 层保证「全写或不写」；
       // 做不到原子性的适配器会抛 AtomicCommitUnsupportedError，不会降级成四次写入。
@@ -978,6 +1111,19 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
       // 导入成功后这份预览就作废了 —— 同一份结果不能再被 apply 一次
       previewTokens.delete(merged);
 
+      // 导入带来新内容，登记一次未备份变更（不额外触发 auto 快照以免冲掉 pre_import）
+      try {
+        const kv = getKeyValueAdapter();
+        const nowDate = new Date();
+        const meta = await recordLibraryMutationMeta(kv, nowDate);
+        set({
+          backupReminderMeta: meta,
+          backupReminder: evaluateBackupReminder(meta, nowDate),
+        });
+      } catch {
+        // 忽略元信息写入异常
+      }
+
       return merged.summary;
     } catch (err) {
       // 内存没有被改过，界面维持原样。这里只记录错误，不做任何「假装回滚」。
@@ -987,7 +1133,153 @@ export const useLiquidStore = create<LiquidState>((set, get) => ({
       importLock = false;
     }
   },
-}));
+
+  // ———————————————————— 本地滚动快照与备份提醒（T3-2） ————————————————————
+
+  async refreshSnapshots() {
+    if (!dbRef) {
+      set({ snapshots: [] });
+      return [];
+    }
+    const repo = asSnapshotRepo(dbRef);
+    if (!repo || !repo.listSnapshots) {
+      set({ snapshots: [] });
+      return [];
+    }
+    try {
+      const list = await repo.listSnapshots(DEFAULT_MAX_ROLLING_SNAPSHOTS);
+      const summaries = list.map(toSnapshotSummary);
+      set({ snapshots: summaries });
+      return summaries;
+    } catch {
+      return get().snapshots;
+    }
+  },
+
+  async createSnapshot(reason = 'manual', note) {
+    return withWrite(async () => {
+      assertNotImporting();
+      const db = requireDb();
+      return persistRollingSnapshot(db, reason, note);
+    });
+  },
+
+  async restoreSnapshot(snapshotId) {
+    const db = requireDb();
+    if (importLock) {
+      throw new ImportBusyError('正在导入或恢复快照，请稍候。');
+    }
+    if (activeWrites > 0 || db.pendingWriteCount > 0) {
+      throw new ImportBusyError('刚刚的修改还在保存，请稍等一秒再恢复快照。');
+    }
+    const repo = asSnapshotRepo(db);
+    if (!repo || !repo.listSnapshots) {
+      return false;
+    }
+
+    importLock = true;
+    try {
+      const target =
+        typeof repo.getSnapshotById === 'function'
+          ? await repo.getSnapshotById(snapshotId)
+          : ((await repo.listSnapshots(50)).find((item) => item.id === snapshotId) ?? null);
+      if (!target) {
+        return false;
+      }
+
+      // 回滚前自动留存一份 pre_restore 快照，避免误点恢复丢失最新编辑
+      try {
+        await persistRollingSnapshot(db, 'pre_restore', '回滚前自动保护');
+      } catch {
+        // 忽略预快照异常
+      }
+
+      const cleanPayload = sanitizeLibrarySnapshot(target.payload);
+      await db.commitLibrary(cleanPayload);
+
+      const nextIngredients = [...cleanPayload.ingredients];
+      const nextRecipes = [...cleanPayload.recipes];
+      const nextCategories = [...cleanPayload.recipeCategories];
+      const nextTags = [...cleanPayload.aromaTags];
+
+      syncRecipeLookupCache(nextRecipes);
+      set((s) => ({
+        ingredients: nextIngredients,
+        recipes: nextRecipes,
+        recipeCategories: nextCategories,
+        aromaTags: nextTags,
+        selectedRecipeId:
+          s.selectedRecipeId && nextRecipes.some((r) => r.id === s.selectedRecipeId)
+            ? s.selectedRecipeId
+            : null,
+        draft:
+          s.draft && nextRecipes.some((r) => r.id === s.draft?.id)
+            ? cloneRecipe(nextRecipes.find((r) => r.id === s.draft?.id)!)
+            : null,
+        lastError: null,
+      }));
+      return true;
+    } catch (err) {
+      set({ lastError: toMessage(err) });
+      throw err;
+    } finally {
+      importLock = false;
+    }
+  },
+
+  async deleteSnapshot(snapshotId) {
+    return withWrite(async () => {
+      assertNotImporting();
+      const db = requireDb();
+      const repo = asSnapshotRepo(db);
+      if (!repo || typeof repo.deleteSnapshot !== 'function') return;
+      await repo.deleteSnapshot(snapshotId);
+      await get().refreshSnapshots();
+    });
+  },
+
+  async recordExternalBackup(now = new Date()) {
+    try {
+      const kv = getKeyValueAdapter();
+      const meta = await recordExternalBackupMeta(kv, now);
+      set({
+        backupReminderMeta: meta,
+        backupReminder: evaluateBackupReminder(meta, now),
+      });
+    } catch {
+      // 忽略元信息写入异常
+    }
+  },
+
+  async snoozeBackupReminder(days, now = new Date()) {
+    try {
+      const kv = getKeyValueAdapter();
+      const meta = await snoozeBackupReminderMeta(kv, days, now);
+      set({
+        backupReminderMeta: meta,
+        backupReminder: evaluateBackupReminder(meta, now),
+      });
+    } catch {
+      // 忽略元信息写入异常
+    }
+  },
+
+  async refreshBackupReminder(now = new Date()) {
+    try {
+      const kv = getKeyValueAdapter();
+      const meta = await loadBackupReminderMeta(kv);
+      const status = evaluateBackupReminder(meta, now);
+      set({
+        backupReminderMeta: meta,
+        backupReminder: status,
+      });
+      return status;
+    } catch {
+      return get().backupReminder;
+    }
+  },
+  };
+});
 
 // ———————————————————— 导入相关的模块级状态 ————————————————————
 
