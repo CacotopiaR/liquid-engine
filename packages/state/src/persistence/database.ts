@@ -13,12 +13,19 @@
 import type {
   AromaTagDefinition,
   BatchHistoryEntry,
+  DocumentRepositoryAdapter,
+  DocumentRepositoryCapabilities,
+  DocumentRepositoryDriver,
+  DocumentSearchQuery,
   Ingredient,
+  KeyValueStorageAdapter,
+  KeyValueStorageCapabilities,
   LibrarySnapshot,
   LiquidDatabase,
   Recipe,
   RecipeCategory,
 } from '@liquid/types';
+import { UNCATEGORIZED_ID } from '@liquid/types';
 import {
   BRAND_INGREDIENTS,
   normalizeIngredientTaxonomy,
@@ -43,19 +50,35 @@ export interface RepoStore extends KeyValueStore {
   operation<T>(fn: () => Promise<T>): Promise<T>;
 }
 
-/** 最小 KV 抽象：同步或异步都兼容 */
-export interface KeyValueStore {
-  getItem(key: string): Promise<string | null>;
-  setItem(key: string, value: string): Promise<void>;
-  removeItem(key: string): Promise<void>;
-  /**
-   * 批量写入 —— **可选**。有它才支持导入的原子提交。
-   *
-   * 语义要求：要么全部键都写成功，要么一个都不写。
-   * 做不到就别实现这个方法（`commitLibrary` 会明确拒绝），
-   * **不要用循环 setItem 假装实现** —— 那会让调用方误以为有原子性。
-   */
-  setMany?(entries: readonly (readonly [string, string])[]): Promise<void>;
+/**
+ * 最小 KV 抽象（向后兼容别名，等价于 `@liquid/types` 的 `KeyValueStorageAdapter`）。
+ */
+export type KeyValueStore = KeyValueStorageAdapter;
+
+/**
+ * 解析 KV 适配器的能力声明；未显式提供 `capabilities` 时按 `setMany` 存在性保守推导。
+ */
+export function resolveKeyValueCapabilities(
+  store: KeyValueStorageAdapter,
+): KeyValueStorageCapabilities {
+  if (store.capabilities) {
+    return store.capabilities;
+  }
+  return {
+    driver: 'custom',
+    persistent: false,
+    atomicBatch: typeof store.setMany === 'function',
+  };
+}
+
+/**
+ * 判断 KV 适配器是否具备原子批量提交能力。
+ */
+export function supportsAtomicBatch(store: KeyValueStorageAdapter): boolean {
+  return (
+    typeof store.setMany === 'function' &&
+    resolveKeyValueCapabilities(store).atomicBatch
+  );
 }
 
 /**
@@ -91,6 +114,10 @@ class TrackedStore implements KeyValueStore {
   private activeOps = 0;
 
   constructor(private readonly inner: KeyValueStore) {}
+
+  get capabilities(): KeyValueStorageCapabilities {
+    return resolveKeyValueCapabilities(this.inner);
+  }
 
   get pending(): number {
     return this.inFlight + this.activeOps;
@@ -137,8 +164,19 @@ class TrackedStore implements KeyValueStore {
     }
   }
 
+  async getMany(keys: readonly string[]): Promise<ReadonlyMap<string, string | null>> {
+    if (typeof this.inner.getMany === 'function') {
+      return this.inner.getMany(keys);
+    }
+    const out = new Map<string, string | null>();
+    for (const key of keys) {
+      out.set(key, await this.inner.getItem(key));
+    }
+    return out;
+  }
+
   async setMany(entries: readonly (readonly [string, string])[]): Promise<void> {
-    if (typeof this.inner.setMany !== 'function') {
+    if (!supportsAtomicBatch(this.inner) || typeof this.inner.setMany !== 'function') {
       // 不降级：上层 commitLibrary 会先检查能力，走到这里说明判断有漏洞
       throw new AtomicCommitUnsupportedError('底层存储没有批量写入能力。');
     }
@@ -151,6 +189,29 @@ class TrackedStore implements KeyValueStore {
       this.inFlight -= 1;
     }
   }
+
+  async removeMany(keys: readonly string[]): Promise<void> {
+    if (keys.length === 0) return;
+    this.inFlight += 1;
+    try {
+      if (typeof this.inner.removeMany === 'function') {
+        await this.inner.removeMany(keys);
+      } else {
+        for (const key of keys) {
+          await this.inner.removeItem(key);
+        }
+      }
+    } finally {
+      this.inFlight -= 1;
+    }
+  }
+
+  async getAllKeys(): Promise<string[]> {
+    if (typeof this.inner.getAllKeys === 'function') {
+      return this.inner.getAllKeys();
+    }
+    return [];
+  }
 }
 
 /**
@@ -160,6 +221,12 @@ class TrackedStore implements KeyValueStore {
  * 所以 `operation()` 只需原样执行（仍计数，供上层的竞争检查使用）。
  */
 export class MemoryStore implements RepoStore {
+  readonly capabilities: KeyValueStorageCapabilities = {
+    driver: 'memory',
+    persistent: false,
+    atomicBatch: true,
+  };
+
   private readonly map = new Map<string, string>();
   private activeOps = 0;
 
@@ -187,6 +254,24 @@ export class MemoryStore implements RepoStore {
 
   async removeItem(key: string): Promise<void> {
     this.map.delete(key);
+  }
+
+  async getMany(keys: readonly string[]): Promise<ReadonlyMap<string, string | null>> {
+    const out = new Map<string, string | null>();
+    for (const key of keys) {
+      out.set(key, this.map.get(key) ?? null);
+    }
+    return out;
+  }
+
+  async removeMany(keys: readonly string[]): Promise<void> {
+    for (const key of keys) {
+      this.map.delete(key);
+    }
+  }
+
+  async getAllKeys(): Promise<string[]> {
+    return [...this.map.keys()];
   }
 
   /**
@@ -218,7 +303,11 @@ export class MemoryStore implements RepoStore {
   }
 }
 
-const KEY = {
+/** 语义化别名：面向 T2-1 持久化适配器契约的内存 KV 实现 */
+export const MemoryKeyValueAdapter = MemoryStore;
+export type MemoryKeyValueAdapter = MemoryStore;
+
+export const LEGACY_STORAGE_KEYS = {
   ingredients: 'liquid.ingredients.v1',
   recipes: 'liquid.recipes.v1',
   recipeCategories: 'liquid.recipe-categories.v1',
@@ -229,6 +318,8 @@ const KEY = {
   seededIngredientIds: 'liquid.seeded-ingredient-ids.v1',
   schemaVersion: 'liquid.schema.v1',
 } as const;
+
+const KEY = LEGACY_STORAGE_KEYS;
 
 /** 当前数据结构版本，由 migrations.ts 统一定义与递增（v2 支持多版本配方谱系） */
 export { SCHEMA_VERSION };
@@ -268,10 +359,16 @@ async function writeJson(store: KeyValueStore, key: string, value: unknown): Pro
   await store.setItem(key, JSON.stringify(value));
 }
 
+function toDocumentDriver(kvDriver: KeyValueStorageCapabilities['driver']): DocumentRepositoryDriver {
+  if (kvDriver === 'memory') return 'memory';
+  if (kvDriver === 'async-storage') return 'async-storage';
+  return 'custom';
+}
+
 /**
- * 基于 KV 的数据库实现 —— 满足 `LiquidDatabase` 契约。
+ * 基于 KV 的数据库实现 —— 满足 `LiquidDatabase` 与 `DocumentRepositoryAdapter` 契约。
  */
-export class KeyValueDatabase implements LiquidDatabase {
+export class KeyValueDatabase implements DocumentRepositoryAdapter, LiquidDatabase {
   readonly ingredients: IngredientRepo;
   readonly recipes: RecipeRepo;
   readonly recipeCategories: RecipeCategoryRepo;
@@ -313,6 +410,82 @@ export class KeyValueDatabase implements LiquidDatabase {
     return this.tracked.pending;
   }
 
+  /** 当前文档仓储能力声明（KV 实现无原生 FTS5，全文检索走内存过滤回退） */
+  get capabilities(): DocumentRepositoryCapabilities {
+    const kvCaps = resolveKeyValueCapabilities(this.store);
+    return {
+      driver: toDocumentDriver(kvCaps.driver),
+      persistent: kvCaps.persistent,
+      atomicCommit: supportsAtomicBatch(this.store),
+      fullTextSearch: false,
+    };
+  }
+
+  /** 按关键词检索原料（KV 适配器内存过滤兜底实现） */
+  async searchIngredients(options: DocumentSearchQuery): Promise<Ingredient[]> {
+    const all = await this.ingredients.all();
+    const q = options.query.trim().toLowerCase();
+    const filtered =
+      q === ''
+        ? all
+        : all.filter((ing) => {
+            if (ing.name.toLowerCase().includes(q)) return true;
+            if ((ing.nameEn ?? '').toLowerCase().includes(q)) return true;
+            if ((ing.vendor ?? '').toLowerCase().includes(q)) return true;
+            if ((ing.origin ?? '').toLowerCase().includes(q)) return true;
+            if ((ing.barcode ?? '').toLowerCase().includes(q)) return true;
+            if ((ing.notes ?? '').toLowerCase().includes(q)) return true;
+            if (ing.aromaTags.some((tag) => tag.toLowerCase().includes(q))) return true;
+            return false;
+          });
+    if (options.limit !== undefined && options.limit >= 0) {
+      return filtered.slice(0, options.limit);
+    }
+    return filtered;
+  }
+
+  /** 按关键词与分类检索配方/自制 SOP（KV 适配器内存过滤兜底实现） */
+  async searchRecipes(options: DocumentSearchQuery): Promise<Recipe[]> {
+    const [allRecipes, allIngredients] = await Promise.all([
+      this.recipes.all(),
+      this.ingredients.all(),
+    ]);
+    const ingredientById = new Map(allIngredients.map((i) => [i.id, i]));
+    const q = options.query.trim().toLowerCase();
+    const categoryId = options.categoryId;
+
+    const filtered = allRecipes.filter((r) => {
+      if (categoryId !== undefined && categoryId !== null) {
+        if ((r.categoryId ?? UNCATEGORIZED_ID) !== categoryId) return false;
+      }
+      if (q === '') return true;
+      if (r.name.toLowerCase().includes(q)) return true;
+      if ((r.versionLabel ?? '').toLowerCase().includes(q)) return true;
+      if ((r.notes ?? '').toLowerCase().includes(q)) return true;
+      if ((r.aromaTags ?? []).some((tag) => tag.toLowerCase().includes(q))) return true;
+      if (
+        r.lines.some((line) =>
+          (ingredientById.get(line.ingredientId)?.name ?? '').toLowerCase().includes(q),
+        )
+      ) {
+        return true;
+      }
+      if (
+        (r.prepComponents ?? []).some((comp) =>
+          (ingredientById.get(comp.ingredientId)?.name ?? '').toLowerCase().includes(q),
+        )
+      ) {
+        return true;
+      }
+      return false;
+    });
+
+    if (options.limit !== undefined && options.limit >= 0) {
+      return filtered.slice(0, options.limit);
+    }
+    return filtered;
+  }
+
   /**
    * 四张表一次提交 —— 导入专用。
    *
@@ -328,7 +501,7 @@ export class KeyValueDatabase implements LiquidDatabase {
    * 这里直接拒绝，而不是偷偷退回四次写入。
    */
   async commitLibrary(snapshot: LibrarySnapshot): Promise<void> {
-    if (typeof this.store.setMany !== 'function') {
+    if (!supportsAtomicBatch(this.store)) {
       throw new AtomicCommitUnsupportedError(
         '当前存储不支持一次性提交，为避免导入中途失败留下残缺数据，已拒绝执行。',
       );
@@ -397,8 +570,9 @@ export class KeyValueDatabase implements LiquidDatabase {
         this.recipes.all(),
         this.ingredients.all(),
       ]);
-      const targetStore: KeyValueStore =
-        typeof this.store.setMany === 'function' ? this.tracked : this.store;
+      const targetStore: KeyValueStore = supportsAtomicBatch(this.store)
+        ? this.tracked
+        : this.store;
       const report = await migrateDatabaseToLatest(targetStore, recipes, ingredients);
       return {
         fromVersion: report.fromVersion,

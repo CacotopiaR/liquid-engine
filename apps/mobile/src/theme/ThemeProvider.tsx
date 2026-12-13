@@ -6,7 +6,7 @@
  *   2. `useThemeColors()` 提供的 hex → 让使用 StyleSheet / inline style 的组件
  *      （screens 与 ui/* 各组件）也能跟着换色。RN 的 StyleSheet 不认识 CSS 变量。
  *
- * 选择持久化：跟着 AsyncStorage 走，重启后保持上次选的模式。
+ * 选择持久化：通过统一 `localStorage` KV 门面读写，重启后保持上次选的模式。
  * 首次启动跟随系统（`useColorScheme`），之后以用户选择为准。
  */
 
