@@ -85,6 +85,36 @@ def enableProguardInReleaseBuilds = (findProperty('android.enableProguardInRelea
  */
 def jscFlavor = 'org.webkit:android-jsc:+'
 
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def releaseStoreFile = (System.getenv("LIQUID_KEYSTORE_FILE") ?: keystoreProperties['storeFile'])?.toString()?.trim()
+def releaseStorePassword = (System.getenv("LIQUID_KEYSTORE_PASSWORD") ?: keystoreProperties['storePassword'])?.toString()?.trim()
+def releaseKeyAlias = (System.getenv("LIQUID_KEY_ALIAS") ?: keystoreProperties['keyAlias'])?.toString()?.trim()
+def releaseKeyPassword = (System.getenv("LIQUID_KEY_PASSWORD") ?: keystoreProperties['keyPassword'])?.toString()?.trim()
+
+def resolvedReleaseStoreFile = null
+if (releaseStoreFile) {
+    def candidateAppFile = file(releaseStoreFile)
+    def candidateRootFile = rootProject.file(releaseStoreFile)
+    if (candidateAppFile.exists() && candidateAppFile.isFile()) {
+        resolvedReleaseStoreFile = candidateAppFile
+    } else if (candidateRootFile.exists() && candidateRootFile.isFile()) {
+        resolvedReleaseStoreFile = candidateRootFile
+    }
+}
+def hasReleaseKeystore = (
+    resolvedReleaseStoreFile != null &&
+    releaseStorePassword &&
+    releaseKeyAlias &&
+    releaseKeyPassword
+)
+// Explicit opt-in for open-source contributors without a release keystore:
+// pass -PallowDebugSigning=true to sign Release builds with debug.keystore.
+def allowDebugSigning = (findProperty('allowDebugSigning') ?: 'false').toString().trim().equalsIgnoreCase('true')
+
 android {
     ndkVersion rootProject.ext.ndkVersion
 
@@ -105,17 +135,6 @@ android {
             abiFilters 'arm64-v8a', 'armeabi-v7a'
         }
     }
-    def keystorePropertiesFile = rootProject.file("keystore.properties")
-    def keystoreProperties = new Properties()
-    if (keystorePropertiesFile.exists()) {
-        keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
-    }
-    def releaseStoreFile = System.getenv("LIQUID_KEYSTORE_FILE") ?: keystoreProperties['storeFile']
-    def releaseStorePassword = System.getenv("LIQUID_KEYSTORE_PASSWORD") ?: keystoreProperties['storePassword']
-    def releaseKeyAlias = System.getenv("LIQUID_KEY_ALIAS") ?: keystoreProperties['keyAlias']
-    def releaseKeyPassword = System.getenv("LIQUID_KEY_PASSWORD") ?: keystoreProperties['keyPassword']
-    def hasReleaseKeystore = releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword && file(releaseStoreFile).exists()
-
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -125,7 +144,7 @@ android {
         }
         if (hasReleaseKeystore) {
             release {
-                storeFile file(releaseStoreFile)
+                storeFile resolvedReleaseStoreFile
                 storePassword releaseStorePassword
                 keyAlias releaseKeyAlias
                 keyPassword releaseKeyPassword
@@ -137,9 +156,16 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Use external release keystore when configured (keystore.properties or env vars);
-            // fall back to debug signing for local open-source contributor builds.
-            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
+            // Never silently fall back to debug.keystore for Release builds.
+            // Use signingConfigs.release when configured; only allow signingConfigs.debug
+            // when -PallowDebugSigning=true is explicitly passed.
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            } else if (allowDebugSigning) {
+                signingConfig signingConfigs.debug
+            } else {
+                signingConfig null
+            }
             shrinkResources (findProperty('android.enableShrinkResourcesInReleaseBuilds')?.toBoolean() ?: false)
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
@@ -220,5 +246,55 @@ dependencies {
 tasks.configureEach { task ->
     if (task.name == 'createBundleReleaseJsAndAssets') {
         task.enabled = false
+    }
+}
+
+// ---------------------------------------------------------------
+// Guard against accidental unsigned or debug-signed Release builds.
+// Runs before task execution only when a Release task is scheduled
+// (never blocks assembleDebug, clean, tasks, or IDE Gradle sync).
+// ---------------------------------------------------------------
+gradle.taskGraph.whenReady { taskGraph ->
+    def releaseTasks = taskGraph.allTasks.findAll { task ->
+        task.project == project &&
+            task.name.contains('Release') &&
+            !task.name.startsWith('clean')
+    }
+    if (releaseTasks.isEmpty()) {
+        return
+    }
+    if (!hasReleaseKeystore && !allowDebugSigning) {
+        def reasons = []
+        if (!keystorePropertiesFile.exists()) {
+            reasons << "keystore.properties not found at: ${keystorePropertiesFile.path}"
+        }
+        if (!releaseStoreFile) {
+            reasons << "missing storeFile (or env LIQUID_KEYSTORE_FILE)"
+        } else if (resolvedReleaseStoreFile == null) {
+            reasons << "keystore file does not exist: ${releaseStoreFile} (checked ${file(releaseStoreFile).path} and ${rootProject.file(releaseStoreFile).path})"
+        }
+        if (!releaseStorePassword) {
+            reasons << "missing storePassword (or env LIQUID_KEYSTORE_PASSWORD)"
+        }
+        if (!releaseKeyAlias) {
+            reasons << "missing keyAlias (or env LIQUID_KEY_ALIAS)"
+        }
+        if (!releaseKeyPassword) {
+            reasons << "missing keyPassword (or env LIQUID_KEY_PASSWORD)"
+        }
+        throw new GradleException(
+            "Release signing configuration is missing or incomplete; refusing to silently fall back to debug.keystore.\n" +
+            "Detected issues:\n  - " + reasons.join("\n  - ") + "\n" +
+            "How to fix:\n" +
+            "  1. Copy apps/mobile/android/keystore.properties.example to apps/mobile/android/keystore.properties and fill in valid values (or set LIQUID_KEYSTORE_FILE, LIQUID_KEYSTORE_PASSWORD, LIQUID_KEY_ALIAS, LIQUID_KEY_PASSWORD).\n" +
+            "  2. For local contributor builds without a release keystore, explicitly pass -PallowDebugSigning=true or run assembleDebug instead.\n" +
+            "See docs/BUILD-APK.md for full instructions."
+        )
+    }
+    if (!hasReleaseKeystore && allowDebugSigning) {
+        logger.warn("========================================================================")
+        logger.warn("[WARNING] Release build is explicitly signed with debug.keystore (-PallowDebugSigning=true).")
+        logger.warn("[WARNING] DO NOT distribute this APK or install over a production release build.")
+        logger.warn("========================================================================")
     }
 }

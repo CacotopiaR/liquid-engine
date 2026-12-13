@@ -9,10 +9,23 @@
 先确保已设置环境变量 `JAVA_HOME`、`ANDROID_HOME`，且 `node`、`pnpm` 在 `PATH` 中，然后在仓库根目录执行：
 
 ```powershell
+# 1. 正式发布构建（默认 -Mode Release）：严格校验 Release Keystore，缺失直接中止报错
 .\scripts\build-apk.ps1
+
+# 2. 本地调试构建（-Mode Debug）：无需 Release Keystore，产物自动带 debug 标识
+.\scripts\build-apk.ps1 -Mode Debug
+
+# 3. 开源贡献者显式允许 Debug 签名构建独立 Release 包（严禁覆盖安装到正式门店设备）
+.\scripts\build-apk.ps1 -Mode Release -AllowDebugSigning
+
+# 4. 跳过镜像与依赖重装，仅重打包 JS 与 APK（可与 -Mode 组合）
+.\scripts\build-apk.ps1 -SkipMirror
+
+# 5. 固化校验签名证书 SHA-256 指纹（也可通过环境变量 LIQUID_EXPECTED_CERT_SHA256 传入）
+.\scripts\build-apk.ps1 -ExpectedCertSha256 "AA:BB:CC:..."
 ```
 
-产物默认输出至 `dist/LiquidEngine-<version>.apk`（已由 `.gitignore` 忽略）。
+产物默认输出至 `dist/LiquidEngine-<version>.apk`（Debug 模式带 `-debug` 后缀；`dist/` 已由 `.gitignore` 忽略）。打包完成后脚本会自动校验版本号一致性、调用 `apksigner` / `keytool` 验签并打印 `versionName`、`versionCode` 与证书 `SHA-256` 指纹。
 
 > **提示**：Windows PowerShell 5.1 默认执行策略可能阻止本地脚本，可通过以下命令运行：
 >
@@ -330,9 +343,11 @@ defaultConfig {
 
 ---
 
-## 签名配置
+## 签名配置与 Keystore 备份 SOP
 
-Release 签名密钥与密码**严禁提交至 Git 仓库**。请在本地完成配置：
+Release 签名密钥与密码**严禁提交至 Git 仓库**（也严禁写入任何日志、截图、Issue 或 PR）。
+
+### 1. 本地配置发布签名
 
 1. 复制模板文件：
    ```bash
@@ -344,10 +359,41 @@ Release 签名密钥与密码**严禁提交至 Git 仓库**。请在本地完成
      -keystore apps/mobile/android/app/liquid-release.keystore \
      -alias liquidengine -keyalg RSA -keysize 2048 -validity 10950
    ```
-3. 在 `apps/mobile/android/keystore.properties` 中填入真实的 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`（或通过环境变量 `LIQUID_KEYSTORE_FILE` / `LIQUID_KEYSTORE_PASSWORD` / `LIQUID_KEY_ALIAS` / `LIQUID_KEY_PASSWORD` 传入）。
-4. 若未配置发布密钥，`build.gradle` 会自动回退为 `debug.keystore` 签名，方便开源贡献者本地试编。
+3. 在 `apps/mobile/android/keystore.properties` 中填入真实的 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`（或通过环境变量 `LIQUID_KEYSTORE_FILE`、`LIQUID_KEYSTORE_PASSWORD`、`LIQUID_KEY_ALIAS`、`LIQUID_KEY_PASSWORD` 传入；环境变量优先级高于文件）。
+4. **防呆硬门禁（绝不静默回退 Debug 签名）**：
+   - `scripts/build-apk.ps1` 默认为 `-Mode Release`，缺失 `keystore.properties`（或环境变量）及目标 `.keystore` 文件时会在镜像与打包之前**直接硬失败退出**。
+   - `apps/mobile/android/app/build.gradle` 同步在 `gradle.taskGraph.whenReady` 校验所有 Release 任务，缺失发布签名配置时直接抛出 `GradleException`。
+   - 仅当开源贡献者本地试编且**显式**运行 `.\scripts\build-apk.ps1 -Mode Debug` 或传 `-AllowDebugSigning`（对应 Gradle `-PallowDebugSigning=true`）时，才允许使用 `debug.keystore` 签名，且控制台会输出显眼 `[DEBUG SIGNING]` 警告。
 
-> ⚠️ **务必离线备份你的发布 keystore 与密码**。丢失后将无法对已安装设备做覆盖升级，只能卸载重装（清空本机应用数据）。
+### 2. Keystore 异地加密备份清单（双备份 SOP）
+
+> ⚠️ **丢失发布 Keystore 或口令的后果**：Android 禁止不同签名证书覆盖安装，旧设备只能卸载重装，**本机全部门店酒架、私有配方与 SOP 将被清空**。请在生成 Keystore 当天完成以下双通道备份：
+
+- [ ] **备份四要素完整记录**：① `.keystore` 二进制文件；② `storePassword`；③ `keyAlias`；④ `keyPassword`；外加⑤ 证书 `SHA-256` 指纹摘要（用于后续每次发版核对）。
+- [ ] **通道 A（密码管理器）**：将四要素及证书 `SHA-256` 指纹作为独立条目存入主密码管理器（如 1Password / Bitwarden / KeePassXC 加密库），并将 `.keystore` 作为加密附件保存。
+- [ ] **通道 B（离线加密归档）**：使用 AES-256（如 7-Zip 加密压缩包或 VeraCrypt 加密卷）将 `.keystore` 与恢复说明打包，离线保存至至少两份物理隔离介质（如加密 U 盘 + 异地安全存储），归档密码不与文件存放在同一介质。
+- [ ] **恢复演练**：首次备份后在临时目录解压并执行下方 `keytool -list` 命令，确认口令与指纹可正常读取，演练完毕彻底删除临时解压文件。
+- [ ] **防泄密复查**：切勿将 `.keystore`、`keystore.properties` 放入云盘未加密目录或项目 Git 仓库；提交前始终运行 `pnpm verify:hygiene`。
+
+### 3. 发版与安装前签名 SHA-256 指纹核对步骤
+
+每次产出 Release APK 准备分发或覆盖安装前，务必核对证书 `SHA-256` 指纹与已发布/已备份指纹完全一致：
+
+1. **查看构建脚本输出**：`.\scripts\build-apk.ps1` 结束时会自动打印 `versionName`、`versionCode`、`签名状态`、`签名证书 DN` 与 `证书 SHA-256`。若需脚本自动拦截不匹配的证书，设置环境变量 `LIQUID_EXPECTED_CERT_SHA256` 或传 `-ExpectedCertSha256`。
+2. **人工二次核对（可选）**：
+   ```powershell
+   # 方式 A：使用 Android Build-Tools apksigner 校验 APK 签名并打印证书摘要
+   & "$env:ANDROID_HOME\build-tools\35.0.0\apksigner.bat" verify --print-certs dist\LiquidEngine-<version>.apk
+
+   # 方式 B：使用 JDK keytool 查看 APK 证书指纹
+   keytool -printcert -jarfile dist\LiquidEngine-<version>.apk
+
+   # 方式 C：对比本地 keystore 原文件指纹（不要在命令行明文写密码，运行后交互输入）
+   keytool -list -v -keystore <path-to-release.keystore> -alias <your-alias>
+   ```
+3. **核对判定**：
+   - `SHA-256` 指纹与备份记录逐字节一致，且证书 DN **不是** `CN=Android Debug` → 允许覆盖安装（`adb install -r`）。
+   - 指纹不一致或出现 `[DEBUG SIGNING]` → **立即中止分发与安装**，排查 `keystore.properties` / 环境变量后重新构建。
 
 ---
 
