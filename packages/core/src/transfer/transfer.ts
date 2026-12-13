@@ -33,6 +33,10 @@ import {
   type SopStep,
   type VisualLiquidLayer,
 } from '@liquid/types';
+import {
+  createMissingIngredientPlaceholder,
+  resolveIngredientRef,
+} from '../data/resolveIngredient';
 import { resolveIngredientTaxonomy } from '../taxonomy/ingredientTaxonomy';
 
 // ———————————————————————————————— 格式 ————————————————————————————————
@@ -78,6 +82,23 @@ export interface ImportOptions {
    * 传进来可以覆盖（测试用，或将来做更聪明的比对）。
    */
   fingerprint?: (item: { name: string } & Record<string, unknown>) => string;
+  /**
+   * 可选参考原料目录（例如内置公开种子库），用于解析 `deprecated` + `replacedBy` 自动重定向。
+   * 仅作只读引用查找，不会将目录全部写入导入结果。
+   */
+  catalogIngredients?: readonly Ingredient[];
+  /**
+   * 配方引用的原料 ID 在本地库与导入包中都彻底缺失时的降级策略：
+   * - `'drop'`（默认）：沿用既有行为，记录 `danglingRefs` 并丢弃无效投料行；
+   * - `'placeholder'`：自动构造安全中性「未知占位原料」并保留投料行，杜绝计算产出 NaN。
+   */
+  missingIngredientFallback?: 'drop' | 'placeholder';
+}
+
+export interface DeprecatedRedirectRecord {
+  from: string;
+  to: string;
+  recipeName: string;
 }
 
 export interface ImportSummary {
@@ -89,6 +110,10 @@ export interface ImportSummary {
   idRemaps: { kind: 'ingredient' | 'recipe' | 'category'; from: string; to: string; name: string }[];
   /** 引用了对方库里没有的东西 —— 这些是坏数据，要报出来而不是假装没事 */
   danglingRefs: string[];
+  /** 导入时根据 `deprecated` + `replacedBy` 自动重定向的原料引用 */
+  deprecatedRedirects: DeprecatedRedirectRecord[];
+  /** 非致命迁移/降级提示（供 UI 向用户展示） */
+  warnings: string[];
 }
 
 export interface ImportResult {
@@ -1180,6 +1205,8 @@ export function mergeImport(
     aromaTags: { added: 0, skipped: 0 },
     idRemaps: [],
     danglingRefs: [],
+    deprecatedRedirects: [],
+    warnings: [],
   };
 
   // 已占用的 id —— 新建的 id 必须避开全部
@@ -1322,37 +1349,114 @@ export function mergeImport(
   const recipeIdMap = new Map<string, string>();
   const nextRecipes: Recipe[] = [...current.recipes];
 
+  // 构建用于废弃 ID 重定向与存在性检查的综合原料索引（合并后库优先，目录兜底）
+  const resolutionLookup = new Map<string, Ingredient>();
+  for (const catIng of options.catalogIngredients ?? []) {
+    resolutionLookup.set(catIng.id, catIng);
+  }
+  for (const localOrMerged of nextIngredients) {
+    resolutionLookup.set(localOrMerged.id, localOrMerged);
+  }
+  const missingFallbackMode = options.missingIngredientFallback ?? 'drop';
+  const recordedRedirects = new Set<string>();
+  const recordedPlaceholders = new Set<string>();
+
+  const resolveOrFallbackIngredientId = (
+    rawId: string,
+    recipeName: string,
+    refLabel: '投料' | '成分',
+    whenMissing: 'drop' | 'keep',
+    recordDiagnostics: boolean,
+  ): string | null => {
+    const mapped = ingredientIdMap.get(rawId) ?? rawId;
+    if (!mapped) return null;
+
+    const resolved = resolveIngredientRef(mapped, resolutionLookup);
+    if (resolved) {
+      if (resolved.wasRedirected && recordDiagnostics) {
+        const key = `${recipeName}|${mapped}|${resolved.resolvedId}`;
+        if (!recordedRedirects.has(key)) {
+          recordedRedirects.add(key);
+          summary.deprecatedRedirects.push({
+            from: mapped,
+            to: resolved.resolvedId,
+            recipeName,
+          });
+          if (resolved.warning) {
+            summary.warnings.push(`配方「${recipeName}」：${resolved.warning.message}`);
+          }
+        }
+      } else if (resolved.warning && recordDiagnostics) {
+        summary.warnings.push(`配方「${recipeName}」：${resolved.warning.message}`);
+      }
+      // 若重定向目标来自只读参考目录且尚未进入 nextIngredients，不污染私有列表（由全局库提供）；
+      // 若已在 nextIngredients 中则直接指向合并后的 ID。
+      return resolved.resolvedId;
+    }
+
+    if (recordDiagnostics) {
+      summary.danglingRefs.push(`配方「${recipeName}」的${refLabel}引用了不存在的原料 ${rawId}`);
+    }
+
+    if (missingFallbackMode === 'placeholder') {
+      if (recordDiagnostics && !nextIngredients.some((i) => i.id === mapped)) {
+        const placeholder = createMissingIngredientPlaceholder(mapped);
+        nextIngredients.push({ ...placeholder, isCustom: true });
+        resolutionLookup.set(placeholder.id, placeholder);
+        usedIngredientIds.add(placeholder.id);
+        summary.ingredients.added += 1;
+      }
+      if (recordDiagnostics && !recordedPlaceholders.has(mapped)) {
+        recordedPlaceholders.add(mapped);
+        summary.warnings.push(
+          `配方「${recipeName}」引用的原料「${rawId}」已缺失，已自动生成安全未知占位原料以避免计算异常，请及时替换修复。`,
+        );
+      }
+      return mapped;
+    }
+
+    if (whenMissing === 'drop') return null;
+    return mapped;
+  };
+
   const remapRecipe = (
     r: Recipe,
     id: string,
     name: string,
     whenMissing: 'drop' | 'keep',
+    recordDiagnostics = true,
   ): Recipe => {
     const lines = (r.lines ?? [])
       .map((l) => {
-        const mapped = ingredientIdMap.get(l.ingredientId) ?? l.ingredientId;
-        if (!mapped) return null;
-        if (!nextIngredients.some((i) => i.id === mapped)) {
-          summary.danglingRefs.push(`配方「${name}」的投料引用了不存在的原料 ${l.ingredientId}`);
-          if (whenMissing === 'drop') return null;
-        }
-        return { ...l, ingredientId: mapped };
+        const resolvedId = resolveOrFallbackIngredientId(
+          l.ingredientId,
+          name,
+          '投料',
+          whenMissing,
+          recordDiagnostics,
+        );
+        if (!resolvedId) return null;
+        return { ...l, ingredientId: resolvedId };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
     const prepComponents = r.prepComponents?.map((c) => {
-      const mapped = ingredientIdMap.get(c.ingredientId) ?? c.ingredientId;
-      if (!nextIngredients.some((i) => i.id === mapped)) {
-        summary.danglingRefs.push(`配方「${name}」的成分引用了不存在的原料 ${c.ingredientId}`);
-      }
-      return { ...c, ingredientId: mapped };
+      const resolvedId =
+        resolveOrFallbackIngredientId(
+          c.ingredientId,
+          name,
+          '成分',
+          'keep',
+          recordDiagnostics,
+        ) ?? c.ingredientId;
+      return { ...c, ingredientId: resolvedId };
     });
 
     const categoryId =
       r.categoryId === undefined
         ? undefined
         : (categoryIdMap.get(r.categoryId) ?? r.categoryId);
-    if (categoryId !== undefined && !nextCategories.some((c) => c.id === categoryId)) {
+    if (recordDiagnostics && categoryId !== undefined && !nextCategories.some((c) => c.id === categoryId)) {
       summary.danglingRefs.push(`配方「${name}」引用了不存在的分类 ${r.categoryId}`);
     }
 
@@ -1390,7 +1494,7 @@ export function mergeImport(
     //
     // 所以先按映射生成候选，再比较。`whenMissing: 'keep'` 保留所有行，
     // 这样比较的才是「导入后真正会长成什么样」。
-    const candidate = remapRecipe(inc, inc.id, inc.name, 'keep');
+    const candidate = remapRecipe(inc, inc.id, inc.name, 'keep', false);
     const incomingFingerprint = recipeFingerprint(candidate);
 
     if (!existing) {

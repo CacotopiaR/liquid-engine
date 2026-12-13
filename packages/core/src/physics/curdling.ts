@@ -7,6 +7,7 @@
  */
 
 import type { Ingredient, IngredientIndex, Recipe } from '@liquid/types';
+import { resolveIngredientRef } from '../data/resolveIngredient';
 
 /** 高酸度 pH 阈值：低于此值会迅速使酪蛋白/植物蛋白等电点沉淀 */
 export const HIGH_ACID_PH_THRESHOLD = 3.8;
@@ -76,8 +77,9 @@ export function detectCurdlingRisk(
 
   for (const line of recipe.lines) {
     if (!(line.volumeMl > 0)) continue;
-    const ing = index.get(line.ingredientId);
-    if (!ing) continue;
+    const resolved = resolveIngredientRef(line.ingredientId, index);
+    if (!resolved) continue;
+    const ing = resolved.ingredient;
     if (isHighAcidIngredient(ing)) {
       acidIngredients.push(ing.name);
     }
