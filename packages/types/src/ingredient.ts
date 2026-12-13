@@ -428,6 +428,12 @@ export interface AromaTagDefinition {
   noteEn?: string;
   /** 是否为用户自定义（自定义标签可删除，内置的不可） */
   isCustom?: boolean;
+  /** 公开种子生命周期标记：废弃时设为 true，禁止硬删除已发布 ID */
+  deprecated?: boolean;
+  /** 当 deprecated 为 true 时可选指向替代标签 ID */
+  replacedBy?: AromaTagId;
+  /** 数据来源或口径备注（如公开文献 / 实验室自测） */
+  dataSourceNote?: string;
 }
 
 /** 风味家族 */
@@ -574,6 +580,14 @@ export interface Ingredient {
   isUnclarifiedDairy?: boolean;
   /** 可选固有液色（#RRGGBB），用于参数化酒液缩略图光学混色 */
   colorHex?: string;
+
+  // —— 公开种子 ID 生命周期契约（T1-2，全部可选向后兼容） ——
+  /** 是否已废弃；公开种子 ID 永不硬删除，淘汰时置为 true */
+  deprecated?: boolean;
+  /** 若 deprecated 为 true，可选指向替代原料的 Ingredient.id */
+  replacedBy?: string;
+  /** 数据来源与标称口径说明（如「公开酒厂标称 ABV / 实验室折光仪实测」） */
+  dataSourceNote?: string;
 }
 
 /** 按 id 索引的原料表 */

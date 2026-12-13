@@ -16,6 +16,7 @@
     "verify:hygiene": "node scripts/verify-oss-hygiene.cjs",
     "verify:transfer": "tsx scripts/verify-transfer-safety.ts",
     "validate:data": "tsx scripts/validate-data.ts",
+    "verify:seed-immutability": "tsx scripts/verify-seed-immutability.ts",
     "seed:check": "tsx scripts/validate-data.ts",
     "test:core": "pnpm --filter @liquid/core test",
     "build": "pnpm -r --if-present build",

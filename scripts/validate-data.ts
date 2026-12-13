@@ -27,6 +27,10 @@ import {
 } from '../packages/types/src/index';
 import { BUILTIN_AROMA_TAGS } from '../packages/core/src/data/aromaTags';
 import { BRAND_ID_PREFIX, BRAND_INGREDIENTS } from '../packages/core/src/data/brands';
+import {
+  validateDeprecationGraph,
+  type DeprecationRecord,
+} from '../packages/core/src/data/seedContract';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
@@ -181,6 +185,9 @@ const INGREDIENT_KEYS = new Set([
   'allergens',
   'isUnclarifiedDairy',
   'colorHex',
+  'deprecated',
+  'replacedBy',
+  'dataSourceNote',
 ]);
 
 function validateIngredientArray(
@@ -188,6 +195,7 @@ function validateIngredientArray(
   parsed: unknown,
   seenIds: Map<string, string>,
   ingredientRecipeRefs: Array<{ ctx: string; recipeId: string }>,
+  deprecationRecords: DeprecationRecord[],
 ): number {
   if (!Array.isArray(parsed) || parsed.length === 0) {
     fail(fileRel, 'must be a non-empty JSON array');
@@ -259,6 +267,23 @@ function validateIngredientArray(
     if (row.colorHex !== undefined && (!isNonEmptyString(row.colorHex) || !HEX_COLOR_RE.test(row.colorHex))) {
       fail(ctx, 'colorHex must be a #RRGGBB hex string');
     }
+    if (row.deprecated !== undefined && typeof row.deprecated !== 'boolean') {
+      fail(ctx, '"deprecated" must be boolean when provided');
+    }
+    if (row.replacedBy !== undefined && !isNonEmptyString(row.replacedBy)) {
+      fail(ctx, '"replacedBy" must be a non-empty string when provided');
+    }
+    if (row.dataSourceNote !== undefined && !isNonEmptyString(row.dataSourceNote)) {
+      fail(ctx, '"dataSourceNote" must be a non-empty string when provided');
+    }
+    if (isNonEmptyString(row.id) && (row.deprecated !== undefined || row.replacedBy !== undefined)) {
+      deprecationRecords.push({
+        id: row.id,
+        ctx,
+        ...(typeof row.deprecated === 'boolean' ? { deprecated: row.deprecated } : {}),
+        ...(typeof row.replacedBy === 'string' ? { replacedBy: row.replacedBy } : {}),
+      });
+    }
     if (row.allergens !== undefined) {
       if (!Array.isArray(row.allergens) || row.allergens.some((a) => !isNonEmptyString(a))) {
         fail(ctx, 'allergens must be an array of non-empty strings');
@@ -302,9 +327,15 @@ const BRAND_KEYS = new Set([
   'confidence',
   'sourceUrl',
   'notes',
+  'deprecated',
+  'replacedBy',
+  'dataSourceNote',
 ]);
 
-function validateBrandShards(seenSlugs: Map<string, string>): number {
+function validateBrandShards(
+  seenSlugs: Map<string, string>,
+  deprecationRecords: DeprecationRecord[],
+): number {
   if (!existsSync(BRANDS_DIR)) {
     fail('data/seeds/brands', 'directory does not exist');
     return 0;
@@ -367,6 +398,23 @@ function validateBrandShards(seenSlugs: Map<string, string>): number {
       }
       if (!isNonEmptyString(row.tastingNotesZh) && !isNonEmptyString(row.tastingNotesEn)) {
         fail(ctx, 'at least one of tastingNotesZh or tastingNotesEn is required');
+      }
+      if (row.deprecated !== undefined && typeof row.deprecated !== 'boolean') {
+        fail(ctx, '"deprecated" must be boolean when provided');
+      }
+      if (row.replacedBy !== undefined && !isNonEmptyString(row.replacedBy)) {
+        fail(ctx, '"replacedBy" must be a non-empty string when provided');
+      }
+      if (row.dataSourceNote !== undefined && !isNonEmptyString(row.dataSourceNote)) {
+        fail(ctx, '"dataSourceNote" must be a non-empty string when provided');
+      }
+      if (isNonEmptyString(row.slug) && (row.deprecated !== undefined || row.replacedBy !== undefined)) {
+        deprecationRecords.push({
+          id: `${BRAND_ID_PREFIX}${row.slug}`,
+          ctx,
+          ...(typeof row.deprecated === 'boolean' ? { deprecated: row.deprecated } : {}),
+          ...(typeof row.replacedBy === 'string' ? { replacedBy: row.replacedBy } : {}),
+        });
       }
 
       validateAromaTagArray(ctx, row.aromaTags, false);
@@ -627,27 +675,47 @@ function main(): void {
   // 2. Validate ingredients (base + auxiliaries)
   const seenIngredientIds = new Map<string, string>();
   const ingredientRecipeRefs: Array<{ ctx: string; recipeId: string }> = [];
+  const ingredientDeprecations: DeprecationRecord[] = [];
 
   const baseCount = validateIngredientArray(
     'data/seeds/base-ingredients.json',
     readAndCheckJsonFile(join(SEEDS_DIR, 'base-ingredients.json')),
     seenIngredientIds,
     ingredientRecipeRefs,
+    ingredientDeprecations,
   );
   const auxCount = validateIngredientArray(
     'data/seeds/auxiliaries.json',
     readAndCheckJsonFile(join(SEEDS_DIR, 'auxiliaries.json')),
     seenIngredientIds,
     ingredientRecipeRefs,
+    ingredientDeprecations,
   );
 
   // 3. Validate commercial brand shards
   const seenBrandSlugs = new Map<string, string>();
-  const brandCount = validateBrandShards(seenBrandSlugs);
+  const brandCount = validateBrandShards(seenBrandSlugs, ingredientDeprecations);
 
   const allIngredientIds = new Set<string>(seenIngredientIds.keys());
   for (const slug of seenBrandSlugs.keys()) {
     allIngredientIds.add(`${BRAND_ID_PREFIX}${slug}`);
+  }
+
+  for (const depErr of validateDeprecationGraph(ingredientDeprecations, allIngredientIds)) {
+    errors.push(depErr);
+  }
+
+  // Validate built-in aroma tag deprecation graph
+  const aromaTagDeprecations: DeprecationRecord[] = BUILTIN_AROMA_TAGS.filter(
+    (t) => t.deprecated !== undefined || t.replacedBy !== undefined,
+  ).map((t) => ({
+    id: t.id,
+    ctx: `packages/core/src/data/aromaTags.ts#${t.id}`,
+    ...(t.deprecated !== undefined ? { deprecated: t.deprecated } : {}),
+    ...(t.replacedBy !== undefined ? { replacedBy: t.replacedBy } : {}),
+  }));
+  for (const depErr of validateDeprecationGraph(aromaTagDeprecations, VALID_AROMA_TAGS)) {
+    errors.push(depErr);
   }
 
   if (BRAND_INGREDIENTS.length !== seenBrandSlugs.size) {

@@ -178,6 +178,9 @@ const INGREDIENT_ALLOWLIST_SPEC: AllowlistSpec<Ingredient> = {
   allergens: 'stringArray',
   isUnclarifiedDairy: 'boolean',
   colorHex: 'string',
+  deprecated: 'boolean',
+  replacedBy: 'string',
+  dataSourceNote: 'string',
 };
 
 const RECIPE_LINE_ALLOWLIST_SPEC: AllowlistSpec<RecipeLine> = {
@@ -275,6 +278,9 @@ const AROMA_TAG_ALLOWLIST_SPEC: AllowlistSpec<AromaTagDefinition> = {
   noteZh: 'string',
   noteEn: 'string',
   isCustom: 'boolean',
+  deprecated: 'boolean',
+  replacedBy: 'string',
+  dataSourceNote: 'string',
 };
 
 export const TRANSFER_ENVELOPE_ALLOWED_KEYS = Object.freeze(
@@ -616,6 +622,9 @@ function validateIngredients(input: unknown): Ingredient[] {
     optionalBool(o, 'isCustom', where);
     optionalBool(o, 'isUnclarifiedDairy', where);
     optionalString(o, 'colorHex', where);
+    optionalBool(o, 'deprecated', where);
+    optionalString(o, 'replacedBy', where);
+    optionalString(o, 'dataSourceNote', where);
 
     const tags = optionalArray(o, 'aromaTags', where);
     if (tags.some((t) => typeof t !== 'string')) {
@@ -856,6 +865,9 @@ function validateAromaTags(input: unknown): AromaTagDefinition[] {
     optionalString(o, 'noteZh', where);
     optionalString(o, 'noteEn', where);
     optionalBool(o, 'isCustom', where);
+    optionalBool(o, 'deprecated', where);
+    optionalString(o, 'replacedBy', where);
+    optionalString(o, 'dataSourceNote', where);
     return { ...sanitizeAromaTag(o), id };
   });
 

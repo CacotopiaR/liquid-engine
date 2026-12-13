@@ -40,6 +40,9 @@ export interface RawBrandSeedEntry {
   confidence?: number;
   sourceUrl?: string;
   notes?: string;
+  deprecated?: boolean;
+  replacedBy?: string;
+  dataSourceNote?: string;
 }
 
 const RAW_BRAND_ENTRIES: readonly RawBrandSeedEntry[] = [
@@ -123,6 +126,9 @@ function buildBrandIngredients(entries: readonly RawBrandSeedEntry[]): readonly 
       vendor: nameEn,
       ...(raw.origin?.trim() ? { origin: raw.origin.trim() } : {}),
       notes: noteParts.join('；'),
+      ...(raw.deprecated !== undefined ? { deprecated: raw.deprecated } : {}),
+      ...(raw.replacedBy?.trim() ? { replacedBy: raw.replacedBy.trim() } : {}),
+      ...(raw.dataSourceNote?.trim() ? { dataSourceNote: raw.dataSourceNote.trim() } : {}),
       provenance: {
         source: 'curated',
         ...(raw.sourceUrl?.trim() ? { sourceUrl: raw.sourceUrl.trim() } : {}),
