@@ -137,6 +137,7 @@ export type SyncState = 'local_only' | 'syncing' | 'synced' | 'offline_pending' 
 export type KeyValueStorageDriver =
   | 'memory'
   | 'async-storage'
+  | 'sqlite-kv'
   | 'mmkv'
   | 'web-local-storage'
   | 'custom';

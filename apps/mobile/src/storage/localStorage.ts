@@ -1,13 +1,15 @@
 /**
- * 移动端统一本地存储与数据访问门面（Unified Mobile Storage Gateway）
+ * 移动端统一本地存储与数据访问门面（Unified Mobile Storage Gateway · T2-2 SQLite + FTS5）
  *
  * 职责：
- *   1. 将平台存储适配器（T2-1 为 LegacyAsyncStorageAdapter + KeyValueDatabase，
- *      T2-2 将切换为 MMKV + SQLite FTS5）通过依赖注入注册到 `@liquid/state`。
- *   2. 向上层屏幕、Provider、服务（主题、AI 非敏感配置、离线反馈草稿）暴露统一
- *      `KeyValueStorageAdapter` 访问与能力查询，彻底消除散落的 `AsyncStorage` 直接耦合。
+ *   1. 原生端（Android / iOS）：打开 `expo-sqlite`（`liquid-engine.db`），自动运行幂等、
+ *      单事务校验的热迁移引导器（`migrateLegacyAsyncStorageToSqlite`），将旧 AsyncStorage
+ *      数据无损迁入 SQLite（保留旧 AsyncStorage 作为只读兜底备份），并向 `@liquid/state`
+ *      注册 `SqliteKeyValueAdapter` + `SqliteDocumentRepositoryAdapter`。
+ *   2. Web 端（`pnpm web`）与无原生 SQLite 环境（如 Node 单测）：自动平滑降级为
+ *      `LegacyAsyncStorageAdapter` + `KeyValueDatabase`，零报错。
  *   3. 安全红线：LLM API Key 仍由 `secretStorage.ts` 独占 `expo-secure-store` / 进程内存兜底，
- *      不经过本模块的普通 KV 或文档仓储。
+ *      永不进入 SQLite、`kv_store` 或 MMKV。
  */
 
 import {
@@ -15,21 +17,39 @@ import {
   getKeyValueAdapter,
   hasRegisteredKeyValueAdapter,
   KeyValueDatabase,
+  migrateLegacyAsyncStorageToSqlite,
   recipeDal,
   registerStorageAdapters,
   resolveKeyValueCapabilities,
+  SqliteDocumentRepositoryAdapter,
+  SqliteKeyValueAdapter,
   useLiquidStore,
   type DocumentRepositoryAdapter,
   type DocumentRepositoryCapabilities,
   type KeyValueStorageAdapter,
   type KeyValueStorageCapabilities,
   type RecipeDataAccess,
+  type SqliteDriver,
   type StorageAdapterBundle,
+  type StorageBootstrapMigrationReport,
 } from '@liquid/state';
 import type { ThemeMode } from '../theme/palette';
+import { openExpoSqliteDriver } from './expoSqliteDriver';
 import { legacyAsyncStorageAdapter } from './LegacyAsyncStorageAdapter';
 
 const THEME_STORAGE_KEY = 'liquid.themeMode.v1';
+
+let lastBootstrapMigrationReport: StorageBootstrapMigrationReport | null = null;
+let lastBootstrapMigrationError: string | null = null;
+
+export interface BootstrapLocalLibraryOptions {
+  /** 显式覆盖适配器（单测与自定义环境使用） */
+  override?: Partial<StorageAdapterBundle>;
+  /** 显式注入 SQLite 驱动（单测使用 `node:sqlite` 验证完整原生启动链） */
+  sqliteDriver?: SqliteDriver | null;
+  /** 显式覆盖旧 AsyncStorage 源（单测验证热迁移） */
+  legacySource?: KeyValueStorageAdapter;
+}
 
 /**
  * 确保移动端默认适配器已注入 `@liquid/state`。
@@ -79,14 +99,75 @@ export function getAppDocumentRepository(): DocumentRepositoryAdapter {
   return ensureMobileStorageAdapters().documents;
 }
 
+/** 获取最近一次启动热迁移报告（未触发 SQLite 迁移时为 null） */
+export function getLastBootstrapMigrationReport(): StorageBootstrapMigrationReport | null {
+  return lastBootstrapMigrationReport;
+}
+
+/** 获取最近一次启动热迁移降级错误（正常时为 null） */
+export function getLastBootstrapMigrationError(): string | null {
+  return lastBootstrapMigrationError;
+}
+
 /**
- * 初始化本地离线数据库并灌入 Zustand 状态树。
+ * 初始化本地离线数据库并灌入 Zustand 状态树：
+ *   - 传入 `override` 时直接使用传入适配器；
+ *   - 原生端（或显式注入 `sqliteDriver`）启用 SQLite + FTS5 并自动执行无损热迁移；
+ *   - 若 SQLite 不可用（Web 端）或热迁移意外异常，自动安全回退至旧 AsyncStorage（数据零损坏），
+ *     下次启动可幂等重试。
  */
 export async function bootstrapLocalLibrary(
-  override?: Partial<StorageAdapterBundle>,
+  options?: Partial<StorageAdapterBundle> | BootstrapLocalLibraryOptions,
 ): Promise<void> {
-  const { documents } = ensureMobileStorageAdapters(override);
-  await useLiquidStore.getState().bootstrap(documents);
+  lastBootstrapMigrationReport = null;
+  lastBootstrapMigrationError = null;
+
+  const isLegacyBundleArg =
+    options !== undefined &&
+    !('override' in options) &&
+    !('sqliteDriver' in options) &&
+    !('legacySource' in options);
+
+  const normalized: BootstrapLocalLibraryOptions = isLegacyBundleArg
+    ? { override: options as Partial<StorageAdapterBundle> }
+    : ((options as BootstrapLocalLibraryOptions | undefined) ?? {});
+
+  if (normalized.override) {
+    const { documents } = ensureMobileStorageAdapters(normalized.override);
+    await useLiquidStore.getState().bootstrap(documents);
+    return;
+  }
+
+  const sqliteDriver =
+    normalized.sqliteDriver !== undefined
+      ? normalized.sqliteDriver
+      : await openExpoSqliteDriver('liquid-engine.db');
+
+  if (sqliteDriver) {
+    const sqliteDb = new SqliteDocumentRepositoryAdapter(sqliteDriver);
+    const sqliteKv = new SqliteKeyValueAdapter(sqliteDriver);
+    const legacySource = normalized.legacySource ?? legacyAsyncStorageAdapter;
+
+    try {
+      await sqliteDb.ensureReady();
+      lastBootstrapMigrationReport = await migrateLegacyAsyncStorageToSqlite(
+        legacySource,
+        sqliteDb,
+      );
+      registerStorageAdapters({ kv: sqliteKv, documents: sqliteDb });
+      await useLiquidStore.getState().bootstrap(sqliteDb);
+      return;
+    } catch (err) {
+      // 迁移失败时 SQLite 事务已回滚，旧 AsyncStorage 完整保留；回退旧适配器避免吧台无法开工
+      lastBootstrapMigrationError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  // Web 端或降级回退：使用 LegacyAsyncStorageAdapter + KeyValueDatabase
+  const fallbackKv = normalized.legacySource ?? legacyAsyncStorageAdapter;
+  const fallbackDocs = new KeyValueDatabase(fallbackKv);
+  registerStorageAdapters({ kv: fallbackKv, documents: fallbackDocs });
+  await useLiquidStore.getState().bootstrap(fallbackDocs);
 }
 
 /**
