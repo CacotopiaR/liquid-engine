@@ -24,7 +24,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: pnpm
 
       - name: Install dependencies
@@ -42,10 +42,10 @@ jobs:
       - name: Unit tests & golden mixology benchmarks (<= +-0.1% tolerance)
         run: pnpm test
 
-      - name: UI error boundary & transfer safety probes
+      - name: UI error boundary & transfer safety gate
         run: |
           pnpm verify:ui
-          pnpm exec tsx scripts/verify-transfer-safety.ts
+          pnpm verify:transfer
 
       - name: Seed JSON format, Schema & referential integrity validation
         run: pnpm validate:data
