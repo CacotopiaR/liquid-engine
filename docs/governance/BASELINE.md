@@ -25,9 +25,9 @@
 | 任务 | 状态 | 分支 | PR |
 |---|---|---|---|
 | T0-1a transfer 白名单与防泄密测试 | ✅ 已合入集成分支（`1fee9f5`、`276e254`） | `feat/t0-1a-transfer-secret-guard` | — |
-| T0-1b SecretStorage 与旧 Key 迁移 | 🔄 进行中 | `feat/t0-1b-secure-api-key` | — |
+| T0-1b SecretStorage 与旧 Key 迁移 | ✅ 已合入集成分支（`eefc6ef`） | `feat/t0-1b-secure-api-key` | — |
 | T0-3 锁定 Bare 原生工作流 | ✅ 已合入集成分支（`b138049`） | `docs/t0-3-lock-bare-workflow` | — |
-| T0-2 Release Keystore 防呆 | 🔄 进行中 | `fix/t0-2-release-keystore-guard` | — |
+| T0-2 Release Keystore 防呆 | ✅ 已合入集成分支（`a3c4a04`） | `fix/t0-2-release-keystore-guard` | — |
 | T1-1 Android 冒烟 CI | 未排期 | — | — |
 | T1-2 种子 ID 不可变契约 | 未排期 | — | — |
 | T1-3 transfer 迁移管道 | 未排期 | — | — |
