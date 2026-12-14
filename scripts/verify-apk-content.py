@@ -19,8 +19,14 @@ def inspect(path: Path) -> dict:
         # DEX string tables contain descriptors, including module package paths.
         dex = b''.join(apk.read(n) for n in dex_names)
         def has_js_text(text: str) -> bool:
-            # Metro may emit non-ASCII text as JS \\uXXXX escapes in production.
-            return text.encode('utf-8') in bundle or text.encode('unicode_escape') in bundle
+            # Plain JS bundles emit UTF-8 or JS \\uXXXX escapes; Hermes HBC stores non-ASCII strings as UTF-16LE.
+            return (
+                text.encode('utf-8') in bundle
+                or text.encode('unicode_escape') in bundle
+                or text.encode('utf-16le') in bundle
+            )
+
+        is_hermes_bytecode = bundle.startswith(b'\xc6\x1f\xbc\x03\xc1\x03\x19\x1f')
 
         checks = {
             'zip_integrity': corrupt_entry is None,
@@ -41,6 +47,7 @@ def inspect(path: Path) -> dict:
             'size_bytes': path.stat().st_size,
             'sha256': hashlib.file_digest(path.open('rb'), 'sha256').hexdigest(),
             'bundle_entries': bundles,
+            'is_hermes_bytecode': is_hermes_bytecode,
             'dex_entries': dex_names,
             'checks': checks,
             'content_gate_passed': all(checks.values()),

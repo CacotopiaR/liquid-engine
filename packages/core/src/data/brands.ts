@@ -8,58 +8,18 @@
  *   - 数据完整性与 Schema 校验由 `pnpm validate:data` 与 GitHub Actions CI 把关。
  */
 
-import type { AromaTagId, ComponentCategory, Ingredient, IngredientSubCategory } from '@liquid/types';
+import type { AromaTagId, Ingredient } from '@liquid/types';
 import { extractAromaTags } from '../flavor/extractTags';
 import { resolveIngredientTaxonomy } from '../taxonomy/ingredientTaxonomy';
 import { deriveNumbers } from './derive';
+import {
+  BRAND_ID_PREFIX,
+  getBrandSeedIds,
+  RAW_BRAND_ENTRIES,
+  type RawBrandSeedEntry,
+} from './brandEntries';
 
-import brandsA from '../../../../data/seeds/brands/brands-a.json';
-import brandsB from '../../../../data/seeds/brands/brands-b.json';
-import brandsC from '../../../../data/seeds/brands/brands-c.json';
-import brandsD from '../../../../data/seeds/brands/brands-d.json';
-import brandsE from '../../../../data/seeds/brands/brands-e.json';
-import brandsF from '../../../../data/seeds/brands/brands-f.json';
-import brandsG from '../../../../data/seeds/brands/brands-g.json';
-import brandsH from '../../../../data/seeds/brands/brands-h.json';
-import brandsI from '../../../../data/seeds/brands/brands-i.json';
-import brandsJ from '../../../../data/seeds/brands/brands-j.json';
-
-export interface RawBrandSeedEntry {
-  slug: string;
-  nameZh?: string;
-  nameEn: string;
-  category: ComponentCategory;
-  subCategory?: IngredientSubCategory;
-  abv: number;
-  brix?: number;
-  ta?: number;
-  origin?: string;
-  tastingNotesZh?: string;
-  tastingNotesEn?: string;
-  aromaTags?: AromaTagId[];
-  confidence?: number;
-  sourceUrl?: string;
-  notes?: string;
-  deprecated?: boolean;
-  replacedBy?: string;
-  dataSourceNote?: string;
-}
-
-const RAW_BRAND_ENTRIES: readonly RawBrandSeedEntry[] = [
-  ...(brandsA as readonly RawBrandSeedEntry[]),
-  ...(brandsB as readonly RawBrandSeedEntry[]),
-  ...(brandsC as readonly RawBrandSeedEntry[]),
-  ...(brandsD as readonly RawBrandSeedEntry[]),
-  ...(brandsE as readonly RawBrandSeedEntry[]),
-  ...(brandsF as readonly RawBrandSeedEntry[]),
-  ...(brandsG as readonly RawBrandSeedEntry[]),
-  ...(brandsH as readonly RawBrandSeedEntry[]),
-  ...(brandsI as readonly RawBrandSeedEntry[]),
-  ...(brandsJ as readonly RawBrandSeedEntry[]),
-];
-
-/** 品牌原料的 id 前缀，用于和内置种子、用户自建区分 */
-export const BRAND_ID_PREFIX = 'brand_';
+export { BRAND_ID_PREFIX, getBrandSeedIds, type RawBrandSeedEntry };
 
 function buildBrandIngredients(entries: readonly RawBrandSeedEntry[]): readonly Ingredient[] {
   const seen = new Set<string>();
@@ -140,10 +100,25 @@ function buildBrandIngredients(entries: readonly RawBrandSeedEntry[]): readonly 
     out.push(ingredient);
   }
 
-  out.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
+  const compareZh =
+    typeof Intl !== 'undefined' && typeof Intl.Collator === 'function'
+      ? new Intl.Collator('zh-Hans-CN').compare
+      : (a: string, b: string) => a.localeCompare(b, 'zh-Hans-CN');
+
+  out.sort((a, b) => compareZh(a.name, b.name));
   return out;
 }
 
-export const BRAND_INGREDIENTS: readonly Ingredient[] = buildBrandIngredients(RAW_BRAND_ENTRIES);
+let cachedBrandIngredients: readonly Ingredient[] | null = null;
+
+/** 按需构建并缓存全部商业品牌原料对象（首次调用构建，后续 O(1) 返回） */
+export function getBrandIngredients(): readonly Ingredient[] {
+  if (cachedBrandIngredients === null) {
+    cachedBrandIngredients = buildBrandIngredients(RAW_BRAND_ENTRIES);
+  }
+  return cachedBrandIngredients;
+}
+
+export const BRAND_INGREDIENTS: readonly Ingredient[] = getBrandIngredients();
 
 export const BRAND_INGREDIENT_COUNT: number = BRAND_INGREDIENTS.length;

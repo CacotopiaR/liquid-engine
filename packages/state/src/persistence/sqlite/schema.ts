@@ -116,6 +116,7 @@ CREATE TABLE IF NOT EXISTS snapshots (
   reason TEXT NOT NULL DEFAULT 'auto',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
+  summary_json TEXT,
   payload_json TEXT NOT NULL
 );
 
@@ -296,28 +297,129 @@ export function buildFtsMatchQuery(rawQuery: string): string | null {
   return deduped.join(' AND ');
 }
 
-/** 初始化 SQLite PRAGMA、业务表、索引并探测启用 FTS5 */
-export async function initializeSqliteSchema(
+/**
+ * SQLite 文件头 `PRAGMA user_version` 版本标记：
+ *   - 0：未初始化或旧版本（无标记）
+ *   - 1 / 2：旧版表结构（无 snapshots.summary_json 列）
+ *   - 3：核心业务表（含 snapshots.summary_json）与二级索引已建好（无 FTS5）
+ *   - 4：核心业务表（含 snapshots.summary_json）、二级索引与 FTS5 虚拟表均已建好
+ */
+const SQLITE_SCHEMA_VERSION_CORE = 3;
+const SQLITE_SCHEMA_VERSION_WITH_FTS5 = 4;
+
+interface DriverInitCacheEntry {
+  standard?: Promise<{ fts5Available: boolean }>;
+  noFts?: Promise<{ fts5Available: boolean }>;
+}
+
+/**
+ * 按底层 driver 实例去重 schema 初始化，避免 SqliteDocumentRepositoryAdapter 与
+ * SqliteKeyValueAdapter 共用同一连接时重复执行 PRAGMA 与 DDL。
+ */
+const driverInitCache = new WeakMap<object, DriverInitCacheEntry>();
+
+async function ensureSnapshotsSummaryColumn(executor: SqliteExecutor): Promise<void> {
+  try {
+    await executor.exec('ALTER TABLE snapshots ADD COLUMN summary_json TEXT;');
+  } catch {
+    // 列已存在（全新建表或已迁移），安全忽略
+  }
+}
+
+async function runInitializeSqliteSchema(
   executor: SqliteExecutor,
   options?: { disableFts5?: boolean },
 ): Promise<{ fts5Available: boolean }> {
-  // WAL 模式与合理锁超时（内存库忽略 WAL 但执行无害）
+  const disableFts5 = options?.disableFts5 === true;
+
+  // WAL 模式与合理锁超时（synchronous / busy_timeout 为连接级配置，每次新连接执行一次）
   try {
     await executor.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;');
   } catch {
     // 部分只读或受限引擎可能不支持 PRAGMA，降级继续建表
   }
 
-  await executor.exec(CORE_SCHEMA_SQL);
+  // 快路径：直接读 SQLite 文件头 user_version，已建表时跳过 24 条 CREATE IF NOT EXISTS DDL
+  let currentUserVersion = 0;
+  try {
+    const row = await executor.getFirst<{ user_version?: number }>('PRAGMA user_version');
+    if (row && typeof row.user_version === 'number' && Number.isInteger(row.user_version)) {
+      currentUserVersion = row.user_version;
+    }
+  } catch {
+    currentUserVersion = 0;
+  }
 
-  if (options?.disableFts5 === true) {
+  if (disableFts5) {
+    if (currentUserVersion >= SQLITE_SCHEMA_VERSION_CORE) {
+      return { fts5Available: false };
+    }
+    await executor.exec(CORE_SCHEMA_SQL);
+    await ensureSnapshotsSummaryColumn(executor);
+    try {
+      await executor.exec(`PRAGMA user_version = ${SQLITE_SCHEMA_VERSION_CORE}`);
+    } catch {
+      // 忽略不支持写 user_version 的受限引擎
+    }
     return { fts5Available: false };
+  }
+
+  if (currentUserVersion >= SQLITE_SCHEMA_VERSION_WITH_FTS5) {
+    return { fts5Available: true };
+  }
+
+  if (currentUserVersion < SQLITE_SCHEMA_VERSION_CORE) {
+    await executor.exec(CORE_SCHEMA_SQL);
+    await ensureSnapshotsSummaryColumn(executor);
   }
 
   try {
     await executor.exec(FTS5_SCHEMA_SQL);
+    try {
+      await executor.exec(`PRAGMA user_version = ${SQLITE_SCHEMA_VERSION_WITH_FTS5}`);
+    } catch {
+      // 忽略
+    }
     return { fts5Available: true };
   } catch {
+    if (currentUserVersion < SQLITE_SCHEMA_VERSION_CORE) {
+      try {
+        await executor.exec(`PRAGMA user_version = ${SQLITE_SCHEMA_VERSION_CORE}`);
+      } catch {
+        // 忽略
+      }
+    }
     return { fts5Available: false };
   }
+}
+
+/** 初始化 SQLite PRAGMA、业务表、索引并探测启用 FTS5（按连接幂等去重） */
+export async function initializeSqliteSchema(
+  executor: SqliteExecutor,
+  options?: { disableFts5?: boolean },
+): Promise<{ fts5Available: boolean }> {
+  const disableFts5 = options?.disableFts5 === true;
+  let entry = driverInitCache.get(executor);
+  if (!entry) {
+    entry = {};
+    driverInitCache.set(executor, entry);
+  }
+
+  if (disableFts5) {
+    if (!entry.noFts) {
+      entry.noFts = runInitializeSqliteSchema(executor, options).catch((err) => {
+        if (entry) delete entry.noFts;
+        throw err;
+      });
+    }
+    return entry.noFts;
+  }
+
+  if (!entry.standard) {
+    entry.standard = runInitializeSqliteSchema(executor, options).catch((err) => {
+      if (entry) delete entry.standard;
+      throw err;
+    });
+  }
+  return entry.standard;
 }

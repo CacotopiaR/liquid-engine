@@ -303,17 +303,31 @@ if (-not (Test-Path $androidDir)) {
     throw "缺少 $androidDir —— apps/mobile/android/ 是仓库追踪的 Bare 原生唯一真源，严禁执行 expo prebuild（含 --clean），请检查 git 工作树完整性（如 git status / git checkout -- apps/mobile/android）。"
 }
 
-# ---------------------------------------------------------------- 3. 预打包 JS
+# ---------------------------------------------------------------- 3. 预打包 JS + 编译 Hermes 字节码（HBC）
 # 必须在 apps/mobile 作为 cwd 下跑：Expo CLI 是按 cwd 找 package.json 的。
 # 说明：
-# - Release 模式：apps/mobile/android/app/build.gradle 已禁用 createBundleReleaseJsAndAssets，依赖此处预打包的 index.android.bundle。
+# - Release 模式：apps/mobile/android/app/build.gradle 已禁用 createBundleReleaseJsAndAssets，
+#   依赖此处预打包的 index.android.bundle；启用 hermesEnabled=true 时必须同步通过 hermesc
+#   预编译为 Hermes 字节码（HBC），避免真机每次冷启动在主线程实时解析/编译数 MB 明文 JS。
 # - Debug 模式：MainApplication.kt 在 BuildConfig.DEBUG=true 时默认优先连接 Metro Dev Server（热重载），
 #   此处同时写入最新的 index.android.bundle 到 assets，避免残留旧 bundle 并验证 JS 可正常打包。
-Step "预打包 JS bundle ($Mode)"
+Step "预打包 JS bundle 并编译 Hermes 字节码 ($Mode)"
 $assetsDir = Join-Path $androidDir "app\src\main\assets"
 New-Item -ItemType Directory -Force -Path $assetsDir | Out-Null
 $bundleOut = Join-Path $assetsDir "index.android.bundle"
+$bundleJsTmp = Join-Path $BuildRoot "index.android.bundle.js"
 if (Test-Path $bundleOut) { Remove-Item $bundleOut -Force }
+if (Test-Path $bundleJsTmp) { Remove-Item $bundleJsTmp -Force }
+
+$gradlePropsText = Get-Content (Join-Path $androidDir "gradle.properties") -Raw
+$useHermes = ($gradlePropsText -match '(?m)^\s*hermesEnabled\s*=\s*true\s*$')
+$hermescExe = Join-Path $BuildRoot "node_modules\react-native\sdks\hermesc\win64-bin\hermesc.exe"
+$compileHermes = $useHermes -and ($Mode -eq 'Release')
+if ($compileHermes -and (-not (Test-Path -LiteralPath $hermescExe))) {
+    throw "未找到 Hermes 编译器：$hermescExe（无法生成 HBC 字节码）"
+}
+
+$exportTarget = if ($compileHermes) { $bundleJsTmp } else { $bundleOut }
 
 Push-Location $appDir
 try {
@@ -323,13 +337,29 @@ try {
         --platform android `
         --dev false `
         --reset-cache `
-        --bundle-output $bundleOut `
+        --bundle-output $exportTarget `
         --assets-dest $assetsDir
     if ($LASTEXITCODE -ne 0) { throw "JS 预打包失败" }
 } finally { Pop-Location }
 
-if (-not (Test-Path $bundleOut)) { throw "预打包没产出 bundle" }
-Write-Host "bundle: $([math]::Round((Get-Item $bundleOut).Length/1MB,2)) MB"
+if (-not (Test-Path $exportTarget)) { throw "预打包没产出 bundle" }
+
+if ($compileHermes) {
+    $jsSizeMb = [math]::Round((Get-Item $bundleJsTmp).Length / 1MB, 2)
+    & $hermescExe -emit-binary -O -w -out $bundleOut $bundleJsTmp
+    if ($LASTEXITCODE -ne 0) { throw "Hermes 字节码编译失败（hermesc exit $LASTEXITCODE）" }
+    Remove-Item $bundleJsTmp -Force -ErrorAction SilentlyContinue
+    if (-not (Test-Path $bundleOut)) { throw "hermesc 未产出字节码文件 $bundleOut" }
+    # 校验 Hermes HBC 魔数头（c6 1f bc 03 c1 03 19 1f）
+    $header = [System.IO.File]::ReadAllBytes($bundleOut)[0..7]
+    $magicHex = ($header | ForEach-Object { $_.ToString("x2") }) -join ""
+    if ($magicHex -ne "c61fbc03c103191f") {
+        throw "Hermes 字节码魔数校验失败（actual=$magicHex）"
+    }
+    Write-Host "bundle: $([math]::Round((Get-Item $bundleOut).Length/1MB,2)) MB (Hermes HBC, from $jsSizeMb MB JS)" -ForegroundColor Green
+} else {
+    Write-Host "bundle: $([math]::Round((Get-Item $bundleOut).Length/1MB,2)) MB (JS)"
+}
 
 # ---------------------------------------------------------------- 4. 编译
 $gradleTask = if ($Mode -eq 'Debug') { "assembleDebug" } else { "assembleRelease" }

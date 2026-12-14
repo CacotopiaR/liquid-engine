@@ -22,6 +22,7 @@ import type {
   IngredientRepository,
   LibrarySnapshot,
   LibrarySnapshotRecord,
+  LibrarySnapshotSummary,
   LiquidDatabase,
   Recipe,
   RecipeCategory,
@@ -31,7 +32,8 @@ import type {
 } from '@liquid/types';
 import { UNCATEGORIZED_ID } from '@liquid/types';
 import {
-  BRAND_INGREDIENTS,
+  getBrandIngredients,
+  getBrandSeedIds,
   normalizeIngredientTaxonomy,
   normalizeRecipeVariants,
   resolveRecipeFamilyId,
@@ -40,7 +42,8 @@ import {
   SEED_RECIPES,
 } from '@liquid/core';
 import { SCHEMA_VERSION, type DatabaseMigrationReport } from '../migrations';
-import type { SqliteDriver, SqliteExecutor } from './driver';
+import { toSnapshotSummary } from '../snapshots';
+import type { SqlBindValue, SqliteDriver, SqliteExecutor } from './driver';
 import {
   buildFtsMatchQuery,
   buildIngredientFtsRow,
@@ -205,6 +208,155 @@ async function upsertAromaTagRow(
   );
 }
 
+const INGREDIENT_BATCH_SIZE = 45;
+const INGREDIENT_FTS_BATCH_SIZE = 80;
+const RECIPE_BATCH_SIZE = 50;
+const RECIPE_FTS_BATCH_SIZE = 100;
+const SHELF_BATCH_SIZE = 150;
+
+async function upsertIngredientRowsBatch(
+  tx: SqliteExecutor,
+  items: readonly Ingredient[],
+  now: string,
+  fts5Enabled: boolean,
+  customTagMap?: ReadonlyMap<string, AromaTagDefinition>,
+  replaceExistingFts = true,
+): Promise<void> {
+  if (items.length === 0) return;
+
+  for (let start = 0; start < items.length; start += INGREDIENT_BATCH_SIZE) {
+    const chunk = items.slice(start, start + INGREDIENT_BATCH_SIZE);
+    const placeholders = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+    const params: SqlBindValue[] = [];
+    for (const ingredient of chunk) {
+      params.push(
+        ingredient.id,
+        ingredient.name,
+        ingredient.nameEn ?? '',
+        ingredient.vendor ?? '',
+        ingredient.category,
+        ingredient.subCategory ?? '',
+        ingredient.isCustom === true ? 1 : 0,
+        ingredient.isHomemade === true ? 1 : 0,
+        ingredient.aromaTags.join(' '),
+        now,
+        JSON.stringify(ingredient),
+      );
+    }
+    await tx.run(
+      `INSERT INTO ingredients (
+         id, name, name_en, vendor, category, sub_category,
+         is_custom, is_homemade, aroma_tags_text, updated_at, payload_json
+       ) VALUES ${placeholders}
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         name_en = excluded.name_en,
+         vendor = excluded.vendor,
+         category = excluded.category,
+         sub_category = excluded.sub_category,
+         is_custom = excluded.is_custom,
+         is_homemade = excluded.is_homemade,
+         aroma_tags_text = excluded.aroma_tags_text,
+         updated_at = excluded.updated_at,
+         payload_json = excluded.payload_json`,
+      params,
+    );
+  }
+
+  if (fts5Enabled) {
+    for (let start = 0; start < items.length; start += INGREDIENT_FTS_BATCH_SIZE) {
+      const chunk = items.slice(start, start + INGREDIENT_FTS_BATCH_SIZE);
+      if (replaceExistingFts) {
+        const idPlaceholders = chunk.map(() => '?').join(', ');
+        await tx.run(
+          `DELETE FROM ingredients_fts WHERE id IN (${idPlaceholders})`,
+          chunk.map((item) => item.id),
+        );
+      }
+      const placeholders = chunk.map(() => '(?, ?, ?, ?, ?)').join(', ');
+      const ftsParams: SqlBindValue[] = [];
+      for (const ingredient of chunk) {
+        const fts = buildIngredientFtsRow(ingredient, customTagMap);
+        ftsParams.push(fts.id, fts.nameText, fts.brandText, fts.tagsText, fts.notesText);
+      }
+      await tx.run(
+        `INSERT INTO ingredients_fts (id, name_text, brand_text, tags_text, notes_text) VALUES ${placeholders}`,
+        ftsParams,
+      );
+    }
+  }
+}
+
+async function upsertRecipeRowsBatch(
+  tx: SqliteExecutor,
+  items: readonly Recipe[],
+  now: string,
+  fts5Enabled: boolean,
+  ingredientNames?: ReadonlyMap<string, string>,
+  customTagMap?: ReadonlyMap<string, AromaTagDefinition>,
+  replaceExistingFts = true,
+): Promise<void> {
+  if (items.length === 0) return;
+
+  for (let start = 0; start < items.length; start += RECIPE_BATCH_SIZE) {
+    const chunk = items.slice(start, start + RECIPE_BATCH_SIZE);
+    const placeholders = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?)').join(', ');
+    const params: SqlBindValue[] = [];
+    for (const recipe of chunk) {
+      params.push(
+        recipe.id,
+        recipe.name,
+        resolveRecipeFamilyId(recipe),
+        recipe.categoryId ?? null,
+        recipe.isHomemadeComponent === true ? 1 : 0,
+        recipe.isCanonical === false ? 0 : 1,
+        (recipe.aromaTags ?? []).join(' '),
+        now,
+        JSON.stringify(recipe),
+      );
+    }
+    await tx.run(
+      `INSERT INTO recipes (
+         id, name, family_id, category_id, is_homemade, is_canonical,
+         aroma_tags_text, updated_at, payload_json
+       ) VALUES ${placeholders}
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         family_id = excluded.family_id,
+         category_id = excluded.category_id,
+         is_homemade = excluded.is_homemade,
+         is_canonical = excluded.is_canonical,
+         aroma_tags_text = excluded.aroma_tags_text,
+         updated_at = excluded.updated_at,
+         payload_json = excluded.payload_json`,
+      params,
+    );
+  }
+
+  if (fts5Enabled) {
+    for (let start = 0; start < items.length; start += RECIPE_FTS_BATCH_SIZE) {
+      const chunk = items.slice(start, start + RECIPE_FTS_BATCH_SIZE);
+      if (replaceExistingFts) {
+        const idPlaceholders = chunk.map(() => '?').join(', ');
+        await tx.run(
+          `DELETE FROM recipes_fts WHERE id IN (${idPlaceholders})`,
+          chunk.map((item) => item.id),
+        );
+      }
+      const placeholders = chunk.map(() => '(?, ?, ?, ?)').join(', ');
+      const ftsParams: SqlBindValue[] = [];
+      for (const recipe of chunk) {
+        const fts = buildRecipeFtsRow(recipe, ingredientNames, customTagMap);
+        ftsParams.push(fts.id, fts.nameText, fts.tagsText, fts.notesText);
+      }
+      await tx.run(
+        `INSERT INTO recipes_fts (id, name_text, tags_text, notes_text) VALUES ${placeholders}`,
+        ftsParams,
+      );
+    }
+  }
+}
+
 async function replaceShelfRows(
   tx: SqliteExecutor,
   ids: readonly string[],
@@ -212,15 +364,23 @@ async function replaceShelfRows(
 ): Promise<void> {
   await tx.run('DELETE FROM shelf');
   const seen = new Set<string>();
-  let order = 0;
+  const deduped: string[] = [];
   for (const id of ids) {
     if (typeof id !== 'string' || seen.has(id)) continue;
     seen.add(id);
+    deduped.push(id);
+  }
+  for (let start = 0; start < deduped.length; start += SHELF_BATCH_SIZE) {
+    const chunk = deduped.slice(start, start + SHELF_BATCH_SIZE);
+    const placeholders = chunk.map(() => '(?, ?, ?)').join(', ');
+    const params: SqlBindValue[] = [];
+    for (let i = 0; i < chunk.length; i += 1) {
+      params.push(chunk[i]!, start + i, now);
+    }
     await tx.run(
-      'INSERT INTO shelf (ingredient_id, sort_order, updated_at) VALUES (?, ?, ?)',
-      [id, order, now],
+      `INSERT INTO shelf (ingredient_id, sort_order, updated_at) VALUES ${placeholders}`,
+      params,
     );
-    order += 1;
   }
 }
 
@@ -309,9 +469,7 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
           const customTags = await this.loadCustomTagMap(this.driver);
           const now = new Date().toISOString();
           await this.driver.withTransaction(async (tx) => {
-            for (const item of items) {
-              await upsertIngredientRow(tx, item, now, this.fts5Enabled, customTags);
-            }
+            await upsertIngredientRowsBatch(tx, items, now, this.fts5Enabled, customTags, true);
           });
         });
       },
@@ -326,9 +484,7 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
           const customTags = await this.loadCustomTagMap(this.driver);
           const now = new Date().toISOString();
           await this.driver.withTransaction(async (tx) => {
-            for (const item of toAdd) {
-              await upsertIngredientRow(tx, item, now, this.fts5Enabled, customTags);
-            }
+            await upsertIngredientRowsBatch(tx, toAdd, now, this.fts5Enabled, customTags, false);
           });
           return toAdd.length;
         });
@@ -343,9 +499,7 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
             if (this.fts5Enabled) {
               await tx.run('DELETE FROM ingredients_fts');
             }
-            for (const item of items) {
-              await upsertIngredientRow(tx, item, now, this.fts5Enabled, customTags);
-            }
+            await upsertIngredientRowsBatch(tx, items, now, this.fts5Enabled, customTags, false);
           });
         }),
       remove: async (id) =>
@@ -400,9 +554,7 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
           ]);
           const now = new Date().toISOString();
           await this.driver.withTransaction(async (tx) => {
-            for (const item of items) {
-              await upsertRecipeRow(tx, item, now, this.fts5Enabled, ingredientNames, customTags);
-            }
+            await upsertRecipeRowsBatch(tx, items, now, this.fts5Enabled, ingredientNames, customTags, true);
           });
         });
       },
@@ -419,9 +571,7 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
             if (this.fts5Enabled) {
               await tx.run('DELETE FROM recipes_fts');
             }
-            for (const item of items) {
-              await upsertRecipeRow(tx, item, now, this.fts5Enabled, ingredientNames, customTags);
-            }
+            await upsertRecipeRowsBatch(tx, items, now, this.fts5Enabled, ingredientNames, customTags, false);
           });
         }),
       remove: async (id) =>
@@ -684,6 +834,93 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
       .filter((x): x is LibrarySnapshotRecord => x !== null);
   }
 
+  /**
+   * 轻量读取快照摘要：优先直接读取 ~120B 的 `summary_json` 列（完全不碰数 MB 的 `payload_json` 溢出页）；
+   * 仅对老版本写入、尚无 `summary_json` 的行按需回退至 SQLite JSON1 或完整解析。
+   */
+  async listSnapshotSummaries(limit = 10): Promise<LibrarySnapshotSummary[]> {
+    await this.ensureReady();
+    const safeLimit = Math.max(0, Math.floor(limit));
+    if (safeLimit === 0) return [];
+    try {
+      const rows = await this.driver.getAll<{
+        id: string;
+        reason: string;
+        created_at: string;
+        summary_json: string | null;
+      }>(
+        `SELECT id, reason, created_at, summary_json
+         FROM snapshots
+         ORDER BY created_at DESC
+         LIMIT ?`,
+        [safeLimit],
+      );
+
+      const summaries: LibrarySnapshotSummary[] = [];
+      const legacyIds: string[] = [];
+      const summaryById = new Map<string, LibrarySnapshotSummary>();
+
+      for (const row of rows) {
+        if (typeof row.summary_json === 'string' && row.summary_json.length > 0) {
+          const parsed = safeParseJson<LibrarySnapshotSummary>(row.summary_json);
+          if (parsed && typeof parsed.recipeCount === 'number') {
+            summaryById.set(row.id, parsed);
+            continue;
+          }
+        }
+        legacyIds.push(row.id);
+      }
+
+      if (legacyIds.length > 0) {
+        const placeholders = legacyIds.map(() => '?').join(', ');
+        const fallbackRows = await this.driver.getAll<{
+          id: string;
+          reason: string;
+          created_at: string;
+          note: string | null;
+          recipe_count: number | null;
+          ingredient_count: number | null;
+          category_count: number | null;
+          aroma_tag_count: number | null;
+        }>(
+          `SELECT
+             id,
+             reason,
+             created_at,
+             json_extract(payload_json, '$.note') AS note,
+             json_array_length(payload_json, '$.payload.recipes') AS recipe_count,
+             json_array_length(payload_json, '$.payload.ingredients') AS ingredient_count,
+             json_array_length(payload_json, '$.payload.recipeCategories') AS category_count,
+             json_array_length(payload_json, '$.payload.aromaTags') AS aroma_tag_count
+           FROM snapshots
+           WHERE id IN (${placeholders})`,
+          legacyIds,
+        );
+        for (const row of fallbackRows) {
+          summaryById.set(row.id, {
+            id: row.id,
+            reason: row.reason,
+            createdAt: row.created_at,
+            ...(typeof row.note === 'string' ? { note: row.note } : {}),
+            recipeCount: Number(row.recipe_count ?? 0),
+            ingredientCount: Number(row.ingredient_count ?? 0),
+            categoryCount: Number(row.category_count ?? 0),
+            aromaTagCount: Number(row.aroma_tag_count ?? 0),
+          });
+        }
+      }
+
+      for (const row of rows) {
+        const item = summaryById.get(row.id);
+        if (item) summaries.push(item);
+      }
+      return summaries;
+    } catch {
+      const full = await this.listSnapshots(safeLimit);
+      return full.map(toSnapshotSummary);
+    }
+  }
+
   async getSnapshotById(id: string): Promise<LibrarySnapshotRecord | null> {
     await this.ensureReady();
     const row = await this.driver.getFirst<{ payload_json: string }>(
@@ -696,19 +933,22 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
   async saveSnapshot(record: LibrarySnapshotRecord): Promise<void> {
     await this.trackWrite(async () => {
       await this.ensureReady();
+      const summary = toSnapshotSummary(record);
       await this.driver.run(
-        `INSERT INTO snapshots (id, reason, created_at, updated_at, payload_json)
-         VALUES (?, ?, ?, ?, ?)
+        `INSERT INTO snapshots (id, reason, created_at, updated_at, summary_json, payload_json)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            reason = excluded.reason,
            created_at = excluded.created_at,
            updated_at = excluded.updated_at,
+           summary_json = excluded.summary_json,
            payload_json = excluded.payload_json`,
         [
           record.id,
           record.reason,
           record.createdAt,
           new Date().toISOString(),
+          JSON.stringify(summary),
           JSON.stringify(record),
         ],
       );
@@ -772,45 +1012,71 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
         for (const cat of snapshot.recipeCategories) {
           await upsertCategoryRow(tx, cat, now);
         }
-        for (const ing of snapshot.ingredients) {
-          await upsertIngredientRow(tx, ing, now, this.fts5Enabled, customTagMap);
-        }
-        for (const recipe of snapshot.recipes) {
-          await upsertRecipeRow(tx, recipe, now, this.fts5Enabled, ingredientNames, customTagMap);
-        }
+        await upsertIngredientRowsBatch(
+          tx,
+          snapshot.ingredients,
+          now,
+          this.fts5Enabled,
+          customTagMap,
+          false,
+        );
+        await upsertRecipeRowsBatch(
+          tx,
+          snapshot.recipes,
+          now,
+          this.fts5Enabled,
+          ingredientNames,
+          customTagMap,
+          false,
+        );
       });
     });
   }
 
   /**
    * 幂等写入内置种子与老库补种 / Schema 迁移。
+   *
+   * 常规冷启动快路径：
+   *   - 单次 SQL 批量读取 seeded / schema_version / seeded_ingredient_ids；
+   *   - 仅查询 category count 与 category_id IS NULL 行，避免读取并反序列化全表 JSON；
+   *   - 仅用轻量 getBrandSeedIds() 做差集比对，无新增时不构造 420+ 品牌对象；
+   *   - schema_version >= SCHEMA_VERSION 时零扫描短路跳过全表迁移。
    */
   async seed(): Promise<void> {
     await this.ensureReady();
-    const seeded = await this.getMeta(SQLITE_META_KEYS.seeded);
-    if (seeded === '1') {
+    const metaRows = await this.driver.getAll<{ key: string; value: string }>(
+      'SELECT key, value FROM storage_meta WHERE key IN (?, ?, ?)',
+      [
+        SQLITE_META_KEYS.seeded,
+        SQLITE_META_KEYS.schemaVersion,
+        SQLITE_META_KEYS.seededIngredientIds,
+      ],
+    );
+    const metaMap = new Map<string, string>(metaRows.map((r) => [r.key, r.value]));
+
+    if (metaMap.get(SQLITE_META_KEYS.seeded) === '1') {
       await this.backfillRecipeCategories();
-      await this.backfillSeedIngredients();
-      await this.migrate();
+      await this.backfillSeedIngredients(metaMap.get(SQLITE_META_KEYS.seededIngredientIds) ?? null);
+      await this.migrate(metaMap.get(SQLITE_META_KEYS.schemaVersion) ?? null);
       return;
     }
 
     await this.trackWrite(async () => {
-      const allBuiltIn: readonly Ingredient[] = [...SEED_INGREDIENTS, ...BRAND_INGREDIENTS];
+      const brandIngredients = getBrandIngredients();
+      const allBuiltInIds: readonly string[] = [
+        ...SEED_INGREDIENTS.map((i) => i.id),
+        ...brandIngredients.map((i) => i.id),
+      ];
       const { ingredients: normalizedBase } = normalizeIngredientTaxonomy(SEED_INGREDIENTS);
-      const { ingredients: normalizedBrands } = normalizeIngredientTaxonomy(BRAND_INGREDIENTS);
+      const { ingredients: normalizedBrands } = normalizeIngredientTaxonomy(brandIngredients);
       const { recipes: normalizedSeeds } = normalizeRecipeVariants(SEED_RECIPES);
       const allNormalized = [...normalizedBase, ...normalizedBrands];
       const ingredientNames = new Map<string, string>(allNormalized.map((i) => [i.id, i.name]));
       const now = new Date().toISOString();
 
       await this.driver.withTransaction(async (tx) => {
-        for (const ing of allNormalized) {
-          await upsertIngredientRow(tx, ing, now, this.fts5Enabled);
-        }
-        for (const recipe of normalizedSeeds) {
-          await upsertRecipeRow(tx, recipe, now, this.fts5Enabled, ingredientNames);
-        }
+        await upsertIngredientRowsBatch(tx, allNormalized, now, this.fts5Enabled, undefined, false);
+        await upsertRecipeRowsBatch(tx, normalizedSeeds, now, this.fts5Enabled, ingredientNames, undefined, false);
         await tx.run('DELETE FROM recipe_categories');
         for (const cat of SEED_RECIPE_CATEGORIES) {
           await upsertCategoryRow(tx, cat, now);
@@ -823,7 +1089,7 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
         await writeMetaRow(
           tx,
           SQLITE_META_KEYS.seededIngredientIds,
-          JSON.stringify(allBuiltIn.map((i) => i.id)),
+          JSON.stringify(allBuiltInIds),
           now,
         );
         await writeMetaRow(tx, SQLITE_META_KEYS.schemaVersion, String(SCHEMA_VERSION), now);
@@ -834,14 +1100,28 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
 
   /**
    * 幂等执行 Schema v1 -> v2 -> v3 迁移（单事务提交）。
+   * 当已记录的 `schema_version >= SCHEMA_VERSION` 时零扫描直接短路返回。
    */
-  async migrate(): Promise<DatabaseMigrationReport> {
+  async migrate(preloadedRawVersion?: string | null): Promise<DatabaseMigrationReport> {
     return this.trackWrite(async () => {
       await this.ensureReady();
-      const rawVersion = await this.getMeta(SQLITE_META_KEYS.schemaVersion);
+      const rawVersion =
+        preloadedRawVersion !== undefined
+          ? preloadedRawVersion
+          : await this.getMeta(SQLITE_META_KEYS.schemaVersion);
       const parsedVersion = rawVersion ? Number.parseInt(rawVersion, 10) : 1;
       const fromVersion =
         Number.isInteger(parsedVersion) && parsedVersion >= 1 ? parsedVersion : 1;
+
+      if (fromVersion >= SCHEMA_VERSION) {
+        return {
+          fromVersion,
+          toVersion: fromVersion,
+          migratedCount: 0,
+          migratedIngredientCount: 0,
+          performedWrite: false,
+        };
+      }
 
       const [recipes, ingredients] = await Promise.all([
         this.recipes.all(),
@@ -851,17 +1131,6 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
         normalizeRecipeVariants(recipes);
       const { ingredients: normalizedIngredients, changedCount: ingredientChanged } =
         normalizeIngredientTaxonomy(ingredients);
-      const needsVersionBump = fromVersion < SCHEMA_VERSION;
-
-      if (recipeChanged === 0 && ingredientChanged === 0 && !needsVersionBump) {
-        return {
-          fromVersion,
-          toVersion: fromVersion,
-          migratedCount: 0,
-          migratedIngredientCount: 0,
-          performedWrite: false,
-        };
-      }
 
       const targetVersion = Math.max(fromVersion, SCHEMA_VERSION);
       const customTags = await this.loadCustomTagMap(this.driver);
@@ -872,14 +1141,10 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
 
       await this.driver.withTransaction(async (tx) => {
         if (ingredientChanged > 0) {
-          for (const ing of normalizedIngredients) {
-            await upsertIngredientRow(tx, ing, now, this.fts5Enabled, customTags);
-          }
+          await upsertIngredientRowsBatch(tx, normalizedIngredients, now, this.fts5Enabled, customTags, true);
         }
         if (recipeChanged > 0) {
-          for (const rec of normalizedRecipes) {
-            await upsertRecipeRow(tx, rec, now, this.fts5Enabled, ingredientNames, customTags);
-          }
+          await upsertRecipeRowsBatch(tx, normalizedRecipes, now, this.fts5Enabled, ingredientNames, customTags, true);
         }
         await writeMetaRow(tx, SQLITE_META_KEYS.schemaVersion, String(targetVersion), now);
       });
@@ -1099,12 +1364,20 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
   }
 
   private async backfillRecipeCategories(): Promise<void> {
-    const existing = await this.recipeCategories.all();
-    if (existing.length === 0) {
+    const [catCountRow, nullCategoryRows] = await Promise.all([
+      this.driver.getFirst<{ cnt: number }>('SELECT COUNT(*) AS cnt FROM recipe_categories'),
+      this.driver.getAll<{ payload_json: string }>(
+        'SELECT payload_json FROM recipes WHERE category_id IS NULL',
+      ),
+    ]);
+    if (Number(catCountRow?.cnt ?? 0) === 0) {
       await this.recipeCategories.set(SEED_RECIPE_CATEGORIES);
     }
-    const recipes = await this.recipes.all();
-    const orphaned = recipes.filter((r) => r.categoryId === undefined);
+    if (nullCategoryRows.length === 0) return;
+
+    const orphaned = nullCategoryRows
+      .map((r) => safeParseJson<Recipe>(r.payload_json))
+      .filter((r): r is Recipe => r !== null && r.categoryId === undefined);
     if (orphaned.length === 0) return;
 
     const patched = orphaned.map((r) => ({
@@ -1114,10 +1387,15 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
     await this.recipes.upsertMany(patched);
   }
 
-  private async backfillSeedIngredients(): Promise<void> {
-    const allBuiltIn: readonly Ingredient[] = [...SEED_INGREDIENTS, ...BRAND_INGREDIENTS];
-    const allBuiltInIds = allBuiltIn.map((i) => i.id);
-    const raw = await this.getMeta(SQLITE_META_KEYS.seededIngredientIds);
+  private async backfillSeedIngredients(preloadedRawSeededIds?: string | null): Promise<void> {
+    const allBuiltInIds: readonly string[] = [
+      ...SEED_INGREDIENTS.map((i) => i.id),
+      ...getBrandSeedIds(),
+    ];
+    const raw =
+      preloadedRawSeededIds !== undefined
+        ? preloadedRawSeededIds
+        : await this.getMeta(SQLITE_META_KEYS.seededIngredientIds);
 
     let previouslySeeded: string[] | null = null;
     if (raw !== null) {
@@ -1129,14 +1407,19 @@ export class SqliteDocumentRepositoryAdapter implements DocumentRepositoryAdapte
 
     if (previouslySeeded !== null) {
       const prevSet = new Set(previouslySeeded);
-      const unseen = allBuiltIn.filter((i) => !prevSet.has(i.id));
-      if (unseen.length === 0) return;
+      const unseenIds = allBuiltInIds.filter((id) => !prevSet.has(id));
+      if (unseenIds.length === 0) return;
+
+      const unseenIdSet = new Set(unseenIds);
+      const allBuiltIn: readonly Ingredient[] = [...SEED_INGREDIENTS, ...getBrandIngredients()];
+      const unseen = allBuiltIn.filter((i) => unseenIdSet.has(i.id));
       await this.ingredients.insertMissing(unseen);
       const mergedIds = [...new Set([...previouslySeeded, ...allBuiltInIds])];
       await this.setMeta(SQLITE_META_KEYS.seededIngredientIds, JSON.stringify(mergedIds));
       return;
     }
 
+    const allBuiltIn: readonly Ingredient[] = [...SEED_INGREDIENTS, ...getBrandIngredients()];
     await this.ingredients.insertMissing(allBuiltIn);
     await this.setMeta(SQLITE_META_KEYS.seededIngredientIds, JSON.stringify(allBuiltInIds));
   }
@@ -1171,7 +1454,9 @@ export {
   upsertBatchRow,
   upsertCategoryRow,
   upsertIngredientRow,
+  upsertIngredientRowsBatch,
   upsertRecipeRow,
+  upsertRecipeRowsBatch,
   replaceShelfRows,
   writeMetaRow,
 };

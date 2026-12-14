@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
-import { BRAND_INGREDIENTS } from '../src/data/brands';
+import { BRAND_INGREDIENTS, getBrandSeedIds } from '../src/data/brands';
 import { SEED_INGREDIENTS } from '../src/data/seed';
 
 const brands = BRAND_INGREDIENTS;
@@ -130,5 +130,11 @@ describe('全局命名唯一性', () => {
     }
     const noteCount = brands.filter((i) => (i.notes ?? '').includes('非官方中文名')).length;
     expect(noteCount).toBeGreaterThanOrEqual(3);
+  });
+
+  it('轻量 getBrandSeedIds 与完整 BRAND_INGREDIENTS ID 集合 100% 一致', () => {
+    const fastIds = getBrandSeedIds();
+    expect(fastIds.length).toBe(brands.length);
+    expect(new Set(fastIds)).toEqual(new Set(brands.map((i) => i.id)));
   });
 });

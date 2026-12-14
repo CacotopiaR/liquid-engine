@@ -259,6 +259,23 @@ export const useLiquidStore = create<LiquidState>((set, get) => {
       aromaTags: get().aromaTags,
     });
 
+  const fetchSnapshotSummaries = async (
+    db: LiquidDatabase,
+  ): Promise<LibrarySnapshotSummary[]> => {
+    const repo = asSnapshotRepo(db);
+    if (!repo) {
+      return [];
+    }
+    if (typeof repo.listSnapshotSummaries === 'function') {
+      return repo.listSnapshotSummaries(DEFAULT_MAX_ROLLING_SNAPSHOTS);
+    }
+    if (typeof repo.listSnapshots === 'function') {
+      const latest = await repo.listSnapshots(DEFAULT_MAX_ROLLING_SNAPSHOTS);
+      return latest.map(toSnapshotSummary);
+    }
+    return [];
+  };
+
   const persistRollingSnapshot = async (
     db: LiquidDatabase,
     reason: SnapshotReason,
@@ -266,7 +283,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => {
     now: Date = new Date(),
   ): Promise<LibrarySnapshotSummary | null> => {
     const repo = asSnapshotRepo(db);
-    if (!repo || !repo.saveSnapshot || !repo.listSnapshots) {
+    if (!repo || !repo.saveSnapshot || (!repo.listSnapshotSummaries && !repo.listSnapshots)) {
       return null;
     }
     const record: LibrarySnapshotRecord = {
@@ -280,8 +297,7 @@ export const useLiquidStore = create<LiquidState>((set, get) => {
     if (typeof repo.pruneSnapshots === 'function') {
       await repo.pruneSnapshots(DEFAULT_MAX_ROLLING_SNAPSHOTS);
     }
-    const latest = await repo.listSnapshots(DEFAULT_MAX_ROLLING_SNAPSHOTS);
-    const summaries = latest.map(toSnapshotSummary);
+    const summaries = await fetchSnapshotSummaries(db);
     set({ snapshots: summaries });
     return toSnapshotSummary(record);
   };
@@ -336,9 +352,47 @@ export const useLiquidStore = create<LiquidState>((set, get) => {
     attachDatabase(resolvedDb);
     try {
       await resolvedDb.seed();
-      await get().reload();
-      await Promise.all([get().refreshSnapshots(), get().refreshBackupReminder()]);
-      set({ ready: true, syncState: 'local_only', lastError: null });
+      const now = new Date();
+      const [
+        ingredients,
+        recipes,
+        recipeCategories,
+        history,
+        aromaTags,
+        shelfIds,
+        snapshots,
+        reminderMeta,
+      ] = await Promise.all([
+        resolvedDb.ingredients.all(),
+        resolvedDb.recipes.all(),
+        resolvedDb.recipeCategories.all(),
+        resolvedDb.batches.recent(50),
+        resolvedDb.aromaTags.all(),
+        resolvedDb.shelf.all(),
+        fetchSnapshotSummaries(resolvedDb).catch(() => get().snapshots),
+        (async () => {
+          try {
+            return await loadBackupReminderMeta(getKeyValueAdapter());
+          } catch {
+            return get().backupReminderMeta;
+          }
+        })(),
+      ]);
+      syncRecipeLookupCache(recipes);
+      set({
+        ingredients,
+        recipes,
+        recipeCategories,
+        history,
+        aromaTags,
+        shelfIds,
+        snapshots,
+        backupReminderMeta: reminderMeta,
+        backupReminder: evaluateBackupReminder(reminderMeta, now),
+        ready: true,
+        syncState: 'local_only',
+        lastError: null,
+      });
     } catch (err) {
       set({ ready: false, lastError: toMessage(err) });
       throw err;
@@ -1142,13 +1196,12 @@ export const useLiquidStore = create<LiquidState>((set, get) => {
       return [];
     }
     const repo = asSnapshotRepo(dbRef);
-    if (!repo || !repo.listSnapshots) {
+    if (!repo || (!repo.listSnapshotSummaries && !repo.listSnapshots)) {
       set({ snapshots: [] });
       return [];
     }
     try {
-      const list = await repo.listSnapshots(DEFAULT_MAX_ROLLING_SNAPSHOTS);
-      const summaries = list.map(toSnapshotSummary);
+      const summaries = await fetchSnapshotSummaries(dbRef);
       set({ snapshots: summaries });
       return summaries;
     } catch {

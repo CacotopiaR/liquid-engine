@@ -21,7 +21,16 @@ export * from './data/derive';
 export * from './data/pairings';
 export * from './data/seed';
 export * from './data/seedAuxiliaries';
-export * from './data/brands';
+export {
+  BRAND_ID_PREFIX,
+  getBrandSeedIds,
+  type RawBrandSeedEntry,
+} from './data/brandEntries';
+export {
+  BRAND_INGREDIENTS,
+  BRAND_INGREDIENT_COUNT,
+  getBrandIngredients,
+} from './data/brands';
 export * from './data/seedContract';
 export * from './data/resolveIngredient';
 export * from './library/rows';

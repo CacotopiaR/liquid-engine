@@ -134,6 +134,51 @@ function buildZhIndex(lexicon: Readonly<Record<AromaTagId, TagLexemes>>): readon
   return entries;
 }
 
+interface ParsedUnmappedWord {
+  readonly word: string;
+  readonly isCjk: boolean;
+  readonly singleToken: string | null;
+}
+
+const CJK_CHAR_RE = /[\u4e00-\u9fff]/;
+const CJK_GLOBAL_RE = /[\u4e00-\u9fff]/g;
+
+let cachedDefaultEnIndex: EnIndex | null = null;
+let cachedDefaultZhIndex: readonly ZhEntry[] | null = null;
+let cachedUnmappedWords: readonly ParsedUnmappedWord[] | null = null;
+
+function getDefaultEnIndex(): EnIndex {
+  if (cachedDefaultEnIndex === null) {
+    cachedDefaultEnIndex = buildEnIndex(TAG_LEXICON);
+  }
+  return cachedDefaultEnIndex;
+}
+
+function getDefaultZhIndex(): readonly ZhEntry[] {
+  if (cachedDefaultZhIndex === null) {
+    cachedDefaultZhIndex = buildZhIndex(TAG_LEXICON);
+  }
+  return cachedDefaultZhIndex;
+}
+
+function getParsedUnmappedWords(): readonly ParsedUnmappedWord[] {
+  if (cachedUnmappedWords === null) {
+    cachedUnmappedWords = UNMAPPED_FLAVOR_WORDS.map((word) => {
+      const isCjk = CJK_CHAR_RE.test(word);
+      if (isCjk) {
+        return { word, isCjk: true, singleToken: null };
+      }
+      const t = tokenize(word);
+      return {
+        word,
+        isCjk: false,
+        singleToken: t.length === 1 && t[0] !== undefined ? t[0] : null,
+      };
+    });
+  }
+  return cachedUnmappedWords;
+}
+
 /** 语言判别：中英文各自占比都够高才算混排 */
 function detectLang(cjkCount: number, latinWordCount: number): 'zh' | 'en' | 'mixed' {
   if (cjkCount === 0) return 'en';
@@ -197,7 +242,8 @@ export function extractAromaTags(
   };
 
   // ——— 英文：词序列匹配，逐词推进 ———
-  const enIndex = buildEnIndex(lexicon);
+  // 默认词典索引按需构建一次后复用，避免启动加载 420+ 品牌原料时重复建索引与排序
+  const enIndex = options.extraLexicon ? buildEnIndex(lexicon) : getDefaultEnIndex();
   const tokens = tokenize(text);
   for (let i = 0; i < tokens.length; i++) {
     const first = tokens[i];
@@ -222,30 +268,32 @@ export function extractAromaTags(
   }
 
   // ——— 中文：最长优先，逐字推进 ———
-  const zhEntries = buildZhIndex(lexicon);
-  for (const entry of zhEntries) {
-    let from = 0;
-    for (;;) {
-      const at = text.indexOf(entry.term, from);
-      if (at < 0) break;
-      const end = at + entry.term.length;
-      if (!isTaken(entry.id, at, end)) {
-        take(entry.id, at, end);
-        bump(entry.id, entry.weight, entry.term);
+  const zhEntries = options.extraLexicon ? buildZhIndex(lexicon) : getDefaultZhIndex();
+  const hasCjk = CJK_CHAR_RE.test(text);
+  if (hasCjk) {
+    for (const entry of zhEntries) {
+      let from = 0;
+      for (;;) {
+        const at = text.indexOf(entry.term, from);
+        if (at < 0) break;
+        const end = at + entry.term.length;
+        if (!isTaken(entry.id, at, end)) {
+          take(entry.id, at, end);
+          bump(entry.id, entry.weight, entry.term);
+        }
+        from = at + 1;
       }
-      from = at + 1;
     }
   }
 
   // ——— 未覆盖的风味词 ———
   const unmappedFound: string[] = [];
   const tokenSet = new Set(tokens);
-  for (const word of UNMAPPED_FLAVOR_WORDS) {
-    if (/[\u4e00-\u9fff]/.test(word)) {
-      if (text.includes(word)) unmappedFound.push(word);
-    } else {
-      const t = tokenize(word);
-      if (t.length === 1 && t[0] !== undefined && tokenSet.has(t[0])) unmappedFound.push(word);
+  for (const item of getParsedUnmappedWords()) {
+    if (item.isCjk) {
+      if (hasCjk && text.includes(item.word)) unmappedFound.push(item.word);
+    } else if (item.singleToken !== null && tokenSet.has(item.singleToken)) {
+      unmappedFound.push(item.word);
     }
   }
 
@@ -255,7 +303,7 @@ export function extractAromaTags(
     .sort((a, b) => (b.score - a.score) || a.id.localeCompare(b.id))
     .slice(0, limit);
 
-  const cjkCount = (text.match(/[\u4e00-\u9fff]/g) ?? []).length;
+  const cjkCount = hasCjk ? (text.match(CJK_GLOBAL_RE) ?? []).length : 0;
 
   return {
     tags: matches.map((m) => m.id),
