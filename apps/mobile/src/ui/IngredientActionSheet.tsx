@@ -11,8 +11,10 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 import { vars } from 'nativewind';
 import type { Ingredient } from '@liquid/types';
-import { formatIngredientCategoryPath } from '@liquid/core';
+import { resolveIngredientTaxonomy } from '@liquid/core';
+import { withAlpha } from '../theme/tokens';
 import { useTheme, useThemeColors } from '../theme/ThemeProvider';
+import { getCategoryLabel, getIngredientName, getSubCategoryLabel, useI18n } from '../i18n';
 import { useAppInsets } from './safeArea';
 import { cx, PressableRow } from './liquid';
 
@@ -46,6 +48,7 @@ export function IngredientActionSheet({
 }: IngredientActionSheetProps): React.JSX.Element {
   const { theme } = useTheme();
   const c = useThemeColors();
+  const { locale, tr } = useI18n();
   const insets = useAppInsets();
   const [mode, setMode] = useState<SheetMode>('actions');
   const [busy, setBusy] = useState(false);
@@ -63,7 +66,9 @@ export function IngredientActionSheet({
     return <></>;
   }
 
-  const categoryPath = formatIngredientCategoryPath(ingredient, ' › ');
+  const tax = resolveIngredientTaxonomy(ingredient);
+  const categoryPath = `${getCategoryLabel(tax.category, locale)} › ${getSubCategoryLabel(tax.subCategory, locale)}`;
+  const ingDisplayName = getIngredientName(ingredient, locale);
   const hasLinkedSop = Boolean(ingredient.recipeId && onOpenSop);
 
   const handleRequestClose = (): void => {
@@ -84,7 +89,7 @@ export function IngredientActionSheet({
       await fn();
       onClose();
     } catch (err) {
-      setErrorText(err instanceof Error ? err.message : '操作失败，请重试');
+      setErrorText(err instanceof Error ? err.message : tr('操作失败，请重试', 'Action failed. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -101,40 +106,38 @@ export function IngredientActionSheet({
         <Pressable
           className="flex-1"
           onPress={handleRequestClose}
-          accessibilityLabel="关闭原料操作菜单"
+          accessibilityLabel={tr('关闭原料操作菜单', 'Close ingredient actions')}
         />
 
         {mode === 'confirm-delete' ? (
           <View className="px-5 pb-6" style={{ paddingBottom: Math.max(insets.bottom + 12, 24) }}>
-            <View className="gap-4 rounded-3xl border border-[#EF4444]/55 bg-surface p-5">
+            <View className="gap-4 rounded-3xl border border-too-sour/55 bg-surface p-5">
               <View className="flex-row items-center gap-2.5">
                 <View
-                  className="h-10 w-10 items-center justify-center rounded-xl border border-[#EF4444]/50"
-                  style={{ backgroundColor: 'rgba(220, 38, 38, 0.16)' }}
+                  className="h-10 w-10 items-center justify-center rounded-xl border border-too-sour/50"
+                  style={{ backgroundColor: withAlpha(c.tooSour, 0.14) }}
                 >
-                  <Text className="text-[18px] font-bold" style={{ color: '#F87171' }}>
-                    ⚠
-                  </Text>
+                  <Text className="text-[18px] font-bold text-too-sour">⚠</Text>
                 </View>
                 <View className="min-w-0 flex-1">
-                  <Text className="text-[18px] font-bold text-ink">确认删除原料？</Text>
+                  <Text className="text-[18px] font-bold text-ink">
+                    {tr('确认删除原料？', 'Delete ingredient?')}
+                  </Text>
                   <Text className="mt-0.5 text-[11px] text-muted" numberOfLines={1}>
-                    {categoryPath} · 不可恢复
+                    {categoryPath} · {tr('不可恢复', 'Cannot be undone')}
                   </Text>
                 </View>
               </View>
 
               <Text className="text-[13px] leading-5 text-soft">
-                确定要永久删除「{ingredient.name}」吗？删除后无法撤销。
-                {usedInRecipeCount > 0
-                  ? `当前有 ${usedInRecipeCount} 个配方或 SOP 引用了此原料，删除后对应投料行将显示为缺失原料。`
-                  : ''}
+                {tr(
+                  `确定要永久删除「${ingDisplayName}」吗？删除后无法撤销。${usedInRecipeCount > 0 ? `当前有 ${usedInRecipeCount} 个配方或 SOP 引用了此原料，删除后对应投料行将显示为缺失原料。` : ''}`,
+                  `Permanently delete "${ingDisplayName}"? This cannot be undone.${usedInRecipeCount > 0 ? ` It is currently referenced by ${usedInRecipeCount} recipe(s)/SOP(s), which will show a missing-ingredient warning.` : ''}`,
+                )}
               </Text>
 
               {errorText ? (
-                <Text className="text-[12px] font-semibold" style={{ color: '#F87171' }}>
-                  {errorText}
-                </Text>
+                <Text className="text-[12px] font-semibold text-too-sour">{errorText}</Text>
               ) : null}
 
               <View className="mt-1 flex-row gap-4">
@@ -147,13 +150,13 @@ export function IngredientActionSheet({
                   disabled={busy}
                   testID="cancel-delete-ingredient"
                   accessibilityRole="button"
-                  accessibilityLabel="取消删除"
+                  accessibilityLabel={tr('取消删除', 'Cancel delete')}
                   className={cx(
                     'min-h-[52px] flex-1 items-center justify-center rounded-2xl border border-veil/15 bg-veil/[0.06]',
                     busy && 'opacity-45',
                   )}
                 >
-                  <Text className="text-[15px] font-semibold text-ink">取消</Text>
+                  <Text className="text-[15px] font-semibold text-ink">{tr('取消', 'Cancel')}</Text>
                 </PressableRow>
 
                 <PressableRow
@@ -161,15 +164,15 @@ export function IngredientActionSheet({
                   disabled={busy}
                   testID="confirm-delete-ingredient"
                   accessibilityRole="button"
-                  accessibilityLabel={`确认删除 ${ingredient.name}`}
+                  accessibilityLabel={tr(`确认删除 ${ingDisplayName}`, `Confirm delete ${ingDisplayName}`)}
                   className={cx(
-                    'min-h-[52px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-[#F87171]/70 bg-[#DC2626]',
+                    'min-h-[52px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-too-sour/70 bg-too-sour',
                     busy && 'opacity-60',
                   )}
                 >
-                  {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
-                  <Text className="text-[15px] font-bold" style={{ color: '#FFFFFF' }}>
-                    {busy ? '删除中…' : '确认删除'}
+                  {busy ? <ActivityIndicator size="small" color={c.onAccent} /> : null}
+                  <Text className="text-[15px] font-bold text-on-accent">
+                    {busy ? tr('删除中…', 'Deleting…') : tr('确认删除', 'Delete')}
                   </Text>
                 </PressableRow>
               </View>
@@ -185,21 +188,21 @@ export function IngredientActionSheet({
             <View className="flex-row items-center justify-between gap-3 py-1">
               <View className="min-w-0 flex-1 gap-0.5">
                 <Text className="text-[18px] font-bold text-ink" numberOfLines={1}>
-                  {ingredient.name}
+                  {ingDisplayName}
                 </Text>
                 <Text className="text-[11px] text-muted" numberOfLines={1}>
                   {categoryPath}
                   {ingredient.abv > 0 ? ` · ${ingredient.abv}% ABV` : ''}
-                  {usedInRecipeCount > 0 ? ` · 被 ${usedInRecipeCount} 个配方引用` : ''}
+                  {usedInRecipeCount > 0
+                    ? tr(` · 被 ${usedInRecipeCount} 个配方引用`, ` · Used in ${usedInRecipeCount} recipe(s)`)
+                    : ''}
                 </Text>
               </View>
               {busy ? <ActivityIndicator size="small" color={c.accent} /> : null}
             </View>
 
             {errorText ? (
-              <Text className="text-[12px] font-semibold" style={{ color: '#F87171' }}>
-                {errorText}
-              </Text>
+              <Text className="text-[12px] font-semibold text-too-sour">{errorText}</Text>
             ) : null}
 
             <View className="gap-2.5">
@@ -213,7 +216,9 @@ export function IngredientActionSheet({
                 accessibilityRole="button"
                 className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-accent/45 bg-accent/[0.10] px-4"
               >
-                <Text className="text-[15px] font-bold text-accent">✎ 编辑原料参数与分类</Text>
+                <Text className="text-[15px] font-bold text-accent">
+                  {tr('✎ 编辑原料参数与分类', '✎ Edit Specs & Category')}
+                </Text>
                 <Text className="text-[12px] text-accent/80">→</Text>
               </PressableRow>
 
@@ -235,9 +240,13 @@ export function IngredientActionSheet({
                     onShelf ? 'text-balanced' : 'text-ink',
                   )}
                 >
-                  {onShelf ? '✓ 已在我的酒架（点此下架）' : '＋ 上架到我的酒架'}
+                  {onShelf
+                    ? tr('✓ 已在我的酒架（点此下架）', '✓ On My Shelf (tap to remove)')
+                    : tr('＋ 上架到我的酒架', '＋ Add to My Shelf')}
                 </Text>
-                <Text className="text-[11px] text-muted">{onShelf ? '在架' : '未上架'}</Text>
+                <Text className="text-[11px] text-muted">
+                  {onShelf ? tr('在架', 'On Shelf') : tr('未上架', 'Off Shelf')}
+                </Text>
               </PressableRow>
 
               {hasLinkedSop ? (
@@ -252,7 +261,7 @@ export function IngredientActionSheet({
                   className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-spirit-forward/45 bg-spirit-forward/[0.10] px-4"
                 >
                   <Text className="text-[14px] font-bold text-spirit-forward">
-                    ⚗ 打开关联 Prep SOP
+                    {tr('⚗ 打开关联 Prep SOP', '⚗ Open Linked Prep SOP')}
                   </Text>
                   <Text className="text-[12px] text-spirit-forward/80">→</Text>
                 </PressableRow>
@@ -266,7 +275,7 @@ export function IngredientActionSheet({
                 className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-veil/10 bg-veil/[0.03] px-4"
               >
                 <Text className="text-[14px] font-semibold text-soft">
-                  ❐ 另存为副本（原原料不变）
+                  {tr('❐ 另存为副本（原原料不变）', '❐ Duplicate Ingredient')}
                 </Text>
               </PressableRow>
 
@@ -280,14 +289,14 @@ export function IngredientActionSheet({
                 disabled={busy}
                 testID="ingredient-action-delete"
                 accessibilityRole="button"
-                accessibilityLabel={`删除原料 ${ingredient.name}`}
-                className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-[#EF4444]/50 bg-[#DC2626]/[0.14] px-4"
+                accessibilityLabel={tr(`删除原料 ${ingDisplayName}`, `Delete ingredient ${ingDisplayName}`)}
+                className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-too-sour/45 bg-too-sour/[0.10] px-4"
               >
-                <Text className="text-[15px] font-bold" style={{ color: '#F87171' }}>
-                  ✕ 删除原料
+                <Text className="text-[15px] font-bold text-too-sour">
+                  {tr('✕ 删除原料', '✕ Delete Ingredient')}
                 </Text>
-                <Text className="text-[11px]" style={{ color: '#FCA5A5' }}>
-                  需二次确认
+                <Text className="text-[11px] text-too-sour/80">
+                  {tr('需二次确认', 'Confirm required')}
                 </Text>
               </PressableRow>
 
@@ -297,7 +306,7 @@ export function IngredientActionSheet({
                 accessibilityRole="button"
                 className="mt-0.5 min-h-[52px] items-center justify-center rounded-2xl border border-veil/10 bg-veil/[0.02]"
               >
-                <Text className="text-[14px] font-semibold text-muted">取消</Text>
+                <Text className="text-[14px] font-semibold text-muted">{tr('取消', 'Cancel')}</Text>
               </PressableRow>
             </View>
           </View>

@@ -142,7 +142,7 @@ export const PAIRINGS: readonly PairingEntry[] = [
   { a: 'lime', b: 'salt', strength: 5, source: 'flavor_bible', noteZh: '盐抑制苦味、放大甜感与果香', noteEn: 'Salt suppresses bitterness, lifts sweetness' },
   { a: 'lime', b: 'coconut', strength: 4, source: 'flavor_bible', noteZh: '热带经典；椰奶的脂肪包裹酸度', noteEn: 'Tropical classic; fat buffers acidity' },
   { a: 'lime', b: 'basil', strength: 4, source: 'flavor_bible', noteZh: '东南亚风味骨架，罗勒的茴香脑接柑橘', noteEn: 'Southeast Asian backbone; estragole meets citrus' },
-  { a: 'lime', b: 'cucumber', strength: 4, source: 'flavor_matrix', noteZh: '共享青叶醇类，清爽叠加', noteEn: 'Shared green leaf alcohols; clean叠加' },
+  { a: 'lime', b: 'cucumber', strength: 4, source: 'flavor_matrix', noteZh: '共享青叶醇类，清爽叠加', noteEn: 'Shared green leaf alcohols; clean crispness' },
   { a: 'lemon', b: 'thyme', strength: 5, source: 'flavor_bible', noteZh: '共享百里香酚与柠檬烯，地中海经典', noteEn: 'Shared thymol/limonene; Mediterranean classic' },
   { a: 'lemon', b: 'rosemary', strength: 5, source: 'flavor_bible', noteZh: '樟脑与柠檬烯同源，草本柑橘', noteEn: 'Camphor and limonene kin; herbaceous citrus' },
   { a: 'lemon', b: 'honey', strength: 5, source: 'flavor_bible', noteZh: '酸与蜜的经典平衡，Bee\u2019s Knees 原型', noteEn: 'Acid-honey balance; Bee\u2019s Knees archetype' },

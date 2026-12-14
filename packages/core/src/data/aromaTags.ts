@@ -255,21 +255,28 @@ function fnv1a(input: string): string {
 export function validateCustomTag(
   input: CustomTagInput,
   existing?: readonly AromaTagDefinition[],
+  locale: 'zh' | 'en' = 'zh',
 ): string[] {
   const errors: string[] = [];
+  const isEn = locale === 'en';
 
   const zh = input.zh.trim();
   const en = input.en.trim();
-  if (zh.length === 0) errors.push('请填写中文名');
-  if (en.length === 0) errors.push('请填写英文名');
-  if (zh.length > 40) errors.push('中文名不超过 40 字');
-  if (en.length > 60) errors.push('英文名不超过 60 字');
+  if (zh.length === 0) errors.push(isEn ? 'Please enter a Chinese name (or primary label)' : '请填写中文名');
+  if (en.length === 0) errors.push(isEn ? 'Please enter an English name' : '请填写英文名');
+  if (zh.length > 40) errors.push(isEn ? 'Chinese name must be 40 characters or fewer' : '中文名不超过 40 字');
+  if (en.length > 60) errors.push(isEn ? 'English name must be 60 characters or fewer' : '英文名不超过 60 字');
 
   const id = slugify(en || zh);
 
   // 撞内置标签
   if (BUILTIN_TAG_MAP.has(id)) {
-    errors.push(`内置标签库已有「${BUILTIN_TAG_MAP.get(id)?.zh ?? id}」，无需重复添加`);
+    const builtin = BUILTIN_TAG_MAP.get(id);
+    errors.push(
+      isEn
+        ? `Built-in tag "${builtin?.en ?? id}" already exists.`
+        : `内置标签库已有「${builtin?.zh ?? id}」，无需重复添加`,
+    );
   }
 
   // 撞用户已加的标签（中文名或英文名重复都算）
@@ -277,11 +284,15 @@ export function validateCustomTag(
     const dup = existing.find(
       (t) => t.id === id || t.zh.trim() === zh || t.en.trim().toLowerCase() === en.toLowerCase(),
     );
-    if (dup) errors.push(`已存在同名标签「${dup.zh}」`);
+    if (dup) {
+      errors.push(
+        isEn ? `Tag "${dup.en || dup.zh}" already exists.` : `已存在同名标签「${dup.zh}」`,
+      );
+    }
   }
 
   if (!AROMA_FAMILY_ORDER.includes(input.family)) {
-    errors.push('请选择风味家族');
+    errors.push(isEn ? 'Please choose an aroma family' : '请选择风味家族');
   }
 
   return errors;

@@ -303,14 +303,14 @@ export const CocktailGlassThumbnail = React.memo(function CocktailGlassThumbnail
   }, [geo, spec]);
 
   const strokeColor = useMemo(() => {
-    if (spec.glasswareShape === 'mug') return isLight ? '#B45309' : '#D97742';
-    return isLight ? '#334155' : '#E2E8F0';
+    if (spec.glasswareShape === 'mug') return isLight ? '#964D0F' : '#D97742';
+    return isLight ? '#443F37' : '#E2E8F0';
   }, [spec.glasswareShape, isLight]);
 
   const strokeOpacity = spec.glasswareShape === 'mug' ? (isLight ? 0.72 : 0.68) : isLight ? 0.45 : 0.36;
-  const highlightOpacity = isLight ? 0.55 : 0.24;
-  const iceStroke = isLight ? '#475569' : '#F8FAFC';
-  const iceFill = isLight ? '#FFFFFF' : '#E0F2FE';
+  const highlightOpacity = isLight ? 0.48 : 0.24;
+  const iceStroke = isLight ? '#5D574D' : '#F8FAFC';
+  const iceFill = isLight ? '#F3EFE7' : '#E0F2FE';
 
   const clipId = `cgc${uid}`;
   const gradId = `cgg${uid}`;

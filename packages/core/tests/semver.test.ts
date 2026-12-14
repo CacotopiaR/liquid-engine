@@ -56,6 +56,7 @@ describe('settings normalization & HMI derivations', () => {
     expect(migrated).toEqual({
       schemaVersion: 1,
       themePreference: 'light',
+      languagePreference: 'system',
       hmi: {
         keepScreenOn: 'auto',
         hapticsEnabled: true,

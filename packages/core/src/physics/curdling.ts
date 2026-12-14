@@ -6,7 +6,7 @@
  * 且未标注「奶洗澄清（Milk Wash）」工艺时，必须返回 curdlingRisk: true。
  */
 
-import type { Ingredient, IngredientIndex, Recipe } from '@liquid/types';
+import type { Ingredient, IngredientIndex, Recipe, ResolvedLocale } from '@liquid/types';
 import { resolveIngredientRef } from '../data/resolveIngredient';
 
 /** 高酸度 pH 阈值：低于此值会迅速使酪蛋白/植物蛋白等电点沉淀 */
@@ -71,6 +71,7 @@ export function detectCurdlingRisk(
   recipe: Recipe,
   index: IngredientIndex,
   sopRecipe?: Recipe,
+  locale: ResolvedLocale = 'zh',
 ): CurdlingAssessment {
   const acidIngredients: string[] = [];
   const dairyIngredients: string[] = [];
@@ -80,11 +81,12 @@ export function detectCurdlingRisk(
     const resolved = resolveIngredientRef(line.ingredientId, index);
     if (!resolved) continue;
     const ing = resolved.ingredient;
+    const displayName = locale === 'en' ? (ing.nameEn?.trim() || ing.name) : ing.name;
     if (isHighAcidIngredient(ing)) {
-      acidIngredients.push(ing.name);
+      acidIngredients.push(displayName);
     }
     if (isUnclarifiedDairyIngredient(ing)) {
-      dairyIngredients.push(ing.name);
+      dairyIngredients.push(displayName);
     }
   }
 
@@ -98,7 +100,10 @@ export function detectCurdlingRisk(
 
   return {
     curdlingRisk: true,
-    curdlingReason: `感官絮凝警告：高酸原料（${acidIngredients.join('、')}）与未澄清乳制品/植物奶（${dairyIngredients.join('、')}）直接混调易产生蛋白结块。若计划制作奶洗澄清，请标注「奶洗澄清（Milk Wash）」工艺。`,
+    curdlingReason:
+      locale === 'en'
+        ? `Curdling risk: combining high-acid ingredients (${acidIngredients.join(', ')}) directly with unclarified dairy or plant milk (${dairyIngredients.join(', ')}) can curdle proteins. If making a clarified milk punch, mark the clarification method as Milk Wash.`
+        : `感官絮凝警告：高酸原料（${acidIngredients.join('、')}）与未澄清乳制品/植物奶（${dairyIngredients.join('、')}）直接混调易产生蛋白结块。若计划制作奶洗澄清，请标注「奶洗澄清（Milk Wash）」工艺。`,
     acidIngredients,
     dairyIngredients,
   };

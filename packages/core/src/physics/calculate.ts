@@ -14,6 +14,7 @@ import type {
   LiquidResult,
   Recipe,
   ResolvedLine,
+  ResolvedLocale,
 } from '@liquid/types';
 import { resolveIngredientRef } from '../data/resolveIngredient';
 import { round } from '../utils/numeric';
@@ -46,6 +47,8 @@ export interface CalculateOptions extends DilutionOptions {
   missingPolicy?: 'omit' | 'placeholder';
   /** 若配方关联了现代工艺 SOP，传入以便精准识别奶洗澄清等工艺 */
   sopRecipe?: Recipe;
+  /** 输出说明语言，默认 'zh' */
+  locale?: ResolvedLocale;
 }
 
 export interface CalculateResult {
@@ -67,7 +70,7 @@ export function calculateRecipe(
   index: IngredientIndex,
   options: CalculateOptions = {},
 ): CalculateResult {
-  const { strictIngredients = true, missingPolicy = 'omit' } = options;
+  const { strictIngredients = true, missingPolicy = 'omit', locale = 'zh' } = options;
   const dilutionRate = resolveDilutionRate(recipe.technique, {
     customRate: recipe.customDilution,
     strict: options.strict,
@@ -91,7 +94,10 @@ export function calculateRecipe(
         kind: 'missing_placeholder',
         requestedId: line.ingredientId,
         resolvedId: line.ingredientId,
-        message: `原料 ID「${line.ingredientId}」在当前原料库中缺失，已在计算中安全跳过，请及时修复。`,
+        message:
+          locale === 'en'
+            ? `Ingredient ID "${line.ingredientId}" is missing from the library and was skipped in calculation.`
+            : `原料 ID「${line.ingredientId}」在当前原料库中缺失，已在计算中安全跳过，请及时修复。`,
       });
       continue;
     }
@@ -162,7 +168,7 @@ export function calculateRecipe(
     finalWeightG,
   );
 
-  const curdling = detectCurdlingRisk(recipe, index, options.sopRecipe);
+  const curdling = detectCurdlingRisk(recipe, index, options.sopRecipe, locale);
   const physicsAccuracy = assessSolutionBoundary({
     recipe,
     index,
@@ -173,6 +179,7 @@ export function calculateRecipe(
     finalAbv: abv,
     finalBrix: brix,
     contractionFactor,
+    locale,
     ...(options.sopRecipe !== undefined ? { sopRecipe: options.sopRecipe } : {}),
   });
 
@@ -208,7 +215,7 @@ export function calculateRecipe(
 
   const balance = assessBalance(
     { abv: liquid.abv, brix: liquid.brix, ta: liquid.ta, finalVolumeMl: liquid.finalVolumeMl, bitterness },
-    { benchmark: options.balanceBenchmark },
+    { benchmark: options.balanceBenchmark, locale },
   );
 
   return { liquid, balance, missingIngredientIds: missing, resolutionWarnings };

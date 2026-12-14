@@ -24,7 +24,6 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import type { AromaFamily, Ingredient, PairingSource } from '@liquid/types';
-import { PAIRING_SOURCE_LABELS } from '@liquid/types';
 import { layoutFlavorWeb } from '@liquid/core';
 import {
   useBridges,
@@ -45,6 +44,12 @@ import {
 } from '../ui/liquid';
 import { useThemeColors } from '../theme/ThemeProvider';
 import { FlavorLegend, FlavorWeb, useFamilyColor } from '../ui/FlavorWeb';
+import {
+  getIngredientName,
+  getIngredientSubName,
+  getPairingSourceLabel,
+  useI18n,
+} from '../i18n';
 
 /**
  * 风味网画布边长范围。
@@ -60,6 +65,7 @@ export function FlavorGraphScreen({
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 } = {}): React.JSX.Element {
   const c = useThemeColors();
+  const { locale, isEn, tr } = useI18n();
   const glow = useGlow();
   const familyColor = useFamilyColor();
   const verdictColors = useMemo(() => makePairingColors(c), [c]);
@@ -131,17 +137,20 @@ export function FlavorGraphScreen({
     [draft],
   );
 
-  /** 风味网布局：纯函数，只在起点 / 邻近原料 / 画布尺寸变化时重算 */
+  /** 风味网布局：纯函数，只在起点 / 邻近原料 / 画布尺寸 / 语言变化时重算 */
   const layout = useMemo(() => {
     if (!base || !flavor) return null;
     return layoutFlavorWeb({
-      centerLabel: base.name,
+      centerLabel: getIngredientName(base, locale),
       centerTags: base.aromaTags,
-      similar: flavor.similar,
+      similar: flavor.similar.map((s) => ({
+        ...s,
+        name: isEn ? (s.nameEn?.trim() || s.name) : s.name,
+      })),
       registry: flavor.registry,
       size: webSize,
     });
-  }, [base, flavor, webSize]);
+  }, [base, flavor, webSize, locale, isEn]);
 
   const usedFamilies = useMemo<readonly AromaFamily[]>(() => {
     if (!layout) return [];
@@ -154,6 +163,9 @@ export function FlavorGraphScreen({
 
   const similarCount = flavor?.similar.length ?? 0;
 
+  const baseDisplayName = base ? getIngredientName(base, locale) : null;
+  const secondDisplayName = second ? getIngredientName(second, locale) : null;
+
   return (
     <ScrollView
       className="flex-1 bg-bg"
@@ -162,17 +174,24 @@ export function FlavorGraphScreen({
     >
       <View className="gap-1.5">
         <Eyebrow>Flavor Network</Eyebrow>
-        <Text className="text-[28px] font-bold tracking-tight text-ink">风味图谱</Text>
+        <Text className="text-[28px] font-bold tracking-tight text-ink">
+          {tr('风味图谱', 'Flavor Graph')}
+        </Text>
         <Text className="text-[11px] leading-4 text-muted">
-          基于香气化合物共享度 + 风味配对知识库。全部本地计算，不联网。
+          {tr(
+            '基于香气化合物共享度 + 风味配对知识库。全部本地计算，不联网。',
+            'Powered by shared aroma chemistry and classic pairing knowledge — computed 100% offline.',
+          )}
         </Text>
       </View>
 
       {/* —— 风味网 —— */}
       <GlassCard className="gap-3 overflow-hidden">
         <View className="flex-row items-center justify-between">
-          <Eyebrow>风味网</Eyebrow>
-          <Mono className="text-[10px] text-dim">{similarCount} 条近邻</Mono>
+          <Eyebrow>{tr('风味网', 'Flavor Web')}</Eyebrow>
+          <Mono className="text-[10px] text-dim">
+            {isEn ? `${similarCount} neighbors` : `${similarCount} 条近邻`}
+          </Mono>
         </View>
 
         {base && layout ? (
@@ -180,11 +199,13 @@ export function FlavorGraphScreen({
             <View className="flex-row items-center gap-2 pb-1">
               <View className="h-1.5 w-1.5 rounded-full bg-accent" style={glow(c.accent, 6, 0.9)} />
               <Text className="flex-1 text-[13px] font-bold text-ink" numberOfLines={1}>
-                {base.name}
+                {baseDisplayName}
               </Text>
               {draftIds.has(base.id) ? (
                 <View className="rounded-full border border-balanced/45 bg-balanced/[0.10] px-2 py-0.5">
-                  <Text className="text-[10px] font-bold text-balanced">已在配方</Text>
+                  <Text className="text-[10px] font-bold text-balanced">
+                    {tr('已在配方', 'In Recipe')}
+                  </Text>
                 </View>
               ) : null}
             </View>
@@ -203,26 +224,40 @@ export function FlavorGraphScreen({
             <FlavorLegend families={usedFamilies} />
 
             <Text className="text-[10px] leading-4 text-dim">
-              由内到外：起点原料 → 风味家族 → 共享该家族分子的原料。
-              圈越大表示相似度越高，点外圈的点可以把它设为新起点。
+              {tr(
+                '由内到外：起点原料 → 风味家族 → 共享该家族分子的原料。圈越大表示相似度越高，点外圈的点可以把它设为新起点。',
+                'Inside out: anchor ingredient → aroma families → ingredients sharing those compounds. Larger nodes indicate higher similarity; tap any outer node to recenter.',
+              )}
             </Text>
           </>
         ) : (
-          <ScreenEmpty title="先去原料库建一条原料" hint="图谱需要至少一条原料。" icon="◇" />
+          <ScreenEmpty
+            title={tr('先去原料库建一条原料', 'Add an ingredient first')}
+            hint={tr('图谱需要至少一条原料。', 'The flavor graph needs at least one ingredient.')}
+            icon="◇"
+          />
         )}
       </GlassCard>
 
       {/* —— 选择起点 / 第二样 —— */}
       <GlassCard className="gap-3">
-        <Eyebrow>选择原料</Eyebrow>
+        <Eyebrow>{tr('选择原料', 'Select Ingredients')}</Eyebrow>
         <View className="flex-row gap-2">
           <Pill2
-            label={picking === 'base' ? '① 起点原料' : '① 起点'}
+            label={
+              picking === 'base'
+                ? tr('① 起点原料', '① Anchor Ingredient')
+                : tr('① 起点', '① Anchor')
+            }
             active={picking === 'base'}
             onPress={() => setPicking('base')}
           />
           <Pill2
-            label={picking === 'second' ? '② 第二样原料' : '② 第二样'}
+            label={
+              picking === 'second'
+                ? tr('② 第二样原料', '② Second Ingredient')
+                : tr('② 第二样', '② Second')
+            }
             active={picking === 'second'}
             onPress={() => setPicking('second')}
           />
@@ -231,8 +266,12 @@ export function FlavorGraphScreen({
         <View className="flex-row items-center justify-between gap-2">
           <Text className="flex-1 text-[11px] text-muted" numberOfLines={1}>
             {picking === 'base'
-              ? `起点：${base?.name ?? '未选'}`
-              : `第二样：${second?.name ?? '未选（选定后出桥接建议）'}`}
+              ? isEn
+                ? `Anchor: ${baseDisplayName ?? 'None'}`
+                : `起点：${baseDisplayName ?? '未选'}`
+              : isEn
+                ? `Second: ${secondDisplayName ?? 'None (pick to find bridges)'}`
+                : `第二样：${secondDisplayName ?? '未选（选定后出桥接建议）'}`}
           </Text>
           {second && base ? (
             <View className="flex-row items-center gap-1.5">
@@ -244,7 +283,9 @@ export function FlavorGraphScreen({
                 }}
                 className="h-7 items-center justify-center rounded-lg border border-accent/40 bg-accent/[0.08] px-2.5"
               >
-                <Text className="text-[10px] font-semibold text-accent">⇄ 互换</Text>
+                <Text className="text-[10px] font-semibold text-accent">
+                  {tr('⇄ 互换', '⇄ Swap')}
+                </Text>
               </PressableRow>
               <PressableRow
                 onPress={() => {
@@ -253,7 +294,7 @@ export function FlavorGraphScreen({
                 }}
                 className="h-7 items-center justify-center rounded-lg border border-veil/10 bg-veil/[0.03] px-2.5"
               >
-                <Text className="text-[10px] text-muted">清空</Text>
+                <Text className="text-[10px] text-muted">{tr('清空', 'Clear')}</Text>
               </PressableRow>
             </View>
           ) : null}
@@ -262,7 +303,7 @@ export function FlavorGraphScreen({
         <SearchInput
           value={query}
           onChangeText={setQuery}
-          placeholder="搜名称或英文名"
+          placeholder={tr('搜名称或英文名', 'Search ingredients')}
         />
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -288,15 +329,21 @@ export function FlavorGraphScreen({
       {/* —— 分子层：相近原料 —— */}
       {flavor && base ? (
         <GlassCard className="gap-3">
-          <Eyebrow>共享香气分子的原料</Eyebrow>
+          <Eyebrow>{tr('共享香气分子的原料', 'Molecular Neighbors')}</Eyebrow>
           <Text className="text-[10px] leading-4 text-muted">
-            加权 Jaccard 相似度。稀有的分子权重更高 —— 「烟熏」比「柑橘」更能说明问题。
+            {tr(
+              '加权 Jaccard 相似度。稀有的分子权重更高 —— 「烟熏」比「柑橘」更能说明问题。',
+              'IDF-weighted Jaccard similarity. Rare aroma compounds carry more weight than common notes.',
+            )}
           </Text>
           {flavor.similar.length === 0 ? (
             <Text className="text-[11px] text-dim">
               {base.aromaTags.length === 0
-                ? '这条原料还没标注风味标签，图谱算不出来。'
-                : '没有找到共享标签的原料。'}
+                ? tr(
+                    '这条原料还没标注风味标签，图谱算不出来。',
+                    'This ingredient has no aroma tags yet, so similarity cannot be computed.',
+                  )
+                : tr('没有找到共享标签的原料。', 'No ingredients found with shared aroma tags.')}
             </Text>
           ) : (
             flavor.similar.map((s) => {
@@ -304,6 +351,9 @@ export function FlavorGraphScreen({
                 .map((t) => flavor.registry.get(t)?.family)
                 .find((f): f is AromaFamily => f !== undefined);
               const color = familyColor(fam ?? null);
+              const sharedText = (s.sharedTagLabels ?? [])
+                .map((l) => (isEn ? l.en : l.zh))
+                .join(isEn ? ', ' : '、');
               return (
                 <PressableRow
                   key={s.ingredientId}
@@ -312,7 +362,7 @@ export function FlavorGraphScreen({
                 >
                   <View className="flex-row items-center justify-between gap-2">
                     <Text className="flex-1 text-[13px] font-semibold text-ink" numberOfLines={1}>
-                      {s.name}
+                      {isEn ? (s.nameEn?.trim() || s.name) : s.name}
                     </Text>
                     <View
                       className="rounded-full border px-2 py-0.5"
@@ -324,7 +374,7 @@ export function FlavorGraphScreen({
                     </View>
                   </View>
                   <Text className="text-[10px] text-muted">
-                    共享：{(s.sharedTagLabels ?? []).map((l) => l.zh).join('、')}
+                    {isEn ? `Shared: ${sharedText}` : `共享：${sharedText}`}
                   </Text>
                 </PressableRow>
               );
@@ -336,49 +386,58 @@ export function FlavorGraphScreen({
       {/* —— 知识层：经典搭配方向 —— */}
       {flavor && flavor.pairings.length > 0 ? (
         <GlassCard className="gap-3">
-          <Eyebrow>经典搭配方向</Eyebrow>
+          <Eyebrow>{tr('经典搭配方向', 'Classic Pairing Directions')}</Eyebrow>
           <Text className="text-[10px] leading-4 text-muted">
-            风味原型之间的配对，参考《The Flavor Bible》《The Flavor Matrix》与
-            Foodpairing 的公开结论重新整理；强度 1–5 星。
+            {tr(
+              '风味原型之间的配对，参考《The Flavor Bible》《The Flavor Matrix》与 Foodpairing 的公开结论重新整理；强度 1–5 星。',
+              'Flavor archetype pairings synthesized from The Flavor Bible, The Flavor Matrix, and Foodpairing (1–5 stars).',
+            )}
           </Text>
-          {flavor.pairings.map((p) => (
-            <View key={p.archetypeId} className="gap-1 rounded-xl border border-veil/[0.07] bg-veil/[0.02] px-3 py-2.5">
-              <View className="flex-row items-center justify-between gap-2">
-                <Text className="flex-1 text-[13px] font-semibold text-ink">
-                  {p.zh}
-                  <Text className="text-[10px] font-normal text-dim">{` ${p.en}`}</Text>
-                </Text>
-                <Text className="text-[10px] tracking-[1px] text-too-sweet">
-                  {'★'.repeat(p.strength)}
-                  {'☆'.repeat(Math.max(0, 5 - p.strength))}
-                </Text>
-              </View>
-              <Text className="text-[10px] font-semibold" style={{ color: sourceColors[p.source] }}>
-                {PAIRING_SOURCE_LABELS[p.source].zh}
-              </Text>
-              {p.noteZh ? (
-                <Text className="text-[10px] leading-4 text-muted">{p.noteZh}</Text>
-              ) : null}
-              {p.matchedIngredientIds.length > 0 ? (
-                <View className="mt-1 flex-row flex-wrap gap-1.5">
-                  <Text className="text-[10px] text-dim">库里可用：</Text>
-                  {p.matchedIngredientIds.slice(0, 4).map((id) => {
-                    const ing = ingredients.find((i) => i.id === id);
-                    if (!ing) return null;
-                    return (
-                      <PressableRow
-                        key={id}
-                        onPress={() => setBaseId(id)}
-                        className="rounded-md border border-accent/30 bg-accent/[0.07] px-1.5 py-0.5"
-                      >
-                        <Text className="text-[10px] text-accent">{ing.name}</Text>
-                      </PressableRow>
-                    );
-                  })}
+          {flavor.pairings.map((p) => {
+            const noteText = isEn ? (p.noteEn ?? p.noteZh) : p.noteZh;
+            return (
+              <View key={p.archetypeId} className="gap-1 rounded-xl border border-veil/[0.07] bg-veil/[0.02] px-3 py-2.5">
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="flex-1 text-[13px] font-semibold text-ink">
+                    {isEn ? p.en : p.zh}
+                    {!isEn ? (
+                      <Text className="text-[10px] font-normal text-dim">{` ${p.en}`}</Text>
+                    ) : null}
+                  </Text>
+                  <Text className="text-[10px] tracking-[1px] text-too-sweet">
+                    {'★'.repeat(p.strength)}
+                    {'☆'.repeat(Math.max(0, 5 - p.strength))}
+                  </Text>
                 </View>
-              ) : null}
-            </View>
-          ))}
+                <Text className="text-[10px] font-semibold" style={{ color: sourceColors[p.source] }}>
+                  {getPairingSourceLabel(p.source, locale)}
+                </Text>
+                {noteText ? (
+                  <Text className="text-[10px] leading-4 text-muted">{noteText}</Text>
+                ) : null}
+                {p.matchedIngredientIds.length > 0 ? (
+                  <View className="mt-1 flex-row flex-wrap gap-1.5">
+                    <Text className="text-[10px] text-dim">{tr('库里可用：', 'In library:')}</Text>
+                    {p.matchedIngredientIds.slice(0, 4).map((id) => {
+                      const ing = ingredients.find((i) => i.id === id);
+                      if (!ing) return null;
+                      return (
+                        <PressableRow
+                          key={id}
+                          onPress={() => setBaseId(id)}
+                          className="rounded-md border border-accent/30 bg-accent/[0.07] px-1.5 py-0.5"
+                        >
+                          <Text className="text-[10px] text-accent">
+                            {getIngredientName(ing, locale)}
+                          </Text>
+                        </PressableRow>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
         </GlassCard>
       ) : null}
 
@@ -386,13 +445,21 @@ export function FlavorGraphScreen({
 
       {/* —— 桥接层 —— */}
       <GlassCard className="gap-3">
-        <Eyebrow>桥接建议</Eyebrow>
+        <Eyebrow>{tr('桥接建议', 'Bridge Suggestions')}</Eyebrow>
         <Text className="text-[10px] leading-4 text-muted">
-          想同时用两种原料、又怕它们打架？选第二样，引擎找出能接上两者的中间原料。
+          {tr(
+            '想同时用两种原料、又怕它们打架？选第二样，引擎找出能接上两者的中间原料。',
+            'Combining two bold ingredients? Pick a second ingredient to discover aromatic bridges between them.',
+          )}
         </Text>
 
         {second === null ? (
-          <Text className="text-[11px] text-dim">还没有选第二样原料（在上面切到「② 第二样」）</Text>
+          <Text className="text-[11px] text-dim">
+            {tr(
+              '还没有选第二样原料（在上面切到「② 第二样」）',
+              'No second ingredient selected yet (switch to "② Second" above).',
+            )}
+          </Text>
         ) : affinity ? (
           <View
             className="gap-1.5 rounded-xl border p-3"
@@ -403,20 +470,26 @@ export function FlavorGraphScreen({
           >
             <View className="flex-row items-center justify-between gap-2">
               <Text className="flex-1 text-[12px] font-bold text-ink" numberOfLines={1}>
-                {base?.name ?? ''} × {second.name}
+                {baseDisplayName ?? ''} × {secondDisplayName ?? ''}
               </Text>
               <Text
                 className="text-[10px] font-bold"
                 style={{ color: verdictColors[affinity.verdict] }}
               >
-                {VERDICT_LABELS[affinity.verdict].zh}
+                {VERDICT_LABELS[affinity.verdict][locale]}
               </Text>
             </View>
-            <Text className="text-[10px] leading-4 text-soft">{affinity.reason}</Text>
+            <Text className="text-[10px] leading-4 text-soft">
+              {isEn ? affinity.reasonEn : affinity.reason}
+            </Text>
             <Mono className="text-[10px]" style={{ color: verdictColors[affinity.verdict] }}>
-              相容度 {(affinity.affinity * 100).toFixed(0)}%
+              {isEn
+                ? `Affinity ${(affinity.affinity * 100).toFixed(0)}%`
+                : `相容度 ${(affinity.affinity * 100).toFixed(0)}%`}
               {affinity.knowledgeStrength !== undefined
-                ? ` · 知识库 ${affinity.knowledgeStrength}★`
+                ? isEn
+                  ? ` · Knowledge ${affinity.knowledgeStrength}★`
+                  : ` · 知识库 ${affinity.knowledgeStrength}★`
                 : ''}
             </Mono>
           </View>
@@ -424,7 +497,9 @@ export function FlavorGraphScreen({
 
         {second !== null && bridges.length > 0 ? (
           <View className="gap-2">
-            <Text className="text-[10px] text-muted">可以用这些当桥梁：</Text>
+            <Text className="text-[10px] text-muted">
+              {tr('可以用这些当桥梁：', 'Recommended bridges:')}
+            </Text>
             {bridges.map((b) => (
               <View
                 key={b.ingredientId}
@@ -432,19 +507,25 @@ export function FlavorGraphScreen({
               >
                 <View className="flex-row items-center justify-between gap-2">
                   <Text className="flex-1 text-[12px] font-semibold text-ink" numberOfLines={1}>
-                    {b.name}
+                    {isEn ? (b.nameEn?.trim() || b.name) : b.name}
                   </Text>
                   <Mono className="text-[10px] text-spirit-forward">
-                    桥接 {(b.bridgeScore * 100).toFixed(0)}
+                    {isEn
+                      ? `Bridge ${(b.bridgeScore * 100).toFixed(0)}`
+                      : `桥接 ${(b.bridgeScore * 100).toFixed(0)}`}
                   </Mono>
                 </View>
-                <Text className="text-[10px] leading-4 text-soft">{b.reason}</Text>
+                <Text className="text-[10px] leading-4 text-soft">
+                  {isEn ? b.reasonEn : b.reason}
+                </Text>
                 {draft && !draftIds.has(b.ingredientId) ? (
                   <PressableRow
                     onPress={() => addDraftLine(b.ingredientId)}
                     className="h-8 self-start rounded-lg border border-spirit-forward/45 bg-spirit-forward/[0.12] px-3"
                   >
-                    <Text className="text-[10px] font-bold text-spirit-forward">加入配方</Text>
+                    <Text className="text-[10px] font-bold text-spirit-forward">
+                      {tr('加入配方', 'Add to Recipe')}
+                    </Text>
                   </PressableRow>
                 ) : null}
               </View>
@@ -452,16 +533,21 @@ export function FlavorGraphScreen({
           </View>
         ) : second !== null ? (
           <ScreenEmpty
-            title="找不到合适的桥接原料"
-            hint="这两样可能真的不搭，或者原料库的风味标签还不够全"
+            title={tr('找不到合适的桥接原料', 'No suitable bridges found')}
+            hint={tr(
+              '这两样可能真的不搭，或者原料库的风味标签还不够全',
+              'These two may clash directly, or more aroma tags are needed in the library.',
+            )}
             icon="✕"
           />
         ) : null}
       </GlassCard>
 
       <Text className="text-[10px] leading-4 text-faint">
-        数据出处：《The Flavor Bible》(Page & Dornenburg)、《The Flavor Matrix》(Briscione)、
-        Foodpairing.com 公开资料，以及食品科学文献中的香气化合物资料，在本地重新整理为结构化数据。
+        {tr(
+          '数据出处：《The Flavor Bible》(Page & Dornenburg)、《The Flavor Matrix》(Briscione)、Foodpairing.com 公开资料，以及食品科学文献中的香气化合物资料，在本地重新整理为结构化数据。',
+          'Sources: Structured locally from The Flavor Bible (Page & Dornenburg), The Flavor Matrix (Briscione), public Foodpairing references, and food-science aroma literature.',
+        )}
       </Text>
     </ScrollView>
   );
@@ -510,6 +596,9 @@ function PickerChip({
   disabled?: boolean;
   onPress: () => void;
 }): React.JSX.Element {
+  const { locale } = useI18n();
+  const primaryName = getIngredientName(ingredient, locale);
+  const subName = getIngredientSubName(ingredient, locale);
   return (
     <PressableRow
       onPress={onPress}
@@ -530,11 +619,11 @@ function PickerChip({
         )}
         numberOfLines={1}
       >
-        {ingredient.name}
+        {primaryName}
       </Text>
-      {ingredient.nameEn ? (
+      {subName ? (
         <Text className="text-[10px] text-dim" numberOfLines={1}>
-          {ingredient.nameEn}
+          {subName}
         </Text>
       ) : null}
     </PressableRow>
@@ -554,10 +643,10 @@ function makeSourceColors(
 }
 
 const VERDICT_LABELS = {
-  classic_pairing: { zh: '经典搭配' },
-  good_match: { zh: '搭配良好' },
-  experimental: { zh: '值得一试' },
-  clash: { zh: '容易打架' },
+  classic_pairing: { zh: '经典搭配', en: 'Classic Pairing' },
+  good_match: { zh: '搭配良好', en: 'Good Match' },
+  experimental: { zh: '值得一试', en: 'Experimental' },
+  clash: { zh: '容易打架', en: 'Likely Clash' },
 } as const;
 
 /**

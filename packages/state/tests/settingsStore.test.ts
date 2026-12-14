@@ -11,6 +11,7 @@ describe('useSettingsStore persistence & legacy migration', () => {
       settings: {
         schemaVersion: 1,
         themePreference: 'dark',
+        languagePreference: 'system',
         hmi: {
           keepScreenOn: 'auto',
           hapticsEnabled: true,
@@ -87,6 +88,7 @@ describe('useSettingsStore persistence & legacy migration', () => {
 
     const reset = await useSettingsStore.getState().resetSettings(kv);
     expect(reset.themePreference).toBe('dark');
+    expect(reset.languagePreference).toBe('system');
     expect(reset.hmi).toEqual({
       keepScreenOn: 'auto',
       hapticsEnabled: true,
@@ -94,5 +96,34 @@ describe('useSettingsStore persistence & legacy migration', () => {
       fontScale: 'md',
     });
     expect(await kv.getItem(LEGACY_THEME_STORAGE_KEY)).toBe('dark');
+  });
+
+  it('语言偏好持久化往返一致，旧版无 languagePreference 的设置默认回退为 system', async () => {
+    const kv = new MemoryKeyValueAdapter();
+    await kv.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 1,
+        themePreference: 'light',
+        hmi: {
+          keepScreenOn: 'auto',
+          hapticsEnabled: true,
+          density: 'comfortable',
+          fontScale: 'md',
+        },
+        updatedAt: '2026-12-14T00:00:00.000Z',
+      }),
+    );
+
+    const legacyLoaded = await useSettingsStore.getState().hydrate(kv);
+    expect(legacyLoaded.languagePreference).toBe('system');
+
+    await useSettingsStore.getState().setLanguagePreference('en', kv);
+    useSettingsStore.setState({ hydrated: false, _revision: 0 });
+    const reloaded = await useSettingsStore.getState().hydrate(kv);
+    expect(reloaded.languagePreference).toBe('en');
+
+    await useSettingsStore.getState().setLanguagePreference('zh', kv);
+    expect(useSettingsStore.getState().settings.languagePreference).toBe('zh');
   });
 });

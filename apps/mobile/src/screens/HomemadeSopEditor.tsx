@@ -21,11 +21,7 @@ import type {
   Recipe,
   SopStep,
 } from '@liquid/types';
-import {
-  CATEGORY_LABELS_ZH,
-  MODERN_TECHNIQUE_LABELS_ZH,
-  MODERN_TECHNIQUE_TYPES,
-} from '@liquid/types';
+import { MODERN_TECHNIQUE_TYPES } from '@liquid/types';
 import { useLiquidStore } from '@liquid/state';
 import { triggerHaptic, useKeepScreenOn } from '../native/barNative';
 import { BackBar } from '../ui/BackBar';
@@ -43,6 +39,14 @@ import {
   useGlow,
 } from '../ui/liquid';
 import { useThemeColors } from '../theme/ThemeProvider';
+import {
+  getCategoryLabel,
+  getIngredientName,
+  getModernTechniqueLabel,
+  getSeedSopName,
+  getSopStepDisplay,
+  useI18n,
+} from '../i18n';
 
 const EMPTY_COMPONENTS: readonly PrepComponent[] = [];
 const TIMER_PRESETS_SEC = [60, 180, 300, 900, 1800] as const;
@@ -148,6 +152,7 @@ export function HomemadeSopEditor({
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 } = {}): React.JSX.Element {
   const c = useThemeColors();
+  const { locale, isEn, tr } = useI18n();
   const glow = useGlow();
   const draft = useLiquidStore((s) => s.draft);
   const recipes = useLiquidStore((s) => s.recipes);
@@ -232,14 +237,22 @@ export function HomemadeSopEditor({
   const confirmExitExecution = useCallback(
     (afterExit?: () => void): boolean => {
       Alert.alert(
-        timerRunning ? '倒计时进行中' : '退出 SOP 执行模式？',
         timerRunning
-          ? '当前步骤计时器仍在运行，退出将停止计时并释放屏幕常亮，确定退出吗？'
-          : '退出将结束当前分步执行进度并释放屏幕常亮，确定退出吗？',
+          ? tr('倒计时进行中', 'Timer Running')
+          : tr('退出 SOP 执行模式？', 'Exit SOP Execution?'),
+        timerRunning
+          ? tr(
+              '当前步骤计时器仍在运行，退出将停止计时并释放屏幕常亮，确定退出吗？',
+              'A step timer is still running. Leaving will stop the timer and release keep-awake. Exit anyway?',
+            )
+          : tr(
+              '退出将结束当前分步执行进度并释放屏幕常亮，确定退出吗？',
+              'Leaving will end this execution session and release keep-awake. Exit anyway?',
+            ),
         [
-          { text: '继续执行', style: 'cancel' },
+          { text: tr('继续执行', 'Continue'), style: 'cancel' },
           {
-            text: '退出执行',
+            text: tr('退出执行', 'Exit'),
             style: 'destructive',
             onPress: () => {
               stopExecution();
@@ -250,7 +263,7 @@ export function HomemadeSopEditor({
       );
       return true;
     },
-    [timerRunning, stopExecution],
+    [timerRunning, stopExecution, tr],
   );
 
   const index = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
@@ -287,34 +300,41 @@ export function HomemadeSopEditor({
         leaveAction?.();
         return false;
       }
-      Alert.alert('未保存的修改', '当前 SOP 有尚未保存的修改，离开前是否保存？', [
-        { text: '继续编辑', style: 'cancel' },
-        {
-          text: '放弃修改',
-          style: 'destructive',
-          onPress: () => {
-            revertDraft();
-            leaveAction?.();
-          },
-        },
-        {
-          text: '保存并返回',
-          onPress: () => {
-            void (async () => {
-              setSaving(true);
-              try {
-                await saveDraft();
-              } finally {
-                setSaving(false);
-              }
+      Alert.alert(
+        tr('未保存的修改', 'Unsaved changes'),
+        tr(
+          '当前 SOP 有尚未保存的修改，离开前是否保存？',
+          'This SOP has unsaved changes. Save before leaving?',
+        ),
+        [
+          { text: tr('继续编辑', 'Keep editing'), style: 'cancel' },
+          {
+            text: tr('放弃修改', 'Discard'),
+            style: 'destructive',
+            onPress: () => {
+              revertDraft();
               leaveAction?.();
-            })();
+            },
           },
-        },
-      ]);
+          {
+            text: tr('保存并返回', 'Save & leave'),
+            onPress: () => {
+              void (async () => {
+                setSaving(true);
+                try {
+                  await saveDraft();
+                } finally {
+                  setSaving(false);
+                }
+                leaveAction?.();
+              })();
+            },
+          },
+        ],
+      );
       return true;
     },
-    [saving, isDirty, revertDraft, saveDraft],
+    [saving, isDirty, revertDraft, saveDraft, tr],
   );
 
   useEffect(() => {
@@ -362,12 +382,17 @@ export function HomemadeSopEditor({
         {backLabel !== undefined && onBack !== undefined ? (
           <BackBar label={backLabel} onBack={onBack} />
         ) : null}
-        <ScreenEmpty title="没有选中 SOP" hint="从配方库的「自制原料 SOP」里选一条。" icon="◇" />
+        <ScreenEmpty
+          title={tr('没有选中 SOP', 'No SOP Selected')}
+          hint={tr('从配方库的「自制原料 SOP」里选一条。', 'Select one from the Homemade SOP list.')}
+          icon="◇"
+        />
       </View>
     );
   }
 
   const steps = resolvedSteps;
+  const sopDisplayName = getSeedSopName(draft.name, locale);
 
   const update = (next: Partial<Recipe>): void => {
     setDraft({ ...draft, ...next });
@@ -457,13 +482,13 @@ export function HomemadeSopEditor({
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, gap: 16 }}
         >
           <BackBar
-            label="退出执行"
-            title={draft.name}
+            label={tr('退出执行', 'Exit')}
+            title={sopDisplayName}
             onBack={() => void confirmExitExecution()}
           />
 
           <View className="flex-row items-center justify-between">
-            <Eyebrow>SOP Execution · 屏幕常亮已启用</Eyebrow>
+            <Eyebrow>{tr('SOP Execution · 屏幕常亮已启用', 'SOP Execution · Keep Awake On')}</Eyebrow>
             <Mono className="text-[13px] font-bold text-accent">
               {steps.length > 0 ? `${execStepIdx + 1} / ${steps.length}` : '0 / 0'}
             </Mono>
@@ -473,19 +498,21 @@ export function HomemadeSopEditor({
             <GlassCard className="gap-4">
               <View className="flex-row flex-wrap items-center justify-between gap-2">
                 <Text className="text-[12px] font-bold text-accent">
-                  第 {execStepIdx + 1} 步
+                  {isEn ? `Step ${execStepIdx + 1}` : `第 ${execStepIdx + 1} 步`}
                 </Text>
                 {activeStep.techniqueType ? (
                   <View className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1">
                     <Text className="text-[11px] font-semibold text-accent">
-                      {MODERN_TECHNIQUE_LABELS_ZH[activeStep.techniqueType]}
+                      {getModernTechniqueLabel(activeStep.techniqueType, locale)}
                     </Text>
                   </View>
                 ) : null}
               </View>
 
               <Text className="text-[20px] font-bold leading-8 text-ink">
-                {activeStep.title || '（该步骤未填写内容）'}
+                {activeStep.title
+                  ? getSopStepDisplay(activeStep.title, locale)
+                  : tr('（该步骤未填写内容）', '(No step description)')}
               </Text>
 
               {params &&
@@ -496,7 +523,7 @@ export function HomemadeSopEditor({
                 <View className="flex-row flex-wrap gap-2">
                   {params.temperatureCelsius !== undefined ? (
                     <View className="rounded-xl border border-too-sweet/40 bg-too-sweet/10 px-3 py-2">
-                      <Text className="text-[10px] text-dim">目标温度</Text>
+                      <Text className="text-[10px] text-dim">{tr('目标温度', 'Target Temp')}</Text>
                       <Mono className="text-[16px] font-bold text-too-sweet">
                         {params.temperatureCelsius} ℃
                       </Mono>
@@ -504,7 +531,7 @@ export function HomemadeSopEditor({
                   ) : null}
                   {params.durationSeconds !== undefined ? (
                     <View className="rounded-xl border border-balanced/40 bg-balanced/10 px-3 py-2">
-                      <Text className="text-[10px] text-dim">工艺时长</Text>
+                      <Text className="text-[10px] text-dim">{tr('工艺时长', 'Duration')}</Text>
                       <Mono className="text-[16px] font-bold text-balanced">
                         {formatCountdown(params.durationSeconds)}
                       </Mono>
@@ -512,7 +539,7 @@ export function HomemadeSopEditor({
                   ) : null}
                   {params.pressureBar !== undefined ? (
                     <View className="rounded-xl border border-accent/40 bg-accent/10 px-3 py-2">
-                      <Text className="text-[10px] text-dim">工作压力</Text>
+                      <Text className="text-[10px] text-dim">{tr('工作压力', 'Pressure')}</Text>
                       <Mono className="text-[16px] font-bold text-accent">
                         {params.pressureBar} bar
                       </Mono>
@@ -520,7 +547,7 @@ export function HomemadeSopEditor({
                   ) : null}
                   {params.rpm !== undefined ? (
                     <View className="rounded-xl border border-spirit-forward/40 bg-spirit-forward/10 px-3 py-2">
-                      <Text className="text-[10px] text-dim">离心转速</Text>
+                      <Text className="text-[10px] text-dim">{tr('离心转速', 'Centrifuge')}</Text>
                       <Mono className="text-[16px] font-bold text-spirit-forward">
                         {params.rpm} RPM
                       </Mono>
@@ -531,7 +558,9 @@ export function HomemadeSopEditor({
 
               {activeStep.filtrationSpec ? (
                 <View className="rounded-xl border border-veil/10 bg-veil/[0.03] px-3.5 py-2.5">
-                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">过滤耗材标准</Text>
+                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">
+                    {tr('过滤耗材标准', 'Filtration Spec')}
+                  </Text>
                   <Text className="mt-1 text-[13px] font-medium text-ink">
                     {activeStep.filtrationSpec}
                   </Text>
@@ -539,15 +568,21 @@ export function HomemadeSopEditor({
               ) : null}
             </GlassCard>
           ) : (
-            <ScreenEmpty title="暂无工序步骤" hint="请先在编辑模式下添加至少一步工序。" icon="◇" />
+            <ScreenEmpty
+              title={tr('暂无工序步骤', 'No Procedure Steps')}
+              hint={tr('请先在编辑模式下添加至少一步工序。', 'Add at least one step in edit mode first.')}
+              icon="◇"
+            />
           )}
 
           {/* 吧台工艺倒计时器（48dp+ 盲操热区 + tabular-nums） */}
           <GlassCard className="gap-4">
             <View className="flex-row items-center justify-between">
-              <Eyebrow>工艺计时器</Eyebrow>
+              <Eyebrow>{tr('工艺计时器', 'Process Timer')}</Eyebrow>
               {timerDoneBanner ? (
-                <Text className="text-[12px] font-bold text-balanced">✓ 计时结束</Text>
+                <Text className="text-[12px] font-bold text-balanced">
+                  {tr('✓ 计时结束', '✓ Timer Done')}
+                </Text>
               ) : null}
             </View>
 
@@ -597,7 +632,7 @@ export function HomemadeSopEditor({
                 )}
               >
                 <Text className="text-[15px] font-bold text-on-accent">
-                  {timerRunning ? '暂停计时' : '开始计时'}
+                  {timerRunning ? tr('暂停计时', 'Pause') : tr('开始计时', 'Start Timer')}
                 </Text>
               </PressableRow>
               <PressableRow
@@ -610,17 +645,21 @@ export function HomemadeSopEditor({
                 accessibilityRole="button"
                 className="h-[52px] min-w-[88px] items-center justify-center rounded-2xl border border-veil/15 bg-veil/[0.04] px-4"
               >
-                <Text className="text-[14px] font-semibold text-muted">重置</Text>
+                <Text className="text-[14px] font-semibold text-muted">{tr('重置', 'Reset')}</Text>
               </PressableRow>
             </View>
           </GlassCard>
 
           {draft.storageCondition || draft.shelfLifeDays ? (
             <GlassCard className="gap-1.5">
-              <Eyebrow>成品储存标准</Eyebrow>
+              <Eyebrow>{tr('成品储存标准', 'Storage Standard')}</Eyebrow>
               <Text className="text-[13px] text-soft">
-                {draft.storageCondition || '建议密封冷藏保存'}
-                {draft.shelfLifeDays ? ` · 保质期 ${draft.shelfLifeDays} 天` : ''}
+                {draft.storageCondition || tr('建议密封冷藏保存', 'Store sealed and refrigerated')}
+                {draft.shelfLifeDays
+                  ? isEn
+                    ? ` · Shelf life ${draft.shelfLifeDays} d`
+                    : ` · 保质期 ${draft.shelfLifeDays} 天`
+                  : ''}
               </Text>
             </GlassCard>
           ) : null}
@@ -637,7 +676,9 @@ export function HomemadeSopEditor({
               execStepIdx <= 0 && 'opacity-40',
             )}
           >
-            <Text className="text-[14px] font-semibold text-muted">← 上一步</Text>
+            <Text className="text-[14px] font-semibold text-muted">
+              {tr('← 上一步', '← Previous')}
+            </Text>
           </PressableRow>
 
           <PressableRow
@@ -654,7 +695,7 @@ export function HomemadeSopEditor({
             className="h-[52px] flex-[1.5] items-center justify-center rounded-2xl bg-balanced"
           >
             <Text className="text-[15px] font-bold text-on-accent">
-              {isLastStep ? '✓ 完成 SOP' : '下一步 →'}
+              {isLastStep ? tr('✓ 完成 SOP', '✓ Finish SOP') : tr('下一步 →', 'Next →')}
             </Text>
           </PressableRow>
         </View>
@@ -669,14 +710,17 @@ export function HomemadeSopEditor({
       keyboardShouldPersistTaps="handled"
     >
       {backLabel !== undefined && onBack !== undefined ? (
-        <BackBar label={backLabel} title={draft.name} onBack={() => void confirmOrLeave(onBack)} />
+        <BackBar label={backLabel} title={sopDisplayName} onBack={() => void confirmOrLeave(onBack)} />
       ) : null}
 
       <View className="gap-1.5">
         <Eyebrow>Homemade Component · SOP</Eyebrow>
-        <Text className="text-[26px] font-bold tracking-tight text-ink">{draft.name}</Text>
+        <Text className="text-[26px] font-bold tracking-tight text-ink">{sopDisplayName}</Text>
         <Text className="text-[11px] text-muted">
-          自制原料与现代工艺 SOP · 非成品酒，支持分步计时与屏幕常亮执行
+          {tr(
+            '自制原料与现代工艺 SOP · 非成品酒，支持分步计时与屏幕常亮执行',
+            'Homemade prep & modern process SOP · Supports step-by-step timer with keep-awake',
+          )}
         </Text>
       </View>
 
@@ -689,22 +733,25 @@ export function HomemadeSopEditor({
             className="h-[52px] items-center justify-center rounded-2xl bg-balanced"
           >
             <Text className="text-[15px] font-bold text-on-accent">
-              ▶ 进入吧台分步执行模式（屏幕常亮 + 计时器）
+              {tr(
+                '▶ 进入吧台分步执行模式（屏幕常亮 + 计时器）',
+                '▶ Start Step-by-Step Execution (Keep Awake + Timer)',
+              )}
             </Text>
           </PressableRow>
         </View>
       ) : null}
 
       <GlassCard className="gap-4">
-        <Eyebrow>基本信息</Eyebrow>
+        <Eyebrow>{tr('基本信息', 'Basic Info')}</Eyebrow>
         <View className="gap-2">
           <Text className="text-[10px] font-semibold uppercase tracking-[1.6px] text-dim">
-            SOP 名称
+            {tr('SOP 名称', 'SOP Name')}
           </Text>
           <TextInput
             value={draft.name}
             onChangeText={(name) => update({ name })}
-            placeholder="例如：SOP：香茅糖浆（1 L）"
+            placeholder={tr('例如：SOP：香茅糖浆（1 L）', 'e.g. SOP: Lemongrass Syrup (1 L)')}
             placeholderTextColor={c.faint}
             selectionColor={c.accent}
             className="h-12 rounded-xl border border-veil/10 bg-veil/[0.03] px-4 text-[15px] text-ink"
@@ -712,33 +759,33 @@ export function HomemadeSopEditor({
         </View>
         <View className="flex-row gap-3">
           <NumericField
-            label="产出量"
+            label={tr('产出量', 'Batch Yield')}
             value={draft.yieldMl ?? 0}
             onChange={(v) => update({ yieldMl: v })}
             min={0}
             max={50000}
             step={50}
             unit="ml"
-            hint="这一锅大概能做多少，备料时按它缩放"
+            hint={tr('这一锅大概能做多少，备料时按它缩放', 'Approx. batch yield for scaling')}
           />
           <NumericField
-            label="保质期"
+            label={tr('保质期', 'Shelf Life')}
             value={draft.shelfLifeDays ?? 0}
             onChange={(v) => update({ shelfLifeDays: v })}
             min={0}
             max={730}
             step={1}
-            unit="天"
+            unit={tr('天', 'd')}
           />
         </View>
         <View className="gap-2">
           <Text className="text-[10px] font-semibold uppercase tracking-[1.6px] text-dim">
-            储存温度与避光要求
+            {tr('储存温度与避光要求', 'Storage Condition')}
           </Text>
           <TextInput
             value={draft.storageCondition ?? ''}
             onChangeText={(storageCondition) => update({ storageCondition })}
-            placeholder="例如：2–4 ℃ 避光冷藏密封"
+            placeholder={tr('例如：2–4 ℃ 避光冷藏密封', 'e.g. Sealed, 2–4 °C, away from light')}
             placeholderTextColor={c.faint}
             selectionColor={c.accent}
             className="h-12 rounded-xl border border-veil/10 bg-veil/[0.03] px-4 text-[14px] text-ink"
@@ -749,16 +796,21 @@ export function HomemadeSopEditor({
       {/* —— 成分 —— */}
       <GlassCard className="gap-4">
         <View className="gap-1">
-          <Eyebrow>成分 · {comps.length} 项</Eyebrow>
+          <Eyebrow>{isEn ? `Components · ${comps.length}` : `成分 · ${comps.length} 项`}</Eyebrow>
           <Text className="text-[10px] leading-4 text-muted">
-            固体按克称，液体按毫升量。每项均可切换单位或删除。
+            {tr(
+              '固体按克称，液体按毫升量。每项均可切换单位或删除。',
+              'Weigh solids in grams and measure liquids in ml. Toggle units or remove any row.',
+            )}
           </Text>
         </View>
 
         <DashedLine />
 
         {comps.length === 0 ? (
-          <Text className="text-[11px] text-dim">还没有成分。点下面的「＋ 添加成分」。</Text>
+          <Text className="text-[11px] text-dim">
+            {tr('还没有成分。点下面的「＋ 添加成分」。', 'No components yet. Tap "+ Add Component" below.')}
+          </Text>
         ) : (
           comps.map((comp, i) => {
             const ing = index.get(comp.ingredientId);
@@ -771,10 +823,12 @@ export function HomemadeSopEditor({
                 <View className="flex-row items-center justify-between gap-2">
                   <View className="flex-1 gap-0.5">
                     <Text className="text-[15px] font-semibold text-ink">
-                      {ing?.name ?? comp.ingredientId}
+                      {ing ? getIngredientName(ing, locale) : comp.ingredientId}
                     </Text>
                     <Text className="text-[10px] text-dim">
-                      {ing ? CATEGORY_LABELS_ZH[ing.category as ComponentCategory] : '原料已删除'}
+                      {ing
+                        ? getCategoryLabel(ing.category as ComponentCategory, locale)
+                        : tr('原料已删除', 'Deleted ingredient')}
                     </Text>
                   </View>
                   <PressableRow
@@ -783,7 +837,7 @@ export function HomemadeSopEditor({
                     className="h-12 items-center justify-center rounded-xl border border-accent/40 bg-accent/[0.08] px-3"
                   >
                     <Text className="text-[11px] font-bold text-accent">
-                      {isGram ? '按克 (g)' : '按毫升 (ml)'}
+                      {isGram ? tr('按克 (g)', 'Grams (g)') : tr('按毫升 (ml)', 'Volume (ml)')}
                     </Text>
                   </PressableRow>
                   <PressableRow
@@ -791,11 +845,13 @@ export function HomemadeSopEditor({
                     accessibilityRole="button"
                     className="h-12 items-center justify-center rounded-xl border border-too-sour/35 px-3"
                   >
-                    <Text className="text-[11px] font-semibold text-too-sour/90">移除</Text>
+                    <Text className="text-[11px] font-semibold text-too-sour/90">
+                      {tr('移除', 'Remove')}
+                    </Text>
                   </PressableRow>
                 </View>
                 <NumericField
-                  label={isGram ? '投料重量' : '投料体积'}
+                  label={isGram ? tr('投料重量', 'Weight') : tr('投料体积', 'Volume')}
                   value={isGram ? (comp.massG ?? 0) : (comp.volumeMl ?? 0)}
                   onChange={(v) => setAmount(i, v)}
                   min={0}
@@ -813,11 +869,14 @@ export function HomemadeSopEditor({
             <SearchInput
               value={addQuery}
               onChangeText={setAddQuery}
-              placeholder="搜名称或英文名，如「糖」「水」"
+              placeholder={tr('搜名称或英文名，如「糖」「水」', 'Search ingredients, e.g. sugar, water')}
             />
             {candidates.length === 0 ? (
               <Text className="text-[10px] leading-4 text-dim">
-                没有匹配的原料。需要新原料的话，去「原料」页新建一条。
+                {tr(
+                  '没有匹配的原料。需要新原料的话，去「原料」页新建一条。',
+                  'No matching ingredients. Create new ones in the Library tab.',
+                )}
               </Text>
             ) : (
               candidates.map((ing) => (
@@ -826,14 +885,18 @@ export function HomemadeSopEditor({
                   className="flex-row items-center justify-between gap-3 border-b border-veil/5 py-2"
                 >
                   <View className="flex-1 gap-0.5">
-                    <Text className="text-[13px] font-semibold text-ink">{ing.name}</Text>
-                    <Text className="text-[10px] text-dim">{CATEGORY_LABELS_ZH[ing.category]}</Text>
+                    <Text className="text-[13px] font-semibold text-ink">
+                      {getIngredientName(ing, locale)}
+                    </Text>
+                    <Text className="text-[10px] text-dim">
+                      {getCategoryLabel(ing.category, locale)}
+                    </Text>
                   </View>
                   <PressableRow
                     onPress={() => addComponent(ing.id)}
                     className="rounded-lg border border-accent/40 px-3 py-1.5"
                   >
-                    <Text className="text-[11px] font-semibold text-accent">添加</Text>
+                    <Text className="text-[11px] font-semibold text-accent">{tr('添加', 'Add')}</Text>
                   </PressableRow>
                 </View>
               ))
@@ -842,7 +905,9 @@ export function HomemadeSopEditor({
               onPress={() => setAdding(false)}
               className="h-10 items-center justify-center rounded-xl border border-veil/10"
             >
-              <Text className="text-[11px] font-semibold text-muted">收起列表</Text>
+              <Text className="text-[11px] font-semibold text-muted">
+                {tr('收起列表', 'Close List')}
+              </Text>
             </PressableRow>
           </View>
         ) : (
@@ -850,7 +915,9 @@ export function HomemadeSopEditor({
             onPress={() => setAdding(true)}
             className="h-11 items-center justify-center rounded-xl border border-dashed border-veil/15 bg-veil/[0.02]"
           >
-            <Text className="text-[12px] font-semibold text-muted">＋ 添加成分</Text>
+            <Text className="text-[12px] font-semibold text-muted">
+              {tr('＋ 添加成分', '+ Add Component')}
+            </Text>
           </PressableRow>
         )}
       </GlassCard>
@@ -858,16 +925,21 @@ export function HomemadeSopEditor({
       {/* —— 工序 —— */}
       <GlassCard className="gap-4">
         <View className="gap-1">
-          <Eyebrow>制作工序 · {steps.length} 步</Eyebrow>
+          <Eyebrow>{isEn ? `Procedure · ${steps.length} steps` : `制作工序 · ${steps.length} 步`}</Eyebrow>
           <Text className="text-[10px] leading-4 text-muted">
-            一步一条，按顺序执行。温度与时间建议写在对应的那一步里。
+            {tr(
+              '一步一条，按顺序执行。温度与时间建议写在对应的那一步里。',
+              'One action per step in order. Add temperatures and timings in critical params.',
+            )}
           </Text>
         </View>
 
         <DashedLine />
 
         {steps.length === 0 ? (
-          <Text className="text-[11px] text-dim">还没有工序。点下面的「＋ 添加一步」。</Text>
+          <Text className="text-[11px] text-dim">
+            {tr('还没有工序。点下面的「＋ 添加一步」。', 'No steps yet. Tap "+ Add Step" below.')}
+          </Text>
         ) : (
           steps.map((s, i) => {
             const isExpanded = expandedStepIdx === i;
@@ -876,14 +948,15 @@ export function HomemadeSopEditor({
               <View key={`step-${i}`} className="gap-3 rounded-xl border border-veil/10 bg-veil/[0.02] p-3.5">
                 <View className="flex-row items-center gap-2">
                   <Text className="flex-1 text-[12px] font-bold text-accent">
-                    第 {i + 1} 步{s.techniqueType ? ` · ${MODERN_TECHNIQUE_LABELS_ZH[s.techniqueType]}` : ''}
+                    {isEn ? `Step ${i + 1}` : `第 ${i + 1} 步`}
+                    {s.techniqueType ? ` · ${getModernTechniqueLabel(s.techniqueType, locale)}` : ''}
                   </Text>
                   <PressableRow
                     onPress={() => setExpandedStepIdx(isExpanded ? null : i)}
                     className="h-12 items-center justify-center rounded-xl border border-accent/30 bg-accent/[0.06] px-3"
                   >
                     <Text className="text-[11px] font-semibold text-accent">
-                      {isExpanded ? '收起参数' : '工艺参数'}
+                      {isExpanded ? tr('收起参数', 'Hide Params') : tr('工艺参数', 'Params')}
                     </Text>
                   </PressableRow>
                   <PressableRow
@@ -902,7 +975,9 @@ export function HomemadeSopEditor({
                     onPress={() => removeStep(i)}
                     className="h-12 items-center justify-center rounded-xl border border-too-sour/35 px-3"
                   >
-                    <Text className="text-[11px] font-semibold text-too-sour/90">删除</Text>
+                    <Text className="text-[11px] font-semibold text-too-sour/90">
+                      {tr('删除', 'Delete')}
+                    </Text>
                   </PressableRow>
                 </View>
 
@@ -910,7 +985,10 @@ export function HomemadeSopEditor({
                   value={s.title}
                   onChangeText={(t) => patchStepTitle(i, t)}
                   multiline
-                  placeholder="例如：水烧至刚沸后离火 / 4℃ 冷藏凝结后双层咖啡滤纸过滤"
+                  placeholder={tr(
+                    '例如：水烧至刚沸后离火 / 4℃ 冷藏凝结后双层咖啡滤纸过滤',
+                    'e.g. Bring water just to a boil / Chill to 4°C then strain through coffee filters',
+                  )}
                   placeholderTextColor={c.faint}
                   selectionColor={c.accent}
                   className="min-h-[64px] rounded-xl border border-veil/10 bg-veil/[0.03] px-3 py-2.5 text-[13px] leading-5 text-ink"
@@ -919,13 +997,13 @@ export function HomemadeSopEditor({
                 {isExpanded ? (
                   <View className="gap-3 rounded-xl border border-veil/10 bg-veil/[0.02] p-3">
                     <Text className="text-[10px] font-semibold uppercase tracking-[1.4px] text-dim">
-                      现代工艺类型
+                      {tr('现代工艺类型', 'Modern Technique')}
                     </Text>
                     <View className="flex-row flex-wrap gap-2">
                       {MODERN_TECHNIQUE_TYPES.map((tech: ModernTechniqueType) => (
                         <Pill
                           key={tech}
-                          label={MODERN_TECHNIQUE_LABELS_ZH[tech]}
+                          label={getModernTechniqueLabel(tech, locale)}
                           active={s.techniqueType === tech}
                           onPress={() => patchStepMeta(i, { techniqueType: tech })}
                         />
@@ -934,7 +1012,7 @@ export function HomemadeSopEditor({
 
                     <View className="flex-row gap-2">
                       <NumericField
-                        label="温度"
+                        label={tr('温度', 'Temp')}
                         value={cp.temperatureCelsius ?? 0}
                         onChange={(v) =>
                           patchStepMeta(i, {
@@ -947,7 +1025,7 @@ export function HomemadeSopEditor({
                         unit="℃"
                       />
                       <NumericField
-                        label="时长"
+                        label={tr('时长', 'Duration')}
                         value={cp.durationSeconds ?? 0}
                         onChange={(v) =>
                           patchStepMeta(i, {
@@ -963,7 +1041,7 @@ export function HomemadeSopEditor({
 
                     <View className="flex-row gap-2">
                       <NumericField
-                        label="压力"
+                        label={tr('压力', 'Pressure')}
                         value={cp.pressureBar ?? 0}
                         onChange={(v) =>
                           patchStepMeta(i, {
@@ -976,7 +1054,7 @@ export function HomemadeSopEditor({
                         unit="bar"
                       />
                       <NumericField
-                        label="离心转速"
+                        label={tr('离心转速', 'Centrifuge')}
                         value={cp.rpm ?? 0}
                         onChange={(v) =>
                           patchStepMeta(i, {
@@ -992,12 +1070,15 @@ export function HomemadeSopEditor({
 
                     <View className="gap-1.5">
                       <Text className="text-[10px] font-semibold uppercase tracking-[1.4px] text-dim">
-                        过滤耗材标准
+                        {tr('过滤耗材标准', 'Filtration Spec')}
                       </Text>
                       <TextInput
                         value={s.filtrationSpec ?? ''}
                         onChangeText={(filtrationSpec) => patchStepMeta(i, { filtrationSpec })}
-                        placeholder="例如：100目滤网初滤 -> 咖啡滤纸精滤"
+                        placeholder={tr(
+                          '例如：100目滤网初滤 -> 咖啡滤纸精滤',
+                          'e.g. 100-mesh strainer -> coffee filter',
+                        )}
                         placeholderTextColor={c.faint}
                         selectionColor={c.accent}
                         className="h-12 rounded-xl border border-veil/10 bg-veil/[0.03] px-3 text-[13px] text-ink"
@@ -1014,17 +1095,22 @@ export function HomemadeSopEditor({
           onPress={addStep}
           className="h-12 items-center justify-center rounded-xl border border-dashed border-veil/15 bg-veil/[0.02]"
         >
-          <Text className="text-[12px] font-semibold text-muted">＋ 添加一步</Text>
+          <Text className="text-[12px] font-semibold text-muted">
+            {tr('＋ 添加一步', '+ Add Step')}
+          </Text>
         </PressableRow>
       </GlassCard>
 
       <GlassCard className="gap-3">
-        <Eyebrow>备注</Eyebrow>
+        <Eyebrow>{tr('备注', 'Notes')}</Eyebrow>
         <TextInput
           value={draft.notes ?? ''}
           onChangeText={(notes) => update({ notes })}
           multiline
-          placeholder="例如：这是默认比例，想更耐稀释就改做 2:1"
+          placeholder={tr(
+            '例如：这是默认比例，想更耐稀释就改做 2:1',
+            'e.g. Baseline 1:1 ratio; use 2:1 for stronger dilution resistance',
+          )}
           placeholderTextColor={c.faint}
           selectionColor={c.accent}
           className="min-h-[72px] rounded-xl border border-veil/10 bg-veil/[0.03] px-3 py-2.5 text-[13px] leading-5 text-ink"
@@ -1043,7 +1129,7 @@ export function HomemadeSopEditor({
             )}
           >
             <Text className="text-[15px] font-bold text-on-accent">
-              {saving ? '保存中…' : '保存 SOP'}
+              {saving ? tr('保存中…', 'Saving…') : tr('保存 SOP', 'Save SOP')}
             </Text>
           </PressableRow>
         </View>
@@ -1056,7 +1142,9 @@ export function HomemadeSopEditor({
             saving && 'opacity-60',
           )}
         >
-          <Text className="text-[13px] font-semibold text-muted">放弃修改</Text>
+          <Text className="text-[13px] font-semibold text-muted">
+            {tr('放弃修改', 'Discard Changes')}
+          </Text>
         </PressableRow>
       </View>
     </ScrollView>

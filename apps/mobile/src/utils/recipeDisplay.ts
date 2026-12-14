@@ -12,7 +12,9 @@ import type {
   AromaTagDefinition,
   IngredientIndex,
   Recipe,
+  ResolvedLocale,
 } from '@liquid/types';
+import { getIngredientName, getSeedSopName } from '../i18n/display';
 
 export interface BilingualTitle {
   primary: string;
@@ -46,11 +48,27 @@ function isMeaningfulEnglishSubtitle(text: string): boolean {
 
 /**
  * 将「Daiquiri 大吉利」「Peninsula（香茅大吉利）」「尼格罗尼 (Negroni)」等命名
- * 拆分为中文主名与英文副名；纯中文或纯英文则保持原样不强拆。
+ * 按当前语言拆分为主名与副名；纯中文或纯英文则保持原样不强拆。
+ *
+ * - 中文模式（'zh'）：中文主名 + 英文副名
+ * - 英文模式（'en'）：英文主名（去除冗余中文副名；内置 SOP 自动映射到自然英文标题）
  */
-export function splitBilingualRecipeName(rawName: string): BilingualTitle {
+export function splitBilingualRecipeName(
+  rawName: string,
+  locale: ResolvedLocale = 'zh',
+): BilingualTitle {
   const name = rawName.trim();
-  if (!name) return { primary: '未命名配方', secondary: null };
+  if (!name) {
+    return { primary: locale === 'en' ? 'Untitled Recipe' : '未命名配方', secondary: null };
+  }
+
+  if (locale === 'en') {
+    const seedSop = getSeedSopName(name, 'en');
+    if (seedSop !== name) {
+      return { primary: seedSop, secondary: null };
+    }
+  }
+
   if (!CJK_RE.test(name) || !LATIN_WORD_RE.test(name)) {
     return { primary: name, secondary: null };
   }
@@ -61,10 +79,14 @@ export function splitBilingualRecipeName(rawName: string): BilingualTitle {
     const outer = parenMatch[1]!.trim();
     const inner = parenMatch[2]!.trim();
     if (CJK_RE.test(inner) && isMeaningfulEnglishSubtitle(outer)) {
-      return { primary: inner, secondary: outer };
+      return locale === 'en'
+        ? { primary: outer, secondary: null }
+        : { primary: inner, secondary: outer };
     }
     if (CJK_RE.test(outer) && isMeaningfulEnglishSubtitle(inner)) {
-      return { primary: outer, secondary: inner };
+      return locale === 'en'
+        ? { primary: inner, secondary: null }
+        : { primary: outer, secondary: inner };
     }
   }
 
@@ -76,7 +98,9 @@ export function splitBilingualRecipeName(rawName: string): BilingualTitle {
     const enPart = enFirstMatch[1]!.trim();
     const zhPart = enFirstMatch[2]!.trim();
     if (isMeaningfulEnglishSubtitle(enPart) && CJK_RE.test(zhPart)) {
-      return { primary: zhPart, secondary: enPart };
+      return locale === 'en'
+        ? { primary: enPart, secondary: null }
+        : { primary: zhPart, secondary: enPart };
     }
   }
 
@@ -88,7 +112,9 @@ export function splitBilingualRecipeName(rawName: string): BilingualTitle {
     const zhPart = zhFirstMatch[1]!.trim();
     const enPart = zhFirstMatch[2]!.trim();
     if (CJK_RE.test(zhPart) && isMeaningfulEnglishSubtitle(enPart)) {
-      return { primary: zhPart, secondary: enPart };
+      return locale === 'en'
+        ? { primary: enPart, secondary: null }
+        : { primary: zhPart, secondary: enPart };
     }
   }
 
@@ -102,8 +128,9 @@ export function splitBilingualRecipeName(rawName: string): BilingualTitle {
 export function extractBaseSpiritLabel(
   recipe: Recipe,
   ingredientById: IngredientIndex,
+  locale: ResolvedLocale = 'zh',
 ): string {
-  if (recipe.lines.length === 0) return '待投料';
+  if (recipe.lines.length === 0) return locale === 'en' ? 'No ingredients' : '待投料';
 
   let bestSpirit: { name: string; volume: number } | null = null;
   let bestAlcoholic: { name: string; volume: number } | null = null;
@@ -112,7 +139,8 @@ export function extractBaseSpiritLabel(
   for (const line of recipe.lines) {
     const ing = ingredientById.get(line.ingredientId);
     if (!ing) continue;
-    const shortName = ing.name.split(/[（(]/)[0]?.trim() || ing.name;
+    const rawName = getIngredientName(ing, locale);
+    const shortName = rawName.split(/[（(]/)[0]?.trim() || rawName;
     if (firstResolved === null) firstResolved = shortName;
 
     if (ing.category === 'spirit') {
@@ -127,7 +155,12 @@ export function extractBaseSpiritLabel(
     }
   }
 
-  return bestSpirit?.name ?? bestAlcoholic?.name ?? firstResolved ?? '无酒精';
+  return (
+    bestSpirit?.name ??
+    bestAlcoholic?.name ??
+    firstResolved ??
+    (locale === 'en' ? 'Non-alcoholic' : '无酒精')
+  );
 }
 
 /**
@@ -137,6 +170,7 @@ export function collectRecipeFlavorTags(
   recipe: Recipe,
   ingredientById: IngredientIndex,
   tagRegistry: ReadonlyMap<string, AromaTagDefinition>,
+  locale: ResolvedLocale = 'zh',
 ): RecipeFlavorBadge[] {
   const seen = new Set<string>();
   const out: RecipeFlavorBadge[] = [];
@@ -148,7 +182,7 @@ export function collectRecipeFlavorTags(
     const def = tagRegistry.get(id);
     out.push({
       id,
-      label: def?.zh ?? id,
+      label: locale === 'en' ? (def?.en ?? def?.zh ?? id) : (def?.zh ?? id),
       family: def?.family,
     });
   };
@@ -174,6 +208,7 @@ export function collectLinkedPrepSops(
   recipe: Recipe,
   ingredientById: IngredientIndex,
   recipeIndex: ReadonlyMap<string, Recipe>,
+  locale: ResolvedLocale = 'zh',
 ): LinkedPrepSop[] {
   const seen = new Set<string>();
   const out: LinkedPrepSop[] = [];
@@ -184,7 +219,11 @@ export function collectLinkedPrepSops(
     seen.add(key);
     out.push({
       key,
-      label: sop?.name ?? '关联工艺 SOP',
+      label: sop
+        ? getSeedSopName(sop.name, locale)
+        : locale === 'en'
+          ? 'Linked Process SOP'
+          : '关联工艺 SOP',
       sopRecipeId: sop?.id,
       kind: 'process',
     });
@@ -199,7 +238,7 @@ export function collectLinkedPrepSops(
     seen.add(key);
     out.push({
       key,
-      label: ing.name,
+      label: getIngredientName(ing, locale),
       sopRecipeId: linkedSop?.id,
       kind: 'ingredient',
     });

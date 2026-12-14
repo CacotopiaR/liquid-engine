@@ -10,6 +10,8 @@ import type {
   HmiSettings,
   HmiVisualMetrics,
   KeepScreenOnPolicy,
+  LanguagePreference,
+  ResolvedLocale,
   ResolvedThemeMode,
   SettingsPatch,
   SettingsState,
@@ -33,6 +35,49 @@ export function isResolvedThemeMode(value: unknown): value is ResolvedThemeMode 
   return value === 'dark' || value === 'light';
 }
 
+export function isLanguagePreference(value: unknown): value is LanguagePreference {
+  return value === 'system' || value === 'zh' || value === 'en';
+}
+
+export function isResolvedLocale(value: unknown): value is ResolvedLocale {
+  return value === 'zh' || value === 'en';
+}
+
+const CHINESE_PRIMARY_SUBTAGS = new Set(['zh', 'cmn', 'yue', 'wuu', 'hak', 'nan', 'cjy', 'hsn', 'gan']);
+
+/**
+ * 将 BCP-47 / POSIX 语言标签（如 "zh-CN"、"zh_Hans_CN"、"en-US"、"ja-JP"）规范解析为应用支持的语言。
+ * 所有中文变体（zh / cmn / yue 等）解析为 'zh'，其他语言解析为 'en'。
+ */
+export function parseSystemLocaleTag(
+  localeTag: string | null | undefined,
+  fallback: ResolvedLocale = 'en',
+): ResolvedLocale {
+  if (typeof localeTag !== 'string') return fallback;
+  const cleaned = localeTag.trim().replace(/_/g, '-').toLowerCase();
+  if (cleaned.length === 0) return fallback;
+  const primary = cleaned.split('-')[0] ?? '';
+  if (CHINESE_PRIMARY_SUBTAGS.has(primary)) {
+    return 'zh';
+  }
+  return 'en';
+}
+
+/**
+ * 解析当前最终生效的应用语言。
+ * 当 `preference === 'system'` 时根据运行环境语言自动识别。
+ */
+export function resolveAppLocale(
+  preference: LanguagePreference,
+  systemLocaleTag: string | null | undefined,
+  fallback: ResolvedLocale = 'en',
+): ResolvedLocale {
+  if (preference === 'zh' || preference === 'en') {
+    return preference;
+  }
+  return parseSystemLocaleTag(systemLocaleTag, fallback);
+}
+
 export function isKeepScreenOnPolicy(value: unknown): value is KeepScreenOnPolicy {
   return value === 'auto' || value === 'always' || value === 'off';
 }
@@ -53,6 +98,7 @@ export function createDefaultSettingsState(nowIso?: string): SettingsState {
   return {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     themePreference: 'dark',
+    languagePreference: 'system',
     hmi: { ...DEFAULT_HMI_SETTINGS },
     updatedAt: nowIso ?? new Date().toISOString(),
   };
@@ -90,6 +136,10 @@ export function normalizeSettingsState(
       ? options.legacyThemeMode
       : base.themePreference;
 
+  const languagePreference: LanguagePreference = isLanguagePreference(obj.languagePreference)
+    ? obj.languagePreference
+    : base.languagePreference;
+
   const hmi: HmiSettings = {
     keepScreenOn: isKeepScreenOnPolicy(rawHmi.keepScreenOn)
       ? rawHmi.keepScreenOn
@@ -112,6 +162,7 @@ export function normalizeSettingsState(
   return {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     themePreference,
+    languagePreference,
     hmi,
     updatedAt,
   };
@@ -128,6 +179,10 @@ export function applySettingsPatch(
   const nextTheme = isThemePreference(patch.themePreference)
     ? patch.themePreference
     : current.themePreference;
+
+  const nextLanguage = isLanguagePreference(patch.languagePreference)
+    ? patch.languagePreference
+    : current.languagePreference;
 
   const nextHmi: HmiSettings = {
     keepScreenOn: isKeepScreenOnPolicy(patch.hmi?.keepScreenOn)
@@ -146,6 +201,7 @@ export function applySettingsPatch(
   return {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     themePreference: nextTheme,
+    languagePreference: nextLanguage,
     hmi: nextHmi,
     updatedAt: nowIso ?? new Date().toISOString(),
   };

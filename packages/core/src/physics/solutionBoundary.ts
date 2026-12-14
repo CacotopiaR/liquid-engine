@@ -25,6 +25,7 @@ import type {
   PhysicsErrorBand,
   Recipe,
   ResolvedLine,
+  ResolvedLocale,
   SolutionRegime,
 } from '@liquid/types';
 import { estimateDensity } from '../data/derive';
@@ -63,6 +64,7 @@ export interface SolutionBoundaryInput {
   finalBrix: number;
   contractionFactor: number;
   sopRecipe?: Recipe;
+  locale?: ResolvedLocale;
 }
 
 function hasClarificationCraft(recipe: Recipe, sopRecipe?: Recipe): boolean {
@@ -104,6 +106,14 @@ const REGIME_LABELS: Readonly<Record<SolutionRegime, string>> = {
   ternary_high_sugar_alcohol: '乙醇-蔗糖-水三元非理想区',
   heterogeneous_colloid: '非均相乳液 / 悬浮胶体区',
   extreme_concentration: '超高醇 / 超高糖边界区',
+};
+
+const REGIME_LABELS_EN: Readonly<Record<SolutionRegime, string>> = {
+  ideal_dilute: 'Ideal Dilute Solution',
+  ethanol_water_binary: 'Ethanol-Water Binary Contraction',
+  ternary_high_sugar_alcohol: 'Ternary Ethanol-Sucrose-Water Non-Ideal',
+  heterogeneous_colloid: 'Heterogeneous Emulsion / Colloid',
+  extreme_concentration: 'Extreme ABV / Brix Boundary',
 };
 
 const BASE_ERROR_BANDS: Readonly<Record<SolutionRegime, PhysicsErrorBand>> = {
@@ -153,16 +163,22 @@ export function assessSolutionBoundary(input: SolutionBoundaryInput): PhysicsAcc
     finalBrix,
     contractionFactor,
     sopRecipe,
+    locale = 'zh',
   } = input;
+
+  const isEn = locale === 'en';
+  const regimeLabelMap = isEn ? REGIME_LABELS_EN : REGIME_LABELS;
 
   if (!(rawVolumeMl > 0) || lines.length === 0) {
     return {
       regime: 'ideal_dilute',
-      label: REGIME_LABELS.ideal_dilute,
+      label: regimeLabelMap.ideal_dilute,
       isNonIdeal: false,
       errorBand: { ...BASE_ERROR_BANDS.ideal_dilute },
       warnings: [],
-      summary: '待投料，尚未进入理化边界评估。',
+      summary: isEn
+        ? 'No ingredients added yet; boundary analysis pending.'
+        : '待投料，尚未进入理化边界评估。',
     };
   }
 
@@ -177,6 +193,7 @@ export function assessSolutionBoundary(input: SolutionBoundaryInput): PhysicsAcc
   for (const line of lines) {
     if (!(line.amountMl > 0) || line.isMissingPlaceholder) continue;
     const ing = index.get(line.ingredientId);
+    const displayName = isEn ? (line.nameEn?.trim() || ing?.nameEn?.trim() || line.name) : line.name;
     if (line.abv >= TERNARY_COMPONENT_ABV_PCT) {
       hasHighAbvComponent = true;
     }
@@ -184,14 +201,14 @@ export function assessSolutionBoundary(input: SolutionBoundaryInput): PhysicsAcc
       hasHighBrixComponent = true;
     }
     if (!clarified && isHeterogeneousIngredient(ing)) {
-      heterogeneousNames.push(line.name);
+      heterogeneousNames.push(displayName);
     }
     const outOfPhysicalRange =
       line.density < PHYSICAL_DENSITY_MIN || line.density > PHYSICAL_DENSITY_MAX;
     const expectedRho = estimateDensity(line.abv, line.brix);
     const largeDeviation = Math.abs(line.density - expectedRho) > DENSITY_ANOMALY_DELTA;
     if (outOfPhysicalRange || largeDeviation) {
-      anomalousDensityNames.push(`${line.name}(ρ=${round(line.density, 3)})`);
+      anomalousDensityNames.push(`${displayName}(ρ=${round(line.density, 3)})`);
     }
   }
 
@@ -208,17 +225,25 @@ export function assessSolutionBoundary(input: SolutionBoundaryInput): PhysicsAcc
     warnings.push({
       kind: 'extreme_abv',
       severity: 'caution',
-      title: '超高酒精度边界（≥45% ABV）',
-      message: `当前成品酒精度达 ${round(finalAbv, 1)}%，高乙醇体系对温度膨胀（20°C vs -5°C）与装瓶挥发高度敏感。`,
-      advice: '大容量预调请严格按克重（g）称量而非量杯体积，并在冷库平衡温度后复测实得容量。',
+      title: isEn ? 'Extreme ABV Boundary (≥45% ABV)' : '超高酒精度边界（≥45% ABV）',
+      message: isEn
+        ? `Finished ABV reaches ${round(finalAbv, 1)}%. High-ethanol builds are highly sensitive to thermal expansion (20°C vs -5°C) and bottling evaporation.`
+        : `当前成品酒精度达 ${round(finalAbv, 1)}%，高乙醇体系对温度膨胀（20°C vs -5°C）与装瓶挥发高度敏感。`,
+      advice: isEn
+        ? 'Weigh large batches strictly by grams (g) instead of volume, and verify actual yield after chilling.'
+        : '大容量预调请严格按克重（g）称量而非量杯体积，并在冷库平衡温度后复测实得容量。',
     });
   } else if (isBinaryHighAbv && netContraction >= SIGNIFICANT_CONTRACTION_DELTA) {
     warnings.push({
       kind: 'high_abv_contraction',
       severity: 'info',
-      title: '乙醇-水体积收缩已修正',
-      message: `高醇混合触发 OIML R22 体积收缩修正（收缩约 ${round(netContraction * 100, 2)}%，系数 ${round(contractionFactor, 4)}）。`,
-      advice: '预调装瓶实际液位将略低于各原液体积简单相加，请以称重总质量为准。',
+      title: isEn ? 'Ethanol-Water Volume Contraction Applied' : '乙醇-水体积收缩已修正',
+      message: isEn
+        ? `High-proof mix triggered OIML R22 contraction adjustment (~${round(netContraction * 100, 2)}% contraction, factor ${round(contractionFactor, 4)}).`
+        : `高醇混合触发 OIML R22 体积收缩修正（收缩约 ${round(netContraction * 100, 2)}%，系数 ${round(contractionFactor, 4)}）。`,
+      advice: isEn
+        ? 'Actual bottled volume will be slightly less than the sum of liquid volumes; use total gram weight as source of truth.'
+        : '预调装瓶实际液位将略低于各原液体积简单相加，请以称重总质量为准。',
     });
   }
 
@@ -226,9 +251,13 @@ export function assessSolutionBoundary(input: SolutionBoundaryInput): PhysicsAcc
     warnings.push({
       kind: 'extreme_brix',
       severity: 'caution',
-      title: '超高糖度粘稠边界（≥35°Bx）',
-      message: `成品糖度达 ${round(finalBrix, 1)}°Bx，高糖溶液粘度显著上升且挂壁损耗与非线性密度偏差增大。`,
-      advice: '建议在 Pre-batch 中额外设置 3%–5% 挂壁损耗余量，并用折光仪在 20°C 校准。',
+      title: isEn ? 'Extreme Viscosity / Sugar Boundary (≥35°Bx)' : '超高糖度粘稠边界（≥35°Bx）',
+      message: isEn
+        ? `Finished Brix reaches ${round(finalBrix, 1)}°Bx. High viscosity increases wall cling loss and nonlinear density deviation.`
+        : `成品糖度达 ${round(finalBrix, 1)}°Bx，高糖溶液粘度显著上升且挂壁损耗与非线性密度偏差增大。`,
+      advice: isEn
+        ? 'Add 3%–5% extra yield-loss buffer in Pre-batch and verify with a refractometer at 20°C.'
+        : '建议在 Pre-batch 中额外设置 3%–5% 挂壁损耗余量，并用折光仪在 20°C 校准。',
     });
   }
 
@@ -236,31 +265,43 @@ export function assessSolutionBoundary(input: SolutionBoundaryInput): PhysicsAcc
     warnings.push({
       kind: 'ternary_ethanol_sugar',
       severity: 'caution',
-      title: '乙醇-蔗糖-水三元非理想体系',
-      message: `高醇（${round(finalAbv, 1)}% ABV）与高糖（${round(finalBrix, 1)}°Bx）共存，三元偏摩尔体积交互会导致纯二元收缩模型产生约 ±1–2% 偏差。`,
-      advice: '单杯试调足够准确；若放大至 5L 以上商业预调，建议先做 200ml 小试并用比重计/电子秤复核。',
+      title: isEn ? 'Ternary Ethanol-Sucrose-Water Non-Ideal Regime' : '乙醇-蔗糖-水三元非理想体系',
+      message: isEn
+        ? `High alcohol (${round(finalAbv, 1)}% ABV) combined with high sugar (${round(finalBrix, 1)}°Bx) introduces ternary partial molar volume interactions (~±1–2% deviation from binary contraction).`
+        : `高醇（${round(finalAbv, 1)}% ABV）与高糖（${round(finalBrix, 1)}°Bx）共存，三元偏摩尔体积交互会导致纯二元收缩模型产生约 ±1–2% 偏差。`,
+      advice: isEn
+        ? 'Accurate enough for single-serve trials; for 5L+ commercial pre-batches, run a 200ml test and verify by scale/hydrometer.'
+        : '单杯试调足够准确；若放大至 5L 以上商业预调，建议先做 200ml 小试并用比重计/电子秤复核。',
     });
   }
 
   if (isHeterogeneous) {
-    const sample = heterogeneousNames.slice(0, 3).join('、');
+    const sample = heterogeneousNames.slice(0, 3).join(isEn ? ', ' : '、');
     warnings.push({
       kind: 'heterogeneous_suspension',
       severity: 'caution',
-      title: '非均相悬浮 / 胶体体系',
-      message: `配方含未澄清乳制品、果泥或蛋白类原料（${sample}），存在悬浮固形物与夹气相，偏离均相真溶液假设。`,
-      advice: '摇和后表观体积会因起泡膨胀，密度与折光仪 Brix 读数仅供参考，请以口感和克重配比为准。',
+      title: isEn ? 'Heterogeneous Suspension / Colloid' : '非均相悬浮 / 胶体体系',
+      message: isEn
+        ? `Contains unclarified dairy, puree, or foaming agents (${sample}). Suspended solids and entrained air deviate from homogeneous solution assumptions.`
+        : `配方含未澄清乳制品、果泥或蛋白类原料（${sample}），存在悬浮固形物与夹气相，偏离均相真溶液假设。`,
+      advice: isEn
+        ? 'Apparent volume expands when shaken; treat density and refractometer Brix readings as reference and dial in by taste and weight.'
+        : '摇和后表观体积会因起泡膨胀，密度与折光仪 Brix 读数仅供参考，请以口感和克重配比为准。',
     });
   }
 
   if (anomalousDensityNames.length > 0) {
-    const sample = anomalousDensityNames.slice(0, 2).join('、');
+    const sample = anomalousDensityNames.slice(0, 2).join(isEn ? ', ' : '、');
     warnings.push({
       kind: 'density_anomaly',
       severity: 'caution',
-      title: '原料密度偏离常规液态模型',
-      message: `${sample} 的录入密度显著偏离其 ABV/Brix 对应的常温液态估算值，可能影响质量分数糖酸度与称重总重。`,
-      advice: '请检查原料库中该原料的密度（g/ml）是否录入准确（烈酒约 0.94，1:1 糖浆约 1.19，2:1 糖浆约 1.33）。',
+      title: isEn ? 'Ingredient Density Deviation' : '原料密度偏离常规液态模型',
+      message: isEn
+        ? `${sample} has a recorded density far from the expected liquid estimate for its ABV/Brix, which may skew mass-fraction metrics and total batch weight.`
+        : `${sample} 的录入密度显著偏离其 ABV/Brix 对应的常温液态估算值，可能影响质量分数糖酸度与称重总重。`,
+      advice: isEn
+        ? 'Verify density (g/ml) in your Ingredient Library (spirits ~0.94, 1:1 syrup ~1.19, 2:1 syrup ~1.33).'
+        : '请检查原料库中该原料的密度（g/ml）是否录入准确（烈酒约 0.94，1:1 糖浆约 1.19，2:1 糖浆约 1.33）。',
     });
   }
 
@@ -293,16 +334,22 @@ export function assessSolutionBoundary(input: SolutionBoundaryInput): PhysicsAcc
 
   let summary: string;
   if (!isNonIdeal && regime === 'ideal_dilute') {
-    summary = `处于理想稀溶液区间，估算误差带约 ±${errorBand.abvMarginPct}% ABV / ±${errorBand.brixMarginPct}°Bx，可直接用于吧台与预调。`;
+    summary = isEn
+      ? `Ideal dilute regime: estimated margin ±${errorBand.abvMarginPct}% ABV / ±${errorBand.brixMarginPct}°Bx — ready for bar & batch prep.`
+      : `处于理想稀溶液区间，估算误差带约 ±${errorBand.abvMarginPct}% ABV / ±${errorBand.brixMarginPct}°Bx，可直接用于吧台与预调。`;
   } else if (!isNonIdeal && regime === 'ethanol_water_binary') {
-    summary = `处于乙醇-水二元高醇区间（已自动修正体积收缩），误差带约 ±${errorBand.abvMarginPct}% ABV / ±${errorBand.volumeMarginPct}% 体积。`;
+    summary = isEn
+      ? `Ethanol-water binary regime (contraction applied): margin ±${errorBand.abvMarginPct}% ABV / ±${errorBand.volumeMarginPct}% vol.`
+      : `处于乙醇-水二元高醇区间（已自动修正体积收缩），误差带约 ±${errorBand.abvMarginPct}% ABV / ±${errorBand.volumeMarginPct}% 体积。`;
   } else {
-    summary = `${REGIME_LABELS[regime]}：模型估算误差带扩大至 ±${errorBand.abvMarginPct}% ABV / ±${errorBand.brixMarginPct}°Bx / ±${errorBand.volumeMarginPct}% 体积，批量预调建议按克称量并复测。`;
+    summary = isEn
+      ? `${regimeLabelMap[regime]}: margin widens to ±${errorBand.abvMarginPct}% ABV / ±${errorBand.brixMarginPct}°Bx / ±${errorBand.volumeMarginPct}% vol. Weigh large batches by grams and verify.`
+      : `${regimeLabelMap[regime]}：模型估算误差带扩大至 ±${errorBand.abvMarginPct}% ABV / ±${errorBand.brixMarginPct}°Bx / ±${errorBand.volumeMarginPct}% 体积，批量预调建议按克称量并复测。`;
   }
 
   return {
     regime,
-    label: REGIME_LABELS[regime],
+    label: regimeLabelMap[regime],
     isNonIdeal,
     errorBand,
     warnings,

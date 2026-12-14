@@ -10,6 +10,7 @@ import type {
   LegalDocument,
   LegalDocumentId,
   OpenSourceNotice,
+  ResolvedLocale,
 } from '@liquid/types';
 import {
   GITHUB_FEEDBACK_OWNER,
@@ -85,6 +86,51 @@ export const THIRD_PARTY_OPEN_SOURCE_NOTICES: readonly OpenSourceNotice[] = Obje
     license: 'MIT',
     repositoryUrl: 'https://github.com/software-mansion/react-native-svg',
     purpose: '风味图谱矢量渲染与杯型缩略图绘制',
+  },
+]);
+
+export const THIRD_PARTY_OPEN_SOURCE_NOTICES_EN: readonly OpenSourceNotice[] = Object.freeze([
+  {
+    name: 'React & React DOM',
+    license: 'MIT',
+    repositoryUrl: 'https://github.com/facebook/react',
+    purpose: 'Declarative UI rendering core framework',
+  },
+  {
+    name: 'React Native',
+    license: 'MIT',
+    repositoryUrl: 'https://github.com/facebook/react-native',
+    purpose: 'Native Android cross-platform runtime, gestures, and hardware bridges',
+  },
+  {
+    name: 'Expo SDK (expo / expo-sqlite / expo-secure-store / expo-file-system)',
+    license: 'MIT',
+    repositoryUrl: 'https://github.com/expo/expo',
+    purpose: 'Local SQLite database, native Keystore secret storage, and file import/export',
+  },
+  {
+    name: 'NativeWind & Tailwind CSS',
+    license: 'MIT',
+    repositoryUrl: 'https://github.com/nativewind/nativewind',
+    purpose: 'Dual-theme CSS variable injection and atomic workbench styling',
+  },
+  {
+    name: 'Zustand',
+    license: 'MIT',
+    repositoryUrl: 'https://github.com/pmndrs/zustand',
+    purpose: 'Lightweight offline-first state management store',
+  },
+  {
+    name: 'Fuse.js',
+    license: 'Apache-2.0',
+    repositoryUrl: 'https://github.com/krisk/Fuse',
+    purpose: 'Offline bilingual fuzzy search fallback engine',
+  },
+  {
+    name: 'react-native-svg & react-native-reanimated',
+    license: 'MIT',
+    repositoryUrl: 'https://github.com/software-mansion/react-native-svg',
+    purpose: 'Flavor graph vector rendering and parametric glass thumbnails',
   },
 ]);
 
@@ -185,42 +231,145 @@ const LEGAL_DOCUMENTS: Readonly<Record<LegalDocumentId, LegalDocument>> = Object
   },
 });
 
+const LEGAL_DOCUMENTS_EN: Readonly<Record<LegalDocumentId, LegalDocument>> = Object.freeze({
+  terms: {
+    id: 'terms',
+    title: 'Terms of Use',
+    subtitle: 'Liquid Engine offline workbench software terms and physicochemical disclaimer',
+    effectiveDate: '2026-12-14',
+    version: '1.0',
+    externalUrl: PROJECT_REPOSITORY_URL,
+    sections: [
+      {
+        heading: '1. Purpose & Open-Source License',
+        paragraphs: [
+          'Liquid Engine is an offline-first recipe library, physicochemical calculator, flavor pairing graph, and modern cocktail SOP R&D workbench built for professional bartenders, beverage developers, and enthusiasts.',
+          'This software and its public seed datasets are released under the MIT License. You are free to use, back up, modify, and deploy this software in accordance with the MIT License notice.',
+        ],
+      },
+      {
+        heading: '2. Physicochemical Metrics & Safety Disclaimer',
+        paragraphs: [
+          'All calculated ABV, Brix (°Bx), titratable acidity (TA), sugar/acid ratio, dilution rate, ethanol-water contraction adjustments, and Pre-batch weights are theoretical reference values derived from input parameters. Actual results vary with ingredient batch variance, temperature, ice density, and technique — always verify production batches with a refractometer, hydrometer, and tasting.',
+          'When performing modern mixology processes such as agar clarification, milk washing, sous vide, N₂O rapid infusion, acid adjustments, or working with allergens (dairy, nuts, egg white, etc.), you must follow local food safety standards, pressurized vessel guidelines, and applicable alcohol laws. Curdling risk alerts are advisory aids and do not replace food-safety verification.',
+        ],
+      },
+      {
+        heading: '3. Local Data Ownership & Backup Responsibility',
+        paragraphs: [
+          'Custom recipes, ingredient specs, homemade SOPs, aroma tags, and batch logs created on your device belong solely to you and are stored locally. Please export JSON/CSV backups regularly to Downloads/LiquidEngine/ or external storage to prevent data loss from device loss, reset, or app uninstallation.',
+        ],
+      },
+      {
+        heading: '4. Optional Third-Party Services',
+        paragraphs: [
+          'If you configure an external LLM API key for bottle recognition or manually trigger GitHub Releases version checks or GitHub Issues feedback, those requests go directly to the respective third-party services under their own terms and availability.',
+        ],
+      },
+    ],
+  },
+  privacy: {
+    id: 'privacy',
+    title: 'Privacy Policy',
+    subtitle: 'Offline-first architecture, zero telemetry tracking, hardware-isolated API keys',
+    effectiveDate: '2026-12-14',
+    version: '1.0',
+    externalUrl: PROJECT_REPOSITORY_URL,
+    sections: [
+      {
+        heading: '1. Offline-First & Zero Background Telemetry',
+        paragraphs: [
+          'Liquid Engine follows an Offline-First architecture: your recipes, ingredients, homemade SOPs, flavor graph data, batch sheets, and app preferences stay strictly on your local device (SQLite on Android, local browser storage on Web).',
+          'There is no proprietary account system, no ad SDK, and no background upload of your R&D data or usage analytics.',
+        ],
+      },
+      {
+        heading: '2. Hardware-Isolated Credentials (API Keys)',
+        paragraphs: [
+          'If you enter a third-party AI API key for bottle scanning, it is stored exclusively in OS-level secure storage (Android Keystore / expo-secure-store) and is never written to the SQLite business database, plaintext preferences, local snapshots, or JSON transfer exports.',
+        ],
+      },
+      {
+        heading: '3. Minimal User-Initiated Network Requests',
+        paragraphs: [
+          '1) Version Check: Only when you tap "Check for Updates" in Settings does the app send a read-only GET request to the public GitHub Releases API (api.github.com) with standard headers and cached ETag — no device IDs or user library data.',
+          '2) Feedback & Diagnostics: Only when you submit feedback with diagnostics enabled does it attach a strict 6-field sanitized summary (app version, schema version, platform, OS/UA, online status, timestamp). Static boundaries block reading recipes, ingredients, SOPs, or API keys.',
+          '3) Bottle Scan (Optional): Only when you explicitly pick or capture a bottle photo and run recognition is the image sent directly to your configured provider endpoint.',
+        ],
+      },
+      {
+        heading: '4. Minimal System Permissions',
+        paragraphs: [
+          'Android requests only essential bar R&D permissions: Camera (for manual bottle scanning), Vibrate (for SOP timer & weighing haptics, toggleable in Settings), Internet (for the user-initiated features above), and legacy storage permission for local exports. No location, contacts, or background audio permissions are requested.',
+        ],
+      },
+    ],
+  },
+  license: {
+    id: 'license',
+    title: 'Open-Source License',
+    subtitle: 'Full MIT License text and core third-party open-source attributions',
+    effectiveDate: '2026-12-14',
+    version: 'MIT',
+    externalUrl: PROJECT_LICENSE_URL,
+    sections: [
+      {
+        heading: '1. Liquid Engine License (MIT License)',
+        paragraphs: [PROJECT_MIT_LICENSE_TEXT],
+      },
+      {
+        heading: '2. Repository & Acknowledgements',
+        paragraphs: [
+          `Liquid Engine source code, public physicochemical seed datasets (data/seeds/), and schemas are hosted on GitHub: ${PROJECT_REPOSITORY_URL}.`,
+          'This application is built with the outstanding open-source projects listed below. Thank you to all maintainers and contributors.',
+        ],
+      },
+    ],
+  },
+});
+
 const LEGAL_DOCUMENT_ORDER: readonly LegalDocumentId[] = ['terms', 'privacy', 'license'];
 
 export interface ILegalDocumentService {
-  listDocuments(): readonly LegalDocument[];
-  getDocument(id: LegalDocumentId): LegalDocument;
-  getOpenSourceNotices(): {
+  listDocuments(locale?: ResolvedLocale): readonly LegalDocument[];
+  getDocument(id: LegalDocumentId, locale?: ResolvedLocale): LegalDocument;
+  getOpenSourceNotices(locale?: ResolvedLocale): {
     projectLicenseName: 'MIT License';
     projectLicenseText: string;
     repositoryUrl: string;
     thirdPartyNotices: readonly OpenSourceNotice[];
   };
-  formatDocumentPlainText(id: LegalDocumentId): string;
+  formatDocumentPlainText(id: LegalDocumentId, locale?: ResolvedLocale): string;
 }
 
 export class LegalDocumentService implements ILegalDocumentService {
-  listDocuments(): readonly LegalDocument[] {
-    return LEGAL_DOCUMENT_ORDER.map((id) => LEGAL_DOCUMENTS[id]);
+  listDocuments(locale: ResolvedLocale = 'zh'): readonly LegalDocument[] {
+    const table = locale === 'en' ? LEGAL_DOCUMENTS_EN : LEGAL_DOCUMENTS;
+    return LEGAL_DOCUMENT_ORDER.map((id) => table[id]);
   }
 
-  getDocument(id: LegalDocumentId): LegalDocument {
-    return LEGAL_DOCUMENTS[id];
+  getDocument(id: LegalDocumentId, locale: ResolvedLocale = 'zh'): LegalDocument {
+    return (locale === 'en' ? LEGAL_DOCUMENTS_EN : LEGAL_DOCUMENTS)[id];
   }
 
-  getOpenSourceNotices() {
+  getOpenSourceNotices(locale: ResolvedLocale = 'zh') {
     return {
       projectLicenseName: 'MIT License' as const,
       projectLicenseText: PROJECT_MIT_LICENSE_TEXT,
       repositoryUrl: PROJECT_REPOSITORY_URL,
-      thirdPartyNotices: THIRD_PARTY_OPEN_SOURCE_NOTICES,
+      thirdPartyNotices:
+        locale === 'en' ? THIRD_PARTY_OPEN_SOURCE_NOTICES_EN : THIRD_PARTY_OPEN_SOURCE_NOTICES,
     };
   }
 
-  formatDocumentPlainText(id: LegalDocumentId): string {
-    const doc = this.getDocument(id);
+  formatDocumentPlainText(id: LegalDocumentId, locale: ResolvedLocale = 'zh'): string {
+    const isEn = locale === 'en';
+    const doc = this.getDocument(id, locale);
+    const notices = isEn ? THIRD_PARTY_OPEN_SOURCE_NOTICES_EN : THIRD_PARTY_OPEN_SOURCE_NOTICES;
     const lines: string[] = [
-      `${doc.title}（v${doc.version} · 更新日期 ${doc.effectiveDate}）`,
+      isEn
+        ? `${doc.title} (v${doc.version} · Effective ${doc.effectiveDate})`
+        : `${doc.title}（v${doc.version} · 更新日期 ${doc.effectiveDate}）`,
       doc.subtitle,
       '',
     ];
@@ -232,8 +381,8 @@ export class LegalDocumentService implements ILegalDocumentService {
       lines.push('');
     }
     if (id === 'license') {
-      lines.push('第三方开源组件清单：');
-      for (const item of THIRD_PARTY_OPEN_SOURCE_NOTICES) {
+      lines.push(isEn ? 'Third-Party Open-Source Components:' : '第三方开源组件清单：');
+      for (const item of notices) {
         lines.push(`- ${item.name} (${item.license}) — ${item.purpose} · ${item.repositoryUrl}`);
       }
     }

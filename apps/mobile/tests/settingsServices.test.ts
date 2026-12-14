@@ -185,9 +185,12 @@ async function run(): Promise<void> {
   assertEqual(migrated.themePreference, 'light', '自动读取旧键 liquid.themeMode.v1');
   assert((await storageKv.getItem('liquid.settings.v1')) !== null, '迁移后补写 liquid.settings.v1');
 
-  // 5. 离线法律与开源许可文档
+  // 5. 离线法律与开源许可文档（中英双语）
   const docs = legalDocumentService.listDocuments();
   assertEqual(docs.length, 3, '包含使用协议、隐私政策、开源许可 3 篇离线文档');
+  const docsEn = legalDocumentService.listDocuments('en');
+  assertEqual(docsEn.length, 3, '英文版同样包含 3 篇离线法律文档');
+  assert(docsEn[0]!.title.includes('Terms'), '英文使用协议标题正确');
   const oss = legalDocumentService.getOpenSourceNotices();
   assertEqual(oss.projectLicenseName, 'MIT License', '项目许可证为 MIT License');
   assert(oss.projectLicenseText.includes('Copyright (c) 2026 CacotopiaR'), '包含 MIT 版权声明');
@@ -196,6 +199,75 @@ async function run(): Promise<void> {
     legalDocumentService.formatDocumentPlainText('privacy').includes('expo-secure-store'),
     '隐私政策包含密钥隔离说明',
   );
+  assert(
+    legalDocumentService.formatDocumentPlainText('privacy', 'en').includes('expo-secure-store'),
+    '英文隐私政策包含密钥隔离说明',
+  );
+
+  // 6. 版本检测英文文案
+  const rOffEn = await offlineService.checkForUpdate({ forceRefresh: true, locale: 'en' });
+  assertEqual(rOffEn.status, 'offline', '英文断网仍返回 offline');
+  assert(rOffEn.message.includes('Network unavailable'), '英文断网文案为英文');
+
+  // 7. 日间模式低眩光护眼色板与 WCAG AA 对比度门禁
+  const { harmonizeDotColor, LIGHT_THEME } = await import('../src/theme/palette');
+  const lh = LIGHT_THEME.hex;
+  assert(lh.bg.toUpperCase() !== '#FFFFFF', '日间底色不得使用刺眼纯白 #FFFFFF');
+  assert(lh.surface.toUpperCase() !== '#FFFFFF', '日间卡片面不得使用刺眼纯白 #FFFFFF');
+  assert(lh.onAccent.toUpperCase() !== '#FFFFFF', '日间强调按钮字色采用柔和暖白');
+
+  const relLuminance = (hex: string): number => {
+    const clean = hex.replace('#', '');
+    const rgb = [0, 2, 4].map((o) => {
+      const s = Number.parseInt(clean.slice(o, o + 2), 16) / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]!;
+  };
+  const contrastRatio = (fg: string, bg: string): number => {
+    const l1 = relLuminance(fg);
+    const l2 = relLuminance(bg);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+
+  for (const [name, fg] of [
+    ['ink', lh.ink],
+    ['soft', lh.soft],
+    ['muted', lh.muted],
+    ['dim', lh.dim],
+    ['accent', lh.accent],
+    ['balanced', lh.balanced],
+    ['tooSour', lh.tooSour],
+    ['tooSweet', lh.tooSweet],
+    ['spiritForward', lh.spiritForward],
+    ['watery', lh.watery],
+  ] as const) {
+    const onSurface = contrastRatio(fg, lh.surface);
+    const onBg = contrastRatio(fg, lh.bg);
+    assert(
+      onSurface >= 4.5 && onBg >= 4.5,
+      `日间模式 ${name} (${fg}) 需达到 WCAG AA >= 4.5:1 (onSurface=${onSurface.toFixed(2)}, onBg=${onBg.toFixed(2)})`,
+    );
+  }
+  assert(
+    contrastRatio(lh.onAccent, lh.accent) >= 4.5,
+    `日间模式 onAccent 在 accent 上需达到 >= 4.5:1`,
+  );
+  assert(
+    harmonizeDotColor('#00F2FE', 'light', lh.accent) !== '#00F2FE',
+    '日间模式下荧光青色分类圆点应自动柔化',
+  );
+  assertEqual(
+    harmonizeDotColor('#00F2FE', 'dark', lh.accent),
+    '#00F2FE',
+    '暗黑模式下分类圆点保持原色',
+  );
+
+  // 8. 确认底部导航已移除独立的日夜切换按钮（toggle-theme）
+  const fs = require('node:fs') as { readFileSync: (p: string, enc: string) => string };
+  const path = require('node:path') as { resolve: (...parts: string[]) => string };
+  const appSource = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+  assert(!appSource.includes('toggle-theme'), '底部导航栏不得再渲染独立日夜模式切换按钮');
 
   console.log('✅ settingsServices.test.ts PASSED (all checks)');
 }

@@ -16,6 +16,7 @@ import {
   triggerHaptic,
 } from '../native/barNative';
 import { legalDocumentService } from '../services/settings';
+import { useI18n } from '../i18n';
 import {
   useHmiMetrics,
   useSpacing,
@@ -35,6 +36,7 @@ export function LegalDocumentScreen({
   onBack: () => void;
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 }): React.JSX.Element {
+  const { locale, tr } = useI18n();
   const hmi = useHmiMetrics();
   const type = useTypography();
   const sp = useSpacing();
@@ -53,29 +55,44 @@ export function LegalDocumentScreen({
     return () => onRegisterBack(null);
   }, [onRegisterBack]);
 
-  const docs = useMemo(() => legalDocumentService.listDocuments(), []);
-  const activeDoc = useMemo(() => legalDocumentService.getDocument(docId), [docId]);
-  const ossNotices = useMemo(() => legalDocumentService.getOpenSourceNotices(), []);
+  const docs = useMemo(() => legalDocumentService.listDocuments(locale), [locale]);
+  const activeDoc = useMemo(() => legalDocumentService.getDocument(docId, locale), [docId, locale]);
+  const ossNotices = useMemo(() => legalDocumentService.getOpenSourceNotices(locale), [locale]);
 
   const handleCopyDoc = useCallback(async () => {
-    const plainText = legalDocumentService.formatDocumentPlainText(docId);
+    const plainText = legalDocumentService.formatDocumentPlainText(docId, locale);
     const copied = await copyTextToClipboard(plainText);
     if (copied) {
       triggerHaptic('step_done');
-      setStatusMessage(`已复制「${activeDoc.title}」全文至剪贴板。`);
+      setStatusMessage(
+        tr(
+          `已复制「${activeDoc.title}」全文至剪贴板。`,
+          `Copied "${activeDoc.title}" to clipboard.`,
+        ),
+      );
     } else {
       triggerHaptic('warning');
-      setStatusMessage('当前环境无法直接写入剪贴板，请长按正文手动选择复制。');
+      setStatusMessage(
+        tr(
+          '当前环境无法直接写入剪贴板，请长按正文手动选择复制。',
+          'Clipboard unavailable in this runtime. Long-press the text to copy manually.',
+        ),
+      );
     }
-  }, [activeDoc.title, docId]);
+  }, [activeDoc.title, docId, locale, tr]);
 
-  const handleOpenExternal = useCallback(async (url: string) => {
-    triggerHaptic('tap');
-    const ok = await openExternalUrl(url);
-    if (!ok) {
-      setStatusMessage(`未能拉起浏览器，请手动访问：${url}`);
-    }
-  }, []);
+  const handleOpenExternal = useCallback(
+    async (url: string) => {
+      triggerHaptic('tap');
+      const ok = await openExternalUrl(url);
+      if (!ok) {
+        setStatusMessage(
+          tr(`未能拉起浏览器，请手动访问：${url}`, `Could not open browser. Visit: ${url}`),
+        );
+      }
+    },
+    [tr],
+  );
 
   return (
     <ScrollView
@@ -87,7 +104,7 @@ export function LegalDocumentScreen({
         gap: sp.md + 2,
       }}
     >
-      <BackBar label={backLabel || '返回设置'} title={activeDoc.title} onBack={onBack} />
+      <BackBar label={backLabel || tr('返回设置', 'Back to Settings')} title={activeDoc.title} onBack={onBack} />
 
       {/* 三文档快速切换标签 */}
       <View className="flex-row gap-2">
@@ -115,7 +132,7 @@ export function LegalDocumentScreen({
                 style={{ fontSize: type.caption }}
                 numberOfLines={1}
               >
-                {doc.id === 'license' ? '开源许可' : doc.title}
+                {doc.id === 'license' ? tr('开源许可', 'License') : doc.title}
               </Text>
             </PressableRow>
           );
@@ -145,7 +162,10 @@ export function LegalDocumentScreen({
               {activeDoc.subtitle}
             </Text>
             <Mono className="mt-1 text-dim" style={{ fontSize: type.caption - 1 }}>
-              版本 {activeDoc.version} · 更新日期 {activeDoc.effectiveDate}
+              {tr(
+                `版本 ${activeDoc.version} · 更新日期 ${activeDoc.effectiveDate}`,
+                `Version ${activeDoc.version} · Effective ${activeDoc.effectiveDate}`,
+              )}
             </Mono>
           </View>
 
@@ -180,7 +200,7 @@ export function LegalDocumentScreen({
             <View className="gap-0.5">
               <Eyebrow>Third-Party Notices</Eyebrow>
               <Text className="font-bold text-ink" style={{ fontSize: type.subtitle }}>
-                核心第三方开源组件声明
+                {tr('核心第三方开源组件声明', 'Core Third-Party Open-Source Notices')}
               </Text>
             </View>
 
@@ -214,7 +234,7 @@ export function LegalDocumentScreen({
                     className="items-center justify-center rounded-lg border border-line bg-surface px-3"
                   >
                     <Text className="font-semibold text-soft" style={{ fontSize: type.caption - 1 }}>
-                      查看开源仓库 ↗
+                      {tr('查看开源仓库 ↗', 'Open Repository ↗')}
                     </Text>
                   </PressableRow>
                 </View>
@@ -234,7 +254,7 @@ export function LegalDocumentScreen({
           className="min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-3"
         >
           <Text className="font-semibold text-ink" style={{ fontSize: type.body - 1 }}>
-            复制全文
+            {tr('复制全文', 'Copy Full Text')}
           </Text>
         </PressableRow>
         {activeDoc.externalUrl ? (
@@ -246,7 +266,7 @@ export function LegalDocumentScreen({
             className="min-w-0 flex-1 items-center justify-center rounded-xl bg-accent px-3"
           >
             <Text className="font-bold text-on-accent" style={{ fontSize: type.body - 1 }}>
-              GitHub 仓库 ↗
+              {tr('GitHub 仓库 ↗', 'GitHub Repo ↗')}
             </Text>
           </PressableRow>
         ) : null}

@@ -22,7 +22,7 @@
  * 这套规则是本项目自己的判断，不是行业标准 —— 但它能避免上面那个明显的误判。
  */
 
-import type { BalanceBenchmark, BalanceScore, BalanceVerdict } from '@liquid/types';
+import type { BalanceBenchmark, BalanceScore, BalanceVerdict, ResolvedLocale } from '@liquid/types';
 import { CLASSIC_BENCHMARKS } from '@liquid/types';
 import { clamp, round } from '../utils/numeric';
 
@@ -60,6 +60,13 @@ export const FAMILY_LABELS_ZH: Readonly<Record<DrinkFamily, string>> = {
   aromatic: '加味酒（Aromatic）',
 };
 
+export const FAMILY_LABELS_EN: Readonly<Record<DrinkFamily, string>> = {
+  sour_family: 'Sour Family',
+  spirit_forward: 'Spirit Forward',
+  highball: 'Highball / Long',
+  aromatic: 'Aromatic',
+};
+
 export interface BalanceInput {
   abv: number;
   brix: number;
@@ -80,6 +87,8 @@ export interface BalanceOptions {
   syrupBrix?: number;
   /** 用于建议的酸液酸度，默认 10% */
   acidSolutionTa?: number;
+  /** 输出语言，默认 'zh' */
+  locale?: ResolvedLocale;
 }
 
 /** 自动分族 */
@@ -104,6 +113,7 @@ export function suggestAdjustment(
 ): { addSyrupMl: number; addAcidMl: number; note: string } {
   const syrupBrix = options.syrupBrix ?? 65;
   const acidTa = options.acidSolutionTa ?? 10;
+  const locale: ResolvedLocale = options.locale ?? 'zh';
 
   const sugar = (brix / 100) * 100;
   const acid = (ta / 100) * 100;
@@ -111,7 +121,14 @@ export function suggestAdjustment(
     Number.isFinite(targetRatio) && targetRatio > 0 ? targetRatio : SOUR_TARGET_RATIO;
 
   if (acid <= 0) {
-    return { addSyrupMl: 0, addAcidMl: 0, note: '无酸结构，糖酸比不适用；按风味浓度与酒感调整。' };
+    return {
+      addSyrupMl: 0,
+      addAcidMl: 0,
+      note:
+        locale === 'en'
+          ? 'No-acid structure; sugar/acid ratio does not apply. Adjust by flavor intensity and spirit warmth.'
+          : '无酸结构，糖酸比不适用；按风味浓度与酒感调整。',
+    };
   }
 
   if (sugar > target * acid) {
@@ -120,7 +137,10 @@ export function suggestAdjustment(
     return {
       addSyrupMl: 0,
       addAcidMl: round(addAcidMl, 1),
-      note: `甜度超出，加 ${round(addAcidMl, 1)} ml ${acidTa}% 酸液可把糖酸比拉回 ${round(target, 1)}`,
+      note:
+        locale === 'en'
+          ? `Too sweet: add ${round(addAcidMl, 1)} ml of ${acidTa}% acid solution to restore ratio to ${round(target, 1)}`
+          : `甜度超出，加 ${round(addAcidMl, 1)} ml ${acidTa}% 酸液可把糖酸比拉回 ${round(target, 1)}`,
     };
   }
 
@@ -129,7 +149,10 @@ export function suggestAdjustment(
   return {
     addSyrupMl: round(addSyrupMl, 1),
     addAcidMl: 0,
-    note: `酸度超出，加 ${round(addSyrupMl, 1)} ml ${syrupBrix} Brix 糖浆可把糖酸比拉回 ${round(target, 1)}`,
+    note:
+      locale === 'en'
+        ? `Too sour: add ${round(addSyrupMl, 1)} ml of ${syrupBrix} Brix syrup to restore ratio to ${round(target, 1)}`
+        : `酸度超出，加 ${round(addSyrupMl, 1)} ml ${syrupBrix} Brix 糖浆可把糖酸比拉回 ${round(target, 1)}`,
   };
 }
 
@@ -252,7 +275,7 @@ export function assessBalance(input: BalanceInput, options: BalanceOptions = {})
     balanceScore,
     verdict,
     benchmarkId,
-    advice: buildAdvice(verdict, family, adjustment.note, input, ratio),
+    advice: buildAdvice(verdict, family, adjustment.note, input, ratio, options.locale ?? 'zh'),
   };
 }
 
@@ -269,7 +292,24 @@ function buildAdvice(
   adjustmentNote: string,
   input: BalanceInput,
   ratio: number,
+  locale: ResolvedLocale = 'zh',
 ): string {
+  if (locale === 'en') {
+    const famEn = FAMILY_LABELS_EN[family];
+    switch (verdict) {
+      case 'too_sour':
+        return `[${famEn}] Too sour. ${adjustmentNote}`;
+      case 'too_sweet':
+        return `[${famEn}] Too sweet. ${adjustmentNote}`;
+      case 'spirit_forward':
+        return `[${famEn}] Dry, spirit-forward build at ${round(input.abv, 1)}% ABV — intentional style, not unbalanced.`;
+      case 'watery':
+        return `[${famEn}] Low flavor intensity (Brix ${round(input.brix, 2)}% / TA ${round(input.ta, 2)}%). Reduce dilution or increase pour.`;
+      case 'balanced':
+      default:
+        return `[${famEn}] Balanced. Sugar/acid ratio ${Number.isFinite(ratio) ? round(ratio, 2) : '∞ (no acid)'}, Brix ${round(input.brix, 2)}% / TA ${round(input.ta, 2)}%.`;
+    }
+  }
   const famZh = FAMILY_LABELS_ZH[family];
   switch (verdict) {
     case 'too_sour':

@@ -19,6 +19,7 @@
 
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ResolvedLocale } from '@liquid/types';
 import { makePalette, radius, spacing, typography } from '../theme/tokens';
 
 /**
@@ -40,6 +41,8 @@ interface Props {
   children: React.ReactNode;
   /** 这个值变化时自动清掉错误状态（例如切换 Tab 后重来） */
   resetKey?: string;
+  /** 可选语言（缺省保持 'zh' 以兼容无 Provider 渲染验收） */
+  locale?: ResolvedLocale;
 }
 
 interface State {
@@ -67,13 +70,16 @@ export class ErrorBoundary extends React.Component<Props, State> {
   public render(): React.ReactNode {
     const { error } = this.state;
     if (!error) return this.props.children;
+    const isEn = this.props.locale === 'en';
 
     return (
       <View style={styles.root}>
         <View style={styles.card}>
-          <Text style={styles.title}>这一页出错了</Text>
+          <Text style={styles.title}>{isEn ? 'Something went wrong on this screen' : '这一页出错了'}</Text>
           <Text style={styles.hint}>
-            其他页面还能正常用 —— 点下面的「重试」，或者直接切到别的底部导航。
+            {isEn
+              ? 'Other tabs still work normally — tap Retry below or switch to another tab.'
+              : '其他页面还能正常用 —— 点下面的「重试」，或者直接切到别的底部导航。'}
           </Text>
 
           <View style={styles.msgBox}>
@@ -86,9 +92,9 @@ export class ErrorBoundary extends React.Component<Props, State> {
             onPress={this.reset}
             style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
             accessibilityRole="button"
-            accessibilityLabel="重试"
+            accessibilityLabel={isEn ? 'Retry' : '重试'}
           >
-            <Text style={styles.buttonText}>重试</Text>
+            <Text style={styles.buttonText}>{isEn ? 'Retry' : '重试'}</Text>
           </Pressable>
         </View>
       </View>

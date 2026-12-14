@@ -25,7 +25,6 @@ import {
   type ViewStyle,
 } from 'react-native';
 import type {
-  AromaFamily,
   AromaTagDefinition,
   Ingredient,
   IngredientCategory,
@@ -33,15 +32,11 @@ import type {
   Recipe,
 } from '@liquid/types';
 import {
-  AROMA_FAMILY_LABELS,
   CATEGORY_LABELS_EN,
-  CATEGORY_LABELS_ZH,
-  CATEGORY_SHORT_LABELS_ZH,
   INGREDIENT_CATEGORIES,
   isIngredientCategory,
   isSubCategoryOf,
   SUBCATEGORIES_BY_CATEGORY,
-  SUBCATEGORY_LABELS_ZH,
 } from '@liquid/types';
 import {
   buildIngredientListRowsFromGroups,
@@ -84,14 +79,25 @@ import {
   TABULAR_NUMS_STYLE,
 } from '../ui/liquid';
 import { useThemeColors } from '../theme/ThemeProvider';
+import { withAlpha } from '../theme/palette';
+import { useFamilyColor } from '../ui/FlavorWeb';
+import {
+  getCategoryLabel,
+  getCategoryShortLabel,
+  getIngredientName,
+  getIngredientSubName,
+  getSeedSopName,
+  getSubCategoryLabel,
+  useI18n,
+} from '../i18n';
 
 type Mode = 'browse' | 'detail' | 'edit';
 type EditOrigin = 'browse' | 'detail';
 type ShelfFilter = 'all' | 'shelf';
 
-const SHELF_FILTERS: readonly { value: ShelfFilter; label: string }[] = [
-  { value: 'all', label: '全局库' },
-  { value: 'shelf', label: '我的酒架' },
+const SHELF_FILTERS: readonly { value: ShelfFilter }[] = [
+  { value: 'all' },
+  { value: 'shelf' },
 ];
 
 const INITIAL_BATCH = 24;
@@ -110,47 +116,6 @@ const LIST_CONTENT_STYLE = {
 const HORIZONTAL_CHIPS_STYLE = { gap: 6, paddingRight: 8 } as const;
 
 const rowKeyExtractor = (r: IngredientListRow): string => r.key;
-
-const LIST_EMPTY = (
-  <ScreenEmpty title="没有匹配的原料" hint="换个关键词，或切换一级分类 / 全局库看看" icon="⌕" />
-);
-
-const DEFAULT_TAG_CONTAINER_STYLE = {
-  borderColor: 'rgba(255,255,255,0.08)',
-  backgroundColor: 'rgba(255,255,255,0.03)',
-} as const;
-const DEFAULT_TAG_TEXT_STYLE = { color: '#7A8CA6' } as const;
-
-const AROMA_FAMILY_STYLES: Readonly<
-  Record<
-    AromaFamily,
-    {
-      readonly container: { borderColor: string; backgroundColor: string };
-      readonly text: { color: string };
-    }
-  >
-> = Object.fromEntries(
-  (Object.entries(AROMA_FAMILY_LABELS) as [AromaFamily, { color: string }][]).map(
-    ([family, meta]) => [
-      family,
-      {
-        container: {
-          borderColor: `${meta.color}44`,
-          backgroundColor: `${meta.color}12`,
-        },
-        text: { color: meta.color },
-      },
-    ],
-  ),
-) as Readonly<
-  Record<
-    AromaFamily,
-    {
-      readonly container: { borderColor: string; backgroundColor: string };
-      readonly text: { color: string };
-    }
-  >
->;
 
 /**
  * 模块级浏览态缓存：从原料详情页、关联配方详情页或 SOP 编辑页返回列表时，
@@ -214,6 +179,7 @@ export function IngredientLibrary({
   backLabel?: string;
   onBack?: () => void;
 } = {}): React.JSX.Element {
+  const { locale, isEn, tr } = useI18n();
   const ingredients = useLiquidStore((s) => s.ingredients);
   const customTags = useLiquidStore((s) => s.aromaTags);
   const shelfIds = useLiquidStore((s) => s.shelfIds);
@@ -540,7 +506,7 @@ export function IngredientLibrary({
   const handleSheetDuplicate = useCallback(
     async (target: Ingredient): Promise<void> => {
       const copyId = await duplicateIngredient(target.id, {
-        name: `${target.name} 副本`,
+        name: isEn ? `${getIngredientName(target, locale)} Copy` : `${target.name} 副本`,
         copySop: true,
       });
       if (copyId) {
@@ -548,7 +514,7 @@ export function IngredientLibrary({
         setMode('detail');
       }
     },
-    [duplicateIngredient],
+    [duplicateIngredient, isEn, locale],
   );
 
   const handleSheetDelete = useCallback(
@@ -615,9 +581,13 @@ export function IngredientLibrary({
         <View className="flex-row items-end justify-between gap-3">
           <View className="min-w-0 flex-1 gap-1">
             <Eyebrow>Ingredient Library</Eyebrow>
-            <Text className="text-[26px] font-bold tracking-tight text-ink">原料库</Text>
+            <Text className="text-[26px] font-bold tracking-tight text-ink">
+              {tr('原料库', 'Ingredients')}
+            </Text>
             <Text className="text-[11px] text-muted">
-              全局 {ingredients.length} 种 · 酒架 {shelfIds.length} 种 · 点击查看只读详情
+              {isEn
+                ? `${ingredients.length} total · ${shelfIds.length} on shelf · Tap for read-only specs`
+                : `全局 ${ingredients.length} 种 · 酒架 ${shelfIds.length} 种 · 点击查看只读详情`}
             </Text>
           </View>
         </View>
@@ -625,7 +595,10 @@ export function IngredientLibrary({
         <SearchInput
           value={query}
           onChangeText={changeQuery}
-          placeholder="搜名称 / 英文名 / 分类 / 品牌 / 风味标签"
+          placeholder={tr(
+            '搜名称 / 英文名 / 分类 / 品牌 / 风味标签',
+            'Search name, category, brand, or aroma tag',
+          )}
           testID="ingredient-search"
         />
 
@@ -635,8 +608,12 @@ export function IngredientLibrary({
               key={f.value}
               label={
                 f.value === 'all'
-                  ? `全局库 (${ingredients.length})`
-                  : `我的酒架 (${shelfIds.length})`
+                  ? isEn
+                    ? `All (${ingredients.length})`
+                    : `全局库 (${ingredients.length})`
+                  : isEn
+                    ? `My Shelf (${shelfIds.length})`
+                    : `我的酒架 (${shelfIds.length})`
               }
               active={shelfFilter === f.value}
               onPress={() => changeShelfFilter(f.value)}
@@ -671,7 +648,7 @@ export function IngredientLibrary({
                   categoryFilter === 'all' ? 'text-accent' : 'text-soft',
                 )}
               >
-                全部分类
+                {tr('全部分类', 'All')}
               </Text>
               <Mono
                 className={cx(
@@ -709,7 +686,7 @@ export function IngredientLibrary({
                       active ? 'text-accent' : 'text-soft',
                     )}
                   >
-                    {CATEGORY_SHORT_LABELS_ZH[cat]}
+                    {getCategoryShortLabel(cat, locale)}
                   </Text>
                   <Mono
                     className={cx(
@@ -750,7 +727,9 @@ export function IngredientLibrary({
                     subCategoryFilter === 'all' ? 'text-accent' : 'text-muted',
                   )}
                 >
-                  全部{CATEGORY_SHORT_LABELS_ZH[categoryFilter]}
+                  {isEn
+                    ? `All ${getCategoryShortLabel(categoryFilter, locale)}`
+                    : `全部${getCategoryShortLabel(categoryFilter, locale)}`}
                 </Text>
                 <Mono
                   className={cx(
@@ -787,7 +766,7 @@ export function IngredientLibrary({
                         active ? 'text-accent' : 'text-muted',
                       )}
                     >
-                      {entry.labelZh}
+                      {isEn ? entry.labelEn : entry.labelZh}
                     </Text>
                     <Mono
                       className={cx(
@@ -814,7 +793,7 @@ export function IngredientLibrary({
           >
             <Text className="text-[17px] font-bold leading-5 text-on-accent">＋</Text>
             <Text className="text-[14px] font-bold text-on-accent" numberOfLines={1}>
-              新建原料
+              {tr('新建原料', 'New Ingredient')}
             </Text>
           </PressableRow>
 
@@ -826,7 +805,7 @@ export function IngredientLibrary({
           >
             <Text className="text-[14px]">📷</Text>
             <Text className="text-[14px] font-bold text-accent" numberOfLines={1}>
-              拍照识酒
+              {tr('拍照识酒', 'Scan Bottle')}
             </Text>
           </PressableRow>
         </View>
@@ -838,8 +817,10 @@ export function IngredientLibrary({
           >
             <Text className="text-[10px] font-semibold text-soft" numberOfLines={1}>
               {deferredQuery.trim() === '' && categoryFilter === 'all'
-                ? '全部上架'
-                : `上架当前 (${matchedCount})`}
+                ? tr('全部上架', 'Stock All')
+                : isEn
+                  ? `Stock Shown (${matchedCount})`
+                  : `上架当前 (${matchedCount})`}
             </Text>
           </PressableRow>
           <PressableRow
@@ -847,7 +828,7 @@ export function IngredientLibrary({
             className="h-9 min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-2"
           >
             <Text className="text-[10px] font-semibold text-muted" numberOfLines={1}>
-              清空酒架
+              {tr('清空酒架', 'Clear Shelf')}
             </Text>
           </PressableRow>
           <PressableRow
@@ -855,7 +836,7 @@ export function IngredientLibrary({
             className="h-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-2.5"
           >
             <Text className="text-[10px] font-semibold text-muted" numberOfLines={1}>
-              展开
+              {tr('展开', 'Expand')}
             </Text>
           </PressableRow>
           <PressableRow
@@ -863,18 +844,28 @@ export function IngredientLibrary({
             className="h-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-2.5"
           >
             <Text className="text-[10px] font-semibold text-muted" numberOfLines={1}>
-              收起
+              {tr('收起', 'Collapse')}
             </Text>
           </PressableRow>
         </View>
 
         <Text className="text-[10px] text-dim" style={TABULAR_NUMS_STYLE}>
-          {collapsed.size > 0 ? `已收起 ${collapsed.size} 个分类 · ` : ''}
-          已显示 {Math.min(loaded, expandedTotal)} / {matchedCount} 条
-          {categoryFilter !== 'all' ? ` · ${CATEGORY_SHORT_LABELS_ZH[categoryFilter]}` : ''}
-          {subCategoryFilter !== 'all' ? ` › ${SUBCATEGORY_LABELS_ZH[subCategoryFilter]}` : ''}
-          {deferredQuery.trim() !== '' ? `（搜「${deferredQuery.trim()}」）` : ''}
-          {shelfFilter === 'shelf' ? ' · 只看酒架' : ''}
+          {collapsed.size > 0
+            ? isEn
+              ? `${collapsed.size} collapsed · `
+              : `已收起 ${collapsed.size} 个分类 · `
+            : ''}
+          {isEn
+            ? `Showing ${Math.min(loaded, expandedTotal)} / ${matchedCount}`
+            : `已显示 ${Math.min(loaded, expandedTotal)} / ${matchedCount} 条`}
+          {categoryFilter !== 'all' ? ` · ${getCategoryShortLabel(categoryFilter, locale)}` : ''}
+          {subCategoryFilter !== 'all' ? ` › ${getSubCategoryLabel(subCategoryFilter, locale)}` : ''}
+          {deferredQuery.trim() !== ''
+            ? isEn
+              ? ` ("${deferredQuery.trim()}")`
+              : `（搜「${deferredQuery.trim()}」）`
+            : ''}
+          {shelfFilter === 'shelf' ? tr(' · 只看酒架', ' · Shelf only') : ''}
         </Text>
       </View>
     ),
@@ -905,7 +896,24 @@ export function IngredientLibrary({
       collapsed.size,
       loaded,
       expandedTotal,
+      locale,
+      isEn,
+      tr,
     ],
+  );
+
+  const listEmpty = useMemo(
+    () => (
+      <ScreenEmpty
+        title={tr('没有匹配的原料', 'No matching ingredients')}
+        hint={tr(
+          '换个关键词，或切换一级分类 / 全局库看看',
+          'Try another keyword, or switch category / shelf filter.',
+        )}
+        icon="⌕"
+      />
+    ),
+    [tr],
   );
 
   const listFooter = useMemo(
@@ -917,19 +925,21 @@ export function IngredientLibrary({
             className="mt-2 h-12 items-center justify-center rounded-xl border border-accent/30 bg-accent/[0.06]"
           >
             <Text className="text-[12px] font-semibold text-accent">
-              {`再加载 ${Math.min(LOAD_BATCH, hiddenCount)} 条（还剩 ${hiddenCount} 条）`}
+              {isEn
+                ? `Load ${Math.min(LOAD_BATCH, hiddenCount)} more (${hiddenCount} remaining)`
+                : `再加载 ${Math.min(LOAD_BATCH, hiddenCount)} 条（还剩 ${hiddenCount} 条）`}
             </Text>
           </PressableRow>
         ) : expandedTotal > 0 ? (
           <Text className="mt-2 text-center text-[10px] text-dim">
-            已显示全部 {expandedTotal} 条
+            {isEn ? `Showing all ${expandedTotal} items` : `已显示全部 ${expandedTotal} 条`}
           </Text>
         ) : null}
         <DashedLine />
         <LibraryInterfacePanel ingredients={ingredients} />
       </View>
     ),
-    [hiddenCount, loadMore, expandedTotal, ingredients],
+    [hiddenCount, loadMore, expandedTotal, ingredients, isEn],
   );
 
   return (
@@ -955,7 +965,7 @@ export function IngredientLibrary({
           onEndReached={hiddenCount > 0 ? loadMore : undefined}
           onEndReachedThreshold={0.5}
           ListHeaderComponent={listHeader}
-          ListEmptyComponent={LIST_EMPTY}
+          ListEmptyComponent={listEmpty}
           ListFooterComponent={listFooter}
         />
 
@@ -1068,29 +1078,38 @@ const CategoryHeaderRow = React.memo(function CategoryHeaderRow({
   collapsed: boolean;
   onToggle: (cat: IngredientCategory) => void;
 }): React.JSX.Element {
+  const { locale, isEn } = useI18n();
   const handlePress = useCallback(() => {
     onToggle(cat);
   }, [onToggle, cat]);
+
+  const catName = getCategoryLabel(cat, locale);
 
   return (
     <PressableRow
       onPress={handlePress}
       accessibilityRole="button"
       accessibilityState={{ expanded: !collapsed }}
-      accessibilityLabel={`${collapsed ? '展开' : '收起'}${CATEGORY_LABELS_ZH[cat]}，共 ${total} 种`}
+      accessibilityLabel={
+        isEn
+          ? `${collapsed ? 'Expand' : 'Collapse'} ${catName}, ${total} items`
+          : `${collapsed ? '展开' : '收起'}${catName}，共 ${total} 种`
+      }
       className="mt-3 mb-1.5 min-h-[44px] flex-row items-center gap-2 rounded-xl border border-line bg-surface px-3"
     >
       <Text className="w-4 shrink-0 text-center text-[11px] text-accent">
         {collapsed ? '▸' : '▾'}
       </Text>
       <Text className="min-w-0 flex-1 text-[12px] font-bold text-soft" numberOfLines={1}>
-        {CATEGORY_LABELS_ZH[cat]}
-        <Text className="text-[10px] font-normal text-dim">
-          {`  · ${CATEGORY_LABELS_EN[cat]}`}
-        </Text>
+        {catName}
+        {!isEn ? (
+          <Text className="text-[10px] font-normal text-dim">
+            {`  · ${CATEGORY_LABELS_EN[cat]}`}
+          </Text>
+        ) : null}
       </Text>
       <Mono className="shrink-0 text-[10px] text-dim">
-        {collapsed ? `${total} 种` : `${shown} / ${total}`}
+        {collapsed ? (isEn ? `${total}` : `${total} 种`) : `${shown} / ${total}`}
       </Mono>
     </PressableRow>
   );
@@ -1112,8 +1131,14 @@ const IngredientRow = React.memo(function IngredientRow({
   onToggleShelf: (id: string) => void;
 }): React.JSX.Element {
   const c = useThemeColors();
+  const { locale, isEn, tr } = useI18n();
+  const familyColor = useFamilyColor();
   const lowConfidence = (ingredient.provenance?.confidence ?? 1) < 0.75;
-  const subLabel = ingredient.subCategory ? SUBCATEGORY_LABELS_ZH[ingredient.subCategory] : null;
+  const subLabel = ingredient.subCategory
+    ? getSubCategoryLabel(ingredient.subCategory, locale)
+    : null;
+  const primaryName = getIngredientName(ingredient, locale);
+  const subName = getIngredientSubName(ingredient, locale);
 
   const handlePressCard = useCallback(() => {
     onPressCard(ingredient);
@@ -1139,23 +1164,29 @@ const IngredientRow = React.memo(function IngredientRow({
         onPress={handlePressCard}
         testID={`ingredient-card-${ingredient.id}`}
         accessibilityRole="button"
-        accessibilityLabel={`查看原料详情 ${ingredient.name}`}
+        accessibilityLabel={
+          isEn ? `View ingredient ${primaryName}` : `查看原料详情 ${primaryName}`
+        }
         className="gap-2 px-4 pt-3.5 pb-2.5"
       >
         <View className="flex-row items-start justify-between gap-2">
           <View className="min-w-0 flex-1 gap-0.5">
             <View className="min-w-0 flex-row flex-wrap items-center gap-1.5">
               <Text className="min-w-0 shrink text-[15px] font-bold text-ink" numberOfLines={1}>
-                {ingredient.name}
+                {primaryName}
               </Text>
               {subLabel ? <RowTag label={subLabel} color={c.accent} /> : null}
-              {ingredient.isCustom ? <RowTag label="自建" color={c.balanced} /> : null}
+              {ingredient.isCustom ? (
+                <RowTag label={tr('自建', 'Custom')} color={c.balanced} />
+              ) : null}
               {ingredient.isHomemade ? <RowTag label="SOP" color={c.spiritForward} /> : null}
-              {lowConfidence ? <RowTag label="待核" color={c.tooSweet} /> : null}
+              {lowConfidence ? (
+                <RowTag label={tr('待核', 'Est.')} color={c.tooSweet} />
+              ) : null}
             </View>
-            {ingredient.nameEn ? (
+            {subName ? (
               <Text className="text-[11px] text-dim" numberOfLines={1}>
-                {ingredient.nameEn}
+                {subName}
               </Text>
             ) : null}
           </View>
@@ -1176,18 +1207,22 @@ const IngredientRow = React.memo(function IngredientRow({
           <View className="flex-row flex-wrap gap-1.5">
             {ingredient.aromaTags.slice(0, 4).map((id) => {
               const def = registry.get(id);
-              const badgeStyle = def ? AROMA_FAMILY_STYLES[def.family] : undefined;
+              const color = def ? familyColor(def.family) : null;
               return (
                 <View
                   key={id}
                   className="rounded-full border px-2 py-0.5"
-                  style={badgeStyle ? badgeStyle.container : DEFAULT_TAG_CONTAINER_STYLE}
+                  style={
+                    color
+                      ? { borderColor: `${color}44`, backgroundColor: `${color}12` }
+                      : { borderColor: c.line, backgroundColor: withAlpha(c.veil, 0.03) }
+                  }
                 >
                   <Text
                     className="text-[10px]"
-                    style={badgeStyle ? badgeStyle.text : DEFAULT_TAG_TEXT_STYLE}
+                    style={{ color: color ?? c.dim }}
                   >
-                    {def ? def.zh : id}
+                    {def ? (isEn ? def.en : def.zh) : id}
                   </Text>
                 </View>
               );
@@ -1207,7 +1242,15 @@ const IngredientRow = React.memo(function IngredientRow({
           onPress={handleToggleShelf}
           accessibilityRole="button"
           accessibilityState={{ selected: onShelf }}
-          accessibilityLabel={onShelf ? `下架 ${ingredient.name}` : `上架 ${ingredient.name}`}
+          accessibilityLabel={
+            onShelf
+              ? isEn
+                ? `Remove ${primaryName} from shelf`
+                : `下架 ${primaryName}`
+              : isEn
+                ? `Add ${primaryName} to shelf`
+                : `上架 ${primaryName}`
+          }
           className={cx(
             'min-h-[42px] flex-1 items-center justify-center rounded-xl border',
             onShelf
@@ -1221,7 +1264,7 @@ const IngredientRow = React.memo(function IngredientRow({
               onShelf ? 'text-balanced' : 'text-muted',
             )}
           >
-            {onShelf ? '✓ 已在酒架' : '＋ 加入酒架'}
+            {onShelf ? tr('✓ 已在酒架', '✓ On Shelf') : tr('＋ 加入酒架', '+ Add to Shelf')}
           </Text>
         </PressableRow>
 
@@ -1229,7 +1272,7 @@ const IngredientRow = React.memo(function IngredientRow({
           onPress={handleOpenMenu}
           testID={`ingredient-menu-${ingredient.id}`}
           accessibilityRole="button"
-          accessibilityLabel={`${ingredient.name} 更多操作`}
+          accessibilityLabel={isEn ? `${primaryName} actions` : `${primaryName} 更多操作`}
           className="h-[42px] w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2"
         >
           <Text className="text-[16px] font-bold text-soft">⋯</Text>
@@ -1318,6 +1361,7 @@ function IngredientForm({
   onOpenRecipe?: (ingredientId?: string) => void;
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 }): React.JSX.Element {
+  const { locale, isEn, tr } = useI18n();
   const { width } = useWindowDimensions();
   const isNarrow = width < 390;
 
@@ -1420,7 +1464,7 @@ function IngredientForm({
     if (saving) return;
     const name = draft.name.trim();
     if (name.length === 0) {
-      setError('先填写原料名称，再新建 SOP');
+      setError(tr('先填写原料名称，再新建 SOP', 'Enter an ingredient name before creating an SOP'));
       return;
     }
     setError(null);
@@ -1428,7 +1472,7 @@ function IngredientForm({
     try {
       const recipe: Recipe = {
         id: newId('recipe'),
-        name: `SOP：${name}`,
+        name: isEn ? `SOP: ${draft.nameEn?.trim() || name}` : `SOP：${name}`,
         technique: 'built',
         customDilution: 0,
         isHomemadeComponent: true,
@@ -1457,7 +1501,7 @@ function IngredientForm({
     if (saving) return;
     const name = draft.name.trim();
     if (name.length === 0) {
-      setError('先填写原料名称，再编辑 SOP');
+      setError(tr('先填写原料名称，再编辑 SOP', 'Enter an ingredient name before editing its SOP'));
       return;
     }
     setError(null);
@@ -1479,7 +1523,7 @@ function IngredientForm({
   const save = useCallback(async (): Promise<void> => {
     if (saving) return;
     if (draft.name.trim().length === 0) {
-      setError('请填写原料名称');
+      setError(tr('请填写原料名称', 'Please enter an ingredient name'));
       return;
     }
     setError(null);
@@ -1494,29 +1538,36 @@ function IngredientForm({
     } finally {
       setSaving(false);
     }
-  }, [saving, draft.name, buildSanitizedToSave, upsertIngredient, shelfAfterSave, activateMany, onSaved]);
+  }, [saving, draft.name, tr, buildSanitizedToSave, upsertIngredient, shelfAfterSave, activateMany, onSaved]);
 
   const confirmRemove = useCallback((): void => {
     if (saving) return;
-    Alert.alert('确认删除原料？', `确定要永久删除「${draft.name || '未命名原料'}」吗？`, [
-      { text: '取消', style: 'cancel' },
-      {
-        text: '确认删除',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            setSaving(true);
-            try {
-              await deleteIngredient(draft.id);
-              onDeleted();
-            } finally {
-              setSaving(false);
-            }
-          })();
+    const displayName = getIngredientName(draft, locale) || tr('未命名原料', 'Untitled Ingredient');
+    Alert.alert(
+      tr('确认删除原料？', 'Delete Ingredient?'),
+      isEn
+        ? `Permanently delete "${displayName}"?`
+        : `确定要永久删除「${displayName}」吗？`,
+      [
+        { text: tr('取消', 'Cancel'), style: 'cancel' },
+        {
+          text: tr('确认删除', 'Delete'),
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              setSaving(true);
+              try {
+                await deleteIngredient(draft.id);
+                onDeleted();
+              } finally {
+                setSaving(false);
+              }
+            })();
+          },
         },
-      },
-    ]);
-  }, [saving, draft.name, draft.id, deleteIngredient, onDeleted]);
+      ],
+    );
+  }, [saving, draft, locale, isEn, tr, deleteIngredient, onDeleted]);
 
   const requestClose = useCallback((): void => {
     if (saving) return;
@@ -1524,12 +1575,19 @@ function IngredientForm({
       onCancel();
       return;
     }
-    Alert.alert('未保存的修改', '当前原料有尚未保存的修改，离开前是否保存？', [
-      { text: '继续编辑', style: 'cancel' },
-      { text: '放弃修改', style: 'destructive', onPress: onCancel },
-      { text: '保存并返回', onPress: () => void save() },
-    ]);
-  }, [saving, isDirty, onCancel, save]);
+    Alert.alert(
+      tr('未保存的修改', 'Unsaved changes'),
+      tr(
+        '当前原料有尚未保存的修改，离开前是否保存？',
+        'This ingredient has unsaved changes. Save before leaving?',
+      ),
+      [
+        { text: tr('继续编辑', 'Keep editing'), style: 'cancel' },
+        { text: tr('放弃修改', 'Discard'), style: 'destructive', onPress: onCancel },
+        { text: tr('保存并返回', 'Save & leave'), onPress: () => void save() },
+      ],
+    );
+  }, [saving, isDirty, onCancel, save, tr]);
 
   useEffect(() => {
     if (!onRegisterBack) return;
@@ -1557,14 +1615,14 @@ function IngredientForm({
           onPress={requestClose}
           disabled={saving}
           accessibilityRole="button"
-          accessibilityLabel="取消并返回"
+          accessibilityLabel={tr('取消并返回', 'Cancel and go back')}
           className={cx(
             'h-12 flex-row items-center gap-1.5 rounded-xl border border-line bg-surface px-4',
             saving && 'opacity-50',
           )}
         >
           <Text className="text-[15px] text-muted">‹</Text>
-          <Text className="text-[13px] font-semibold text-muted">取消</Text>
+          <Text className="text-[13px] font-semibold text-muted">{tr('取消', 'Cancel')}</Text>
         </PressableRow>
 
         <PressableRow
@@ -1578,7 +1636,7 @@ function IngredientForm({
           )}
         >
           <Text className="text-[14px] font-bold text-on-accent">
-            {saving ? '保存中…' : '保存原料'}
+            {saving ? tr('保存中…', 'Saving…') : tr('保存原料', 'Save')}
           </Text>
         </PressableRow>
       </View>
@@ -1586,39 +1644,39 @@ function IngredientForm({
       <View className="gap-1">
         <Eyebrow>{isExisting ? 'Edit Ingredient' : 'New Ingredient'}</Eyebrow>
         <Text className="text-[24px] font-bold tracking-tight text-ink">
-          {isExisting ? '编辑原料' : '新建原料'}
+          {isExisting ? tr('编辑原料', 'Edit Ingredient') : tr('新建原料', 'New Ingredient')}
         </Text>
         <Text className="text-[11px] text-accent">
-          {formatIngredientCategoryPath(draft, ' › ')}
+          {formatIngredientCategoryPath(draft, ' › ', locale)}
         </Text>
       </View>
 
       {/* 1. 基本信息与两级专业分类 */}
       <GlassCard className="gap-4">
-        <Eyebrow>基本信息与两级分类</Eyebrow>
+        <Eyebrow>{tr('基本信息与两级分类', 'Identity & Taxonomy')}</Eyebrow>
         <GlassField
-          label="中文名 *"
+          label={tr('中文名 *', 'Primary Name *')}
           value={draft.name}
           onChangeText={(t) => patch({ name: t })}
-          placeholder="例如：自制柚子苦精"
+          placeholder={tr('例如：自制柚子苦精', 'e.g. House Yuzu Bitters')}
         />
         <GlassField
-          label="英文名"
+          label={tr('英文名', 'English Name')}
           value={draft.nameEn ?? ''}
           onChangeText={(t) => patch({ nameEn: t })}
-          placeholder="例如：House Yuzu Bitters"
+          placeholder={tr('例如：House Yuzu Bitters', 'e.g. House Yuzu Bitters')}
         />
 
         {/* 一级大类选择 */}
         <View className="gap-2">
           <Text className="text-[11px] font-semibold tracking-[0.6px] text-soft">
-            一级专业大类 *
+            {tr('一级专业大类 *', 'Primary Category *')}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             {INGREDIENT_CATEGORIES.map((cat) => (
               <Pill
                 key={cat}
-                label={CATEGORY_SHORT_LABELS_ZH[cat]}
+                label={getCategoryShortLabel(cat, locale)}
                 active={canonicalCategory === cat}
                 onPress={() => handleSelectPrimaryCategory(cat)}
               />
@@ -1629,13 +1687,15 @@ function IngredientForm({
         {/* 二级专业子类选择（动态跟随一级大类） */}
         <View className="gap-2 border-t border-line pt-3">
           <Text className="text-[11px] font-semibold tracking-[0.6px] text-soft">
-            二级专业子类 *（{CATEGORY_LABELS_ZH[canonicalCategory]}）
+            {isEn
+              ? `Sub-category * (${getCategoryLabel(canonicalCategory, locale)})`
+              : `二级专业子类 *（${getCategoryLabel(canonicalCategory, locale)}）`}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             {subCategories.map((sub) => (
               <Pill
                 key={sub}
-                label={SUBCATEGORY_LABELS_ZH[sub]}
+                label={getSubCategoryLabel(sub, locale)}
                 active={draft.subCategory === sub}
                 onPress={() => patch({ subCategory: sub })}
               />
@@ -1647,16 +1707,19 @@ function IngredientForm({
       {/* 2. 物理化学参数（彻底无加减号，直填 + 物理隔离单位槽位，360px 零遮挡） */}
       <GlassCard className="gap-4">
         <View className="gap-1">
-          <Eyebrow>物理化学参数 · 直填模式</Eyebrow>
+          <Eyebrow>{tr('物理化学参数 · 直填模式', 'Physicochemical Parameters')}</Eyebrow>
           <Text className="text-[11px] leading-4 text-muted">
-            直接键入实测或瓶标数值，失焦自动校验区间；无步进按钮与单位遮挡。
+            {tr(
+              '直接键入实测或瓶标数值，失焦自动校验区间；无步进按钮与单位遮挡。',
+              'Enter measured or bottle-label specs directly. Values validate on blur.',
+            )}
           </Text>
         </View>
 
         {/* 行 1：ABV + Brix（双列，360px 下输入宽幅充裕） */}
         <View className="flex-row gap-3">
           <DecimalInputField
-            label="酒精度 ABV"
+            label={tr('酒精度 ABV', 'ABV')}
             value={draft.abv}
             onChange={(v) => patch({ abv: v ?? 0 })}
             min={0}
@@ -1668,7 +1731,7 @@ function IngredientForm({
             testID="input-abv"
           />
           <DecimalInputField
-            label="糖度 Brix"
+            label={tr('糖度 Brix', 'Brix')}
             value={draft.brix}
             onChange={(v) => patch({ brix: v ?? 0 })}
             min={0}
@@ -1684,7 +1747,7 @@ function IngredientForm({
         {/* 行 2：TA + pH（双列） */}
         <View className="flex-row gap-3">
           <DecimalInputField
-            label="可滴定酸 TA"
+            label={tr('可滴定酸 TA', 'Titratable Acid (TA)')}
             value={draft.ta}
             onChange={(v) => patch({ ta: v ?? 0 })}
             min={0}
@@ -1696,7 +1759,7 @@ function IngredientForm({
             testID="input-ta"
           />
           <DecimalInputField
-            label="酸碱度 pH"
+            label={tr('酸碱度 pH', 'pH')}
             value={draft.ph}
             onChange={(v) => patch({ ph: v })}
             min={0.1}
@@ -1713,7 +1776,7 @@ function IngredientForm({
         {/* 行 3：密度/比重（g/ml 单位较宽，360px 窄屏独立占满单行保证 1.045 绝对清晰） + 苦度 */}
         <View className={isNarrow ? 'gap-4' : 'flex-row gap-3'}>
           <DecimalInputField
-            label="比重 / 密度"
+            label={tr('比重 / 密度', 'Density')}
             value={draft.density}
             onChange={(v) => patch({ density: v ?? 1 })}
             min={0.5}
@@ -1722,21 +1785,27 @@ function IngredientForm({
             unit="g/ml"
             placeholder="1.000"
             emptyFallback={1}
-            hint="水 = 1.000 · 40% 烈酒 ≈ 0.941 · 2:1 糖浆 ≈ 1.330"
+            hint={tr(
+              '水 = 1.000 · 40% 烈酒 ≈ 0.941 · 2:1 糖浆 ≈ 1.330',
+              'Water = 1.000 · 40% spirit ≈ 0.941 · 2:1 syrup ≈ 1.330',
+            )}
             testID="input-density"
           />
           <DecimalInputField
-            label="苦度指数"
+            label={tr('苦度指数', 'Bitterness')}
             value={draft.bitterness}
             onChange={(v) => patch({ bitterness: v })}
             min={0}
             max={100}
             maxDecimals={0}
-            unit="分"
+            unit={tr('分', 'pts')}
             placeholder="0"
             optional
             showOptionalBadge
-            hint="0–100，金巴利 / 苦精等填写可修正平衡判定"
+            hint={tr(
+              '0–100，金巴利 / 苦精等填写可修正平衡判定',
+              '0–100 scale for Campari, amari, or bitters to refine balance scoring',
+            )}
             testID="input-bitterness"
           />
         </View>
@@ -1750,10 +1819,13 @@ function IngredientForm({
         >
           <View className="min-w-0 flex-1 gap-0.5">
             <Text className="text-[12px] font-semibold text-soft">
-              未澄清乳制品 / 高蛋白植物奶
+              {tr('未澄清乳制品 / 高蛋白植物奶', 'Unclarified Dairy / High-Protein Plant Milk')}
             </Text>
             <Text className="text-[10px] text-dim">
-              开启后，与高酸果汁同杯混调（未奶洗）时自动触发絮凝预警
+              {tr(
+                '开启后，与高酸果汁同杯混调（未奶洗）时自动触发絮凝预警',
+                'Triggers curdling warning when mixed with high-acid citrus without milk wash',
+              )}
             </Text>
           </View>
           <Text
@@ -1762,16 +1834,19 @@ function IngredientForm({
               draft.isUnclarifiedDairy ? 'text-too-sour' : 'text-dim',
             )}
           >
-            {draft.isUnclarifiedDairy ? '已开启' : '未开启'}
+            {draft.isUnclarifiedDairy ? tr('已开启', 'On') : tr('未开启', 'Off')}
           </Text>
         </PressableRow>
       </GlassCard>
 
       {/* 3. 风味标签 */}
       <GlassCard className="gap-4">
-        <Eyebrow>风味标签</Eyebrow>
+        <Eyebrow>{tr('风味标签', 'Aroma Tags')}</Eyebrow>
         <Text className="text-[11px] leading-4 text-muted">
-          标签是风味图谱连线与搭配推荐的依据。
+          {tr(
+            '标签是风味图谱连线与搭配推荐的依据。',
+            'Tags drive connections and pairing suggestions in the Flavor Graph.',
+          )}
         </Text>
         <TagPicker
           selected={draft.aromaTags}
@@ -1798,22 +1873,22 @@ function IngredientForm({
 
       {/* 4. 品牌、产地与储存保质期（同样采用无加减号直填组件） */}
       <GlassCard className="gap-4">
-        <Eyebrow>品牌、储存与保质期（可选）</Eyebrow>
+        <Eyebrow>{tr('品牌、储存与保质期（可选）', 'Brand, Storage & Shelf Life (Optional)')}</Eyebrow>
         <GlassField
-          label="品牌 / 供应商"
+          label={tr('品牌 / 供应商', 'Brand / Vendor')}
           value={draft.vendor ?? ''}
           onChangeText={(t) => patch({ vendor: t })}
-          placeholder="例如：Monin / Campari Group"
+          placeholder={tr('例如：Monin / Campari Group', 'e.g. Monin / Campari Group')}
         />
         <GlassField
-          label="产地 / 产区"
+          label={tr('产地 / 产区', 'Origin')}
           value={draft.origin ?? ''}
           onChangeText={(t) => patch({ origin: t })}
-          placeholder="例如：France, Angers / Scotland, Islay"
+          placeholder={tr('例如：France, Angers / Scotland, Islay', 'e.g. France, Angers / Scotland, Islay')}
         />
         <View className="flex-row gap-3">
           <DecimalInputField
-            label="包装规格"
+            label={tr('包装规格', 'Pack Size')}
             value={draft.packSizeMl}
             onChange={(v) => patch({ packSizeMl: v })}
             min={1}
@@ -1826,13 +1901,13 @@ function IngredientForm({
             testID="input-pack-size"
           />
           <DecimalInputField
-            label="保质期"
+            label={tr('保质期', 'Shelf Life')}
             value={draft.shelfLifeDays}
             onChange={(v) => patch({ shelfLifeDays: v })}
             min={1}
             max={3650}
             maxDecimals={0}
-            unit="天"
+            unit={tr('天', 'd')}
             placeholder="14"
             optional
             showOptionalBadge
@@ -1840,35 +1915,38 @@ function IngredientForm({
           />
         </View>
         <GlassField
-          label="储存条件"
+          label={tr('储存条件', 'Storage Condition')}
           value={draft.storageCondition ?? ''}
           onChangeText={(t) => patch({ storageCondition: t })}
-          placeholder="例如：2–4℃ 密封冷藏 / 常温避光"
+          placeholder={tr('例如：2–4℃ 密封冷藏 / 常温避光', 'e.g. 2–4°C sealed refrigerated')}
         />
         <GlassField
-          label="备注"
+          label={tr('备注', 'Notes')}
           value={draft.notes ?? ''}
           onChangeText={(t) => patch({ notes: t })}
-          placeholder="例如：开瓶后冷藏，2 周内用完"
+          placeholder={tr('例如：开瓶后冷藏，2 周内用完', 'e.g. Refrigerate after opening; use within 2 weeks')}
         />
       </GlassCard>
 
       {/* 5. 自制备料与 Prep SOP 联动 */}
       <GlassCard className="gap-4">
-        <Eyebrow>自制备料 · Prep SOP 联动</Eyebrow>
+        <Eyebrow>{tr('自制备料 · Prep SOP 联动', 'Homemade Prep · SOP Link')}</Eyebrow>
         <Text className="text-[11px] leading-4 text-muted">
-          糖浆、苦精原液、自浸酒与澄清液等自制原料，可绑定一份独立 Prep SOP 管投料与工序。
+          {tr(
+            '糖浆、苦精原液、自浸酒与澄清液等自制原料，可绑定一份独立 Prep SOP 管投料与工序。',
+            'Syrups, house bitters, infusions, and clarified juices can link to a Prep SOP for BOM and steps.',
+          )}
         </Text>
 
         <View className="flex-row gap-2">
           <Pill
-            label="外购成品"
+            label={tr('外购成品', 'Commercial')}
             active={!draft.isHomemade}
             onPress={() => patch({ isHomemade: false })}
             className="flex-1"
           />
           <Pill
-            label="自制备料"
+            label={tr('自制备料', 'Homemade')}
             active={draft.isHomemade}
             onPress={() => patch({ isHomemade: true })}
             className="flex-1"
@@ -1880,10 +1958,10 @@ function IngredientForm({
             <View className="gap-3 rounded-xl border border-spirit-forward/35 bg-spirit-forward/[0.07] p-3">
               <View className="gap-0.5">
                 <Text className="text-[10px] uppercase tracking-[1.4px] text-dim">
-                  已关联 Prep SOP
+                  {tr('已关联 Prep SOP', 'Linked Prep SOP')}
                 </Text>
                 <Text className="text-[13px] font-semibold text-ink">
-                  {linkedRecipe.name}
+                  {getSeedSopName(linkedRecipe.name, locale)}
                 </Text>
               </View>
               <PressableRow
@@ -1895,7 +1973,9 @@ function IngredientForm({
                   saving && 'opacity-50',
                 )}
               >
-                <Text className="text-[13px] font-bold text-spirit-forward">编辑 SOP ›</Text>
+                <Text className="text-[13px] font-bold text-spirit-forward">
+                  {tr('编辑 SOP ›', 'Edit SOP ›')}
+                </Text>
               </PressableRow>
             </View>
           ) : (
@@ -1908,7 +1988,9 @@ function IngredientForm({
                 saving && 'opacity-50',
               )}
             >
-              <Text className="text-[13px] font-bold text-spirit-forward">＋ 新建制作 SOP</Text>
+              <Text className="text-[13px] font-bold text-spirit-forward">
+                {tr('＋ 新建制作 SOP', '+ Create Prep SOP')}
+              </Text>
             </PressableRow>
           )
         ) : null}
@@ -1933,7 +2015,7 @@ function IngredientForm({
           )}
         >
           <Text className="text-[15px] font-bold text-on-accent">
-            {saving ? '保存中…' : '保存原料'}
+            {saving ? tr('保存中…', 'Saving…') : tr('保存原料', 'Save Ingredient')}
           </Text>
         </PressableRow>
 
@@ -1946,7 +2028,7 @@ function IngredientForm({
             saving && 'opacity-50',
           )}
         >
-          <Text className="text-[13px] font-semibold text-muted">取消</Text>
+          <Text className="text-[13px] font-semibold text-muted">{tr('取消', 'Cancel')}</Text>
         </PressableRow>
 
         {isExisting ? (
@@ -1959,7 +2041,9 @@ function IngredientForm({
               saving && 'opacity-50',
             )}
           >
-            <Text className="text-[12px] font-semibold text-too-sour/90">删除这条原料</Text>
+            <Text className="text-[12px] font-semibold text-too-sour/90">
+              {tr('删除这条原料', 'Delete Ingredient')}
+            </Text>
           </PressableRow>
         ) : null}
       </View>
@@ -2031,6 +2115,7 @@ const LibraryInterfacePanel = React.memo(function LibraryInterfacePanel({
 }: {
   ingredients: readonly Ingredient[];
 }): React.JSX.Element {
+  const { isEn, tr } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [exportedKind, setExportedKind] = useState<'json' | 'csv' | null>(null);
 
@@ -2058,15 +2143,24 @@ const LibraryInterfacePanel = React.memo(function LibraryInterfacePanel({
   return (
     <GlassCard className="gap-3.5">
       <View className="flex-row items-center justify-between gap-3">
-        <Eyebrow>原料库数据契约 v3</Eyebrow>
+        <Eyebrow>{tr('原料库数据契约 v3', 'Ingredient Schema v3')}</Eyebrow>
         <View className="rounded-full border border-balanced/45 bg-balanced/[0.1] px-2.5 py-1">
           <Mono className="text-[10px] text-balanced">
-            {sizeKb !== null ? `${ingredients.length} 条 · ${sizeKb} KB` : `${ingredients.length} 条`}
+            {sizeKb !== null
+              ? isEn
+                ? `${ingredients.length} items · ${sizeKb} KB`
+                : `${ingredients.length} 条 · ${sizeKb} KB`
+              : isEn
+                ? `${ingredients.length} items`
+                : `${ingredients.length} 条`}
           </Mono>
         </View>
       </View>
       <Text className="text-[11px] leading-4 text-muted">
-        已升级至两级专业分类（category + subCategory），JSON / CSV 导出与旧版 v1/v2 备份完全兼容。
+        {tr(
+          '已升级至两级专业分类（category + subCategory），JSON / CSV 导出与旧版 v1/v2 备份完全兼容。',
+          'Uses two-level taxonomy (category + subCategory). JSON/CSV exports remain compatible with v1/v2 backups.',
+        )}
       </Text>
 
       <View className="flex-row gap-2">
@@ -2075,7 +2169,7 @@ const LibraryInterfacePanel = React.memo(function LibraryInterfacePanel({
           className="h-11 flex-1 items-center justify-center rounded-xl border border-line bg-surface-2"
         >
           <Text className="text-[11px] font-semibold text-soft">
-            {expanded ? '收起 JSON' : '查看 JSON'}
+            {expanded ? tr('收起 JSON', 'Hide JSON') : tr('查看 JSON', 'View JSON')}
           </Text>
         </PressableRow>
         <PressableRow
@@ -2083,7 +2177,9 @@ const LibraryInterfacePanel = React.memo(function LibraryInterfacePanel({
           className="h-11 flex-1 items-center justify-center rounded-xl border border-line bg-surface-2"
         >
           <Text className="text-[11px] font-semibold text-muted">
-            {exportedKind === 'json' ? '已打印 JSON' : '导出 JSON'}
+            {exportedKind === 'json'
+              ? tr('已打印 JSON', 'JSON Logged')
+              : tr('导出 JSON', 'Export JSON')}
           </Text>
         </PressableRow>
         <PressableRow
@@ -2091,7 +2187,9 @@ const LibraryInterfacePanel = React.memo(function LibraryInterfacePanel({
           className="h-11 flex-1 items-center justify-center rounded-xl border border-line bg-surface-2"
         >
           <Text className="text-[11px] font-semibold text-muted">
-            {exportedKind === 'csv' ? '已打印 CSV' : '导出 CSV'}
+            {exportedKind === 'csv'
+              ? tr('已打印 CSV', 'CSV Logged')
+              : tr('导出 CSV', 'Export CSV')}
           </Text>
         </PressableRow>
       </View>

@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import type { BalanceVerdict } from '@liquid/types';
 import { useSpacing, useTheme, useThemeColors } from '../theme/ThemeProvider';
+import { useTr } from '../i18n';
 
 /** 轻量 className 拼接，不引 clsx */
 export function cx(...parts: Array<string | false | null | undefined>): string {
@@ -75,8 +76,8 @@ export function useGlow(): (color: string, radius?: number, opacity?: number) =>
     (_color: string, _radius = 12, _opacity = 0.45): ViewStyle => {
       if (mode === 'light') {
         return {
-          shadowColor: '#000000',
-          shadowOpacity: 0.06,
+          shadowColor: '#2A251F',
+          shadowOpacity: 0.05,
           shadowRadius: Platform.OS === 'ios' ? 4 : 0,
           shadowOffset: { width: 0, height: 1 },
           elevation: 1,
@@ -277,6 +278,7 @@ export function NumericField({
   testID?: string;
 }): React.JSX.Element {
   const c = useThemeColors();
+  const tr = useTr();
   const [text, setText] = useState(formatNumber(value));
   const [focused, setFocused] = useState(false);
   const lastEmittedRef = useRef<number>(value);
@@ -334,7 +336,7 @@ export function NumericField({
   };
 
   const canNudge = step !== undefined;
-  const a11yName = accessibilityLabel ?? label ?? '数值';
+  const a11yName = accessibilityLabel ?? label ?? tr('数值', 'Value');
 
   return (
     <View className="flex-1 gap-2">
@@ -348,7 +350,7 @@ export function NumericField({
           <PressableRow
             onPress={() => nudge(-(step ?? 1))}
             accessibilityRole="button"
-            accessibilityLabel={`${a11yName} 减少 ${step}`}
+            accessibilityLabel={tr(`${a11yName} 减少 ${step}`, `Decrease ${a11yName} by ${step}`)}
             className="h-12 w-12 items-center justify-center rounded-xl border border-veil/10 bg-veil/[0.04]"
           >
             <Text className="text-[20px] font-semibold text-muted">−</Text>
@@ -386,7 +388,7 @@ export function NumericField({
           <PressableRow
             onPress={() => nudge(step ?? 1)}
             accessibilityRole="button"
-            accessibilityLabel={`${a11yName} 增加 ${step}`}
+            accessibilityLabel={tr(`${a11yName} 增加 ${step}`, `Increase ${a11yName} by ${step}`)}
             className="h-12 w-12 items-center justify-center rounded-xl border border-veil/10 bg-veil/[0.04]"
           >
             <Text className="text-[20px] font-semibold text-muted">+</Text>
@@ -418,6 +420,7 @@ export function SearchInput({
   className?: string;
 }): React.JSX.Element {
   const c = useThemeColors();
+  const tr = useTr();
   const [focused, setFocused] = useState(false);
 
   return (
@@ -445,7 +448,7 @@ export function SearchInput({
         <PressableRow
           onPress={() => onChangeText('')}
           accessibilityRole="button"
-          accessibilityLabel="清空搜索"
+          accessibilityLabel={tr('清空搜索', 'Clear search')}
           className="h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-2"
         >
           <Text className="text-[12px] font-bold text-muted">✕</Text>

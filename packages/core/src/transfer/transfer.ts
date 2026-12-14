@@ -1715,17 +1715,17 @@ export function buildExportPayload(
   });
 }
 
-/** 给用户看的文件名：`液剂引擎-配方库-20261103-2355.json`，一眼知道是什么、什么时候的 */
-export function exportFileName(now: Date = new Date()): string {
+/** 给用户看的文件名：`液剂引擎-配方库-20261103-2355.json` / `liquid-engine-library-...json` */
+export function exportFileName(now: Date = new Date(), locale: 'zh' | 'en' = 'zh'): string {
   const p = (n: number): string => String(n).padStart(2, '0');
   const stamp =
     `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}` +
     `-${p(now.getHours())}${p(now.getMinutes())}`;
-  return `液剂引擎-配方库-${stamp}.json`;
+  return locale === 'en' ? `liquid-engine-library-${stamp}.json` : `液剂引擎-配方库-${stamp}.json`;
 }
 
 /** 导入后给用户的一句话总结 */
-export function summarizeImport(s: ImportSummary): string {
+export function summarizeImport(s: ImportSummary, locale: 'zh' | 'en' = 'zh'): string {
   const ings = s.ingredients;
   const recs = s.recipes;
 
@@ -1736,14 +1736,40 @@ export function summarizeImport(s: ImportSummary): string {
   const addedIngredients = ings.added + ings.renamed;
   const addedCategories = s.recipeCategories.added + s.recipeCategories.renamed;
 
+  const renamed = recs.renamed + ings.renamed;
+  const skipped = recs.skipped + ings.skipped;
+  const updated = recs.updated + ings.updated;
+
+  if (locale === 'en') {
+    const bits: string[] = [];
+    if (addedRecipes) bits.push(`${addedRecipes} ${addedRecipes === 1 ? 'recipe' : 'recipes'}`);
+    if (addedIngredients) {
+      bits.push(`${addedIngredients} ${addedIngredients === 1 ? 'ingredient' : 'ingredients'}`);
+    }
+    if (addedCategories) {
+      bits.push(`${addedCategories} ${addedCategories === 1 ? 'category' : 'categories'}`);
+    }
+
+    if (bits.length === 0) {
+      if (updated > 0) return `Updated ${updated} existing ${updated === 1 ? 'item' : 'items'}.`;
+      if (skipped > 0) return 'Nothing new — all recipes and ingredients already exist in your library.';
+      return 'Nothing to import.';
+    }
+
+    let msg = `Imported ${bits.join(', ')}.`;
+    if (updated > 0) msg += ` Updated ${updated}.`;
+    if (skipped > 0) msg += ` Skipped ${skipped} duplicate(s).`;
+    if (renamed > 0) msg += ` Saved ${renamed} conflicting item(s) as new copies (originals untouched).`;
+    if (s.danglingRefs.length > 0) {
+      msg += ` ${s.danglingRefs.length} referenced ingredient(s) were not included and marked as missing.`;
+    }
+    return msg;
+  }
+
   const bits: string[] = [];
   if (addedRecipes) bits.push(`${addedRecipes} 个配方`);
   if (addedIngredients) bits.push(`${addedIngredients} 种原料`);
   if (addedCategories) bits.push(`${addedCategories} 个分类`);
-
-  const renamed = recs.renamed + ings.renamed;
-  const skipped = recs.skipped + ings.skipped;
-  const updated = recs.updated + ings.updated;
 
   if (bits.length === 0) {
     if (updated > 0) return `已更新 ${updated} 条已有内容。`;

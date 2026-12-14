@@ -23,10 +23,9 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { vars } from 'nativewind';
 import type { AromaTagDefinition, Ingredient } from '@liquid/types';
-import { AROMA_FAMILY_LABELS } from '@liquid/types';
 import {
-  formatIngredientCategoryPath,
   matchLocalIngredients,
+  resolveIngredientTaxonomy,
   type EnrichedIngredientResult,
   type LocalIngredientMatch,
 } from '@liquid/core';
@@ -57,6 +56,14 @@ import {
   type LlmConnectionTestResult,
 } from '../services/bottleLookup';
 import { useTheme, useThemeColors } from '../theme/ThemeProvider';
+import {
+  getAromaFamilyLabel,
+  getCategoryLabel,
+  getIngredientName,
+  getSubCategoryLabel,
+  useI18n,
+} from '../i18n';
+import { useFamilyColor } from './FlavorWeb';
 import { cx, DashedLine, Eyebrow, Mono, Pill, PressableRow, useGlow } from './liquid';
 
 interface PickedImage {
@@ -77,7 +84,17 @@ export function BottleScanModal({
 }): React.JSX.Element {
   const { theme } = useTheme();
   const c = useThemeColors();
+  const familyColor = useFamilyColor();
+  const { locale, isEn, tr } = useI18n();
   const glow = useGlow();
+
+  const formatCatPath = useCallback(
+    (ing: Ingredient): string => {
+      const tax = resolveIngredientTaxonomy(ing);
+      return `${getCategoryLabel(tax.category, locale)} › ${getSubCategoryLabel(tax.subCategory, locale)}`;
+    },
+    [locale],
+  );
 
   const ingredients = useLiquidStore((s) => s.ingredients);
   const customTags = useLiquidStore((s) => s.aromaTags);
@@ -182,7 +199,12 @@ export function BottleScanModal({
     try {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
-        setError('需要相机权限才能拍照识酒。请在系统设置中开启相机权限，或改用从相册选图。');
+        setError(
+          tr(
+            '需要相机权限才能拍照识酒。请在系统设置中开启相机权限，或改用从相册选图。',
+            'Camera permission is required to scan bottles. Enable it in system settings or pick a photo from your library.',
+          ),
+        );
         return;
       }
       const res = await ImagePicker.launchCameraAsync({
@@ -194,7 +216,7 @@ export function BottleScanModal({
       if (res.canceled || res.assets.length === 0) return;
       const asset = res.assets[0]!;
       if (!asset.base64) {
-        setError('未能读取照片数据，请重试一次。');
+        setError(tr('未能读取照片数据，请重试一次。', 'Could not read photo data. Please try again.'));
         return;
       }
       const nextImg: PickedImage = {
@@ -207,11 +229,19 @@ export function BottleScanModal({
         await runLookupWith(nextImg, hintText, aiConfig);
       } else {
         setNotice(
-          '照片已就绪！填写下方酒瓶名称即可免 Key 检索，或在「⚙ AI 识图与联网设置」中填入视觉模型 Key 直接识标。',
+          tr(
+            '照片已就绪！填写下方酒瓶名称即可免 Key 检索，或在「⚙ AI 识图与联网设置」中填入视觉模型 Key 直接识标。',
+            'Photo ready! Enter a bottle name below for keyless lookup, or configure a vision model key in AI Settings.',
+          ),
         );
       }
     } catch {
-      setError('唤起相机失败，请检查设备相机是否可用，或改用从相册选图。');
+      setError(
+        tr(
+          '唤起相机失败，请检查设备相机是否可用，或改用从相册选图。',
+          'Could not launch camera. Check device permissions or pick a photo from your library.',
+        ),
+      );
     }
   };
 
@@ -222,7 +252,9 @@ export function BottleScanModal({
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        setError('需要相册访问权限才能选择酒瓶照片。');
+        setError(
+          tr('需要相册访问权限才能选择酒瓶照片。', 'Photo library permission is required to pick an image.'),
+        );
         return;
       }
       const res = await ImagePicker.launchImageLibraryAsync({
@@ -234,7 +266,7 @@ export function BottleScanModal({
       if (res.canceled || res.assets.length === 0) return;
       const asset = res.assets[0]!;
       if (!asset.base64) {
-        setError('未能读取所选图片数据，请换一张图片试试。');
+        setError(tr('未能读取所选图片数据，请换一张图片试试。', 'Could not read selected image. Try another photo.'));
         return;
       }
       const nextImg: PickedImage = {
@@ -247,11 +279,14 @@ export function BottleScanModal({
         await runLookupWith(nextImg, hintText, aiConfig);
       } else {
         setNotice(
-          '图片已就绪！填写下方酒瓶名称即可免 Key 检索，或在「⚙ AI 识图与联网设置」中填入视觉模型 Key 直接识标。',
+          tr(
+            '图片已就绪！填写下方酒瓶名称即可免 Key 检索，或在「⚙ AI 识图与联网设置」中填入视觉模型 Key 直接识标。',
+            'Image ready! Enter a bottle name below for keyless lookup, or configure a vision model key in AI Settings.',
+          ),
         );
       }
     } catch {
-      setError('读取相册图片失败，请重试。');
+      setError(tr('读取相册图片失败，请重试。', 'Failed to load photo from library.'));
     }
   };
 
@@ -302,12 +337,17 @@ export function BottleScanModal({
       const finalDraft = buildFinalDraft(enriched);
       await upsertIngredient(finalDraft);
       await activateMany([finalDraft.id]);
-      setSavedBanner(`已将「${finalDraft.name}」存入原料库并上架到我的酒架！`);
+      setSavedBanner(
+        tr(
+          `已将「${finalDraft.name}」存入原料库并上架到我的酒架！`,
+          `Saved "${getIngredientName(finalDraft, locale)}" to your library and added to My Shelf!`,
+        ),
+      );
       setEnriched(null);
       setPickedImage(null);
       setHintText('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : '保存入库失败，请重试。');
+      setError(err instanceof Error ? err.message : tr('保存入库失败，请重试。', 'Save failed. Please retry.'));
     } finally {
       setSaving(false);
     }
@@ -331,7 +371,12 @@ export function BottleScanModal({
     setSaving(true);
     try {
       await activateMany([ing.id]);
-      setSavedBanner(`已将本地库中的「${ing.name}」上架到我的酒架！`);
+      setSavedBanner(
+        tr(
+          `已将本地库中的「${ing.name}」上架到我的酒架！`,
+          `Added "${getIngredientName(ing, locale)}" to My Shelf!`,
+        ),
+      );
     } finally {
       setSaving(false);
     }
@@ -357,9 +402,9 @@ export function BottleScanModal({
 
   const handleSaveConfig = async (): Promise<void> => {
     if (aiConfig.preset !== 'free_only') {
-      const check = validateAiBaseUrl(aiConfig.baseUrl);
+      const check = validateAiBaseUrl(aiConfig.baseUrl, locale);
       if (!check.valid) {
-        setConfigNote(check.error ?? '请检查接口地址格式。');
+        setConfigNote(check.error ?? tr('请检查接口地址格式。', 'Please check the Base URL format.'));
         return;
       }
     }
@@ -370,12 +415,23 @@ export function BottleScanModal({
       setSecretMode(mode);
       setConfigNote(
         mode === 'secure_store'
-          ? '配置已保存（API Key 由 Android Keystore 独立加密，绝不随库导出）'
-          : '配置已保存（Web 预览 API Key 仅存进程内存，刷新需重填；绝不随库导出）',
+          ? tr(
+              '配置已保存（API Key 由 Android Keystore 独立加密，绝不随库导出）',
+              'Config saved (API key encrypted in Android Keystore, never exported)',
+            )
+          : tr(
+              '配置已保存（Web 预览 API Key 仅存进程内存，刷新需重填；绝不随库导出）',
+              'Config saved (Web preview stores API key in memory only; never exported)',
+            ),
       );
       setSettingsOpen(false);
     } catch {
-      setConfigNote('保存 API Key 至设备安全存储失败，请重试或检查系统锁屏安全设置。');
+      setConfigNote(
+        tr(
+          '保存 API Key 至设备安全存储失败，请重试或检查系统锁屏安全设置。',
+          'Failed to save API key to secure storage. Check device lock settings and retry.',
+        ),
+      );
     }
   };
 
@@ -384,9 +440,11 @@ export function BottleScanModal({
       const cleared = await clearAiConfig();
       setAiConfig(cleared);
       setProbeResult(null);
-      setConfigNote('已重置 AI 配置并清除本机保存的 API Key');
+      setConfigNote(
+        tr('已重置 AI 配置并清除本机保存的 API Key', 'AI config reset and local API key cleared'),
+      );
     } catch {
-      setConfigNote('清除 API Key 失败，请稍后重试。');
+      setConfigNote(tr('清除 API Key 失败，请稍后重试。', 'Failed to clear API key.'));
     }
   };
 
@@ -394,7 +452,7 @@ export function BottleScanModal({
   const llmConfigured = hasConfiguredLlm(aiConfig);
   const visionEnabled = resolveEffectiveVisionSupport(aiConfig);
   const baseUrlValidation =
-    aiConfig.preset === 'free_only' ? null : validateAiBaseUrl(aiConfig.baseUrl);
+    aiConfig.preset === 'free_only' ? null : validateAiBaseUrl(aiConfig.baseUrl, locale);
 
   return (
     <Modal
@@ -412,7 +470,9 @@ export function BottleScanModal({
             <View className="flex-row items-center justify-between gap-3 pb-3">
               <View className="flex-1 gap-0.5">
                 <Eyebrow>Bottle Vision · Online Flavor Scan</Eyebrow>
-                <Text className="text-[20px] font-bold text-ink">拍照识酒与联网入库</Text>
+                <Text className="text-[20px] font-bold text-ink">
+                  {tr('拍照识酒与联网入库', 'Scan Bottle & Online Lookup')}
+                </Text>
               </View>
               <PressableRow
                 onPress={() => {
@@ -420,13 +480,13 @@ export function BottleScanModal({
                 }}
                 disabled={busy}
                 accessibilityRole="button"
-                accessibilityLabel="关闭识酒面板"
+                accessibilityLabel={tr('关闭识酒面板', 'Close bottle scanner')}
                 className={cx(
                   'h-10 rounded-xl border border-veil/10 bg-veil/[0.04] px-3.5 items-center justify-center',
                   busy && 'opacity-40',
                 )}
               >
-                <Text className="text-[12px] font-semibold text-muted">关闭</Text>
+                <Text className="text-[12px] font-semibold text-muted">{tr('关闭', 'Close')}</Text>
               </PressableRow>
             </View>
 
@@ -436,7 +496,10 @@ export function BottleScanModal({
               contentContainerStyle={{ gap: 14, paddingBottom: 28 }}
             >
               <Text className="text-[11px] leading-4 text-muted">
-                拍酒标或输入酒名 → 自动检索酒精度、推导糖酸密度、归类香气分子，并一键上架到「我的酒架」。
+                {tr(
+                  '拍酒标或输入酒名 → 自动检索酒精度、推导糖酸密度、归类香气分子，并一键上架到「我的酒架」。',
+                  'Snap a bottle label or type a spirit name to fetch ABV, estimate Brix/TA/density, map aroma molecules, and add to My Shelf.',
+                )}
               </Text>
 
               {/* 1. 拍照与选图按钮 */}
@@ -453,7 +516,9 @@ export function BottleScanModal({
                     )}
                   >
                     <Text className="text-[15px] text-on-accent">📷</Text>
-                    <Text className="text-[14px] font-bold text-on-accent">拍照识酒</Text>
+                    <Text className="text-[14px] font-bold text-on-accent">
+                      {tr('拍照识酒', 'Take Photo')}
+                    </Text>
                   </PressableRow>
                 </View>
 
@@ -468,7 +533,9 @@ export function BottleScanModal({
                   )}
                 >
                   <Text className="text-[14px] text-accent">🖼</Text>
-                  <Text className="text-[14px] font-bold text-accent">相册选图</Text>
+                  <Text className="text-[14px] font-bold text-accent">
+                    {tr('相册选图', 'Pick Photo')}
+                  </Text>
                 </PressableRow>
               </View>
 
@@ -481,11 +548,19 @@ export function BottleScanModal({
                     resizeMode="cover"
                   />
                   <View className="flex-1 gap-1">
-                    <Text className="text-[12px] font-semibold text-ink">已载入酒瓶照片</Text>
+                    <Text className="text-[12px] font-semibold text-ink">
+                      {tr('已载入酒瓶照片', 'Bottle Photo Loaded')}
+                    </Text>
                     <Text className="text-[10px] leading-4 text-muted">
                       {llmConfigured && visionEnabled
-                        ? `将使用 ${activePresetMeta.shortLabel} 视觉模型识别酒标`
-                        : '可补充下方酒名辅助检索，或在设置中开启视觉模型'}
+                        ? tr(
+                            `将使用 ${activePresetMeta.shortLabel} 视觉模型识别酒标`,
+                            `Will analyze label with ${activePresetMeta.shortLabel} vision model`,
+                          )
+                        : tr(
+                            '可补充下方酒名辅助检索，或在设置中开启视觉模型',
+                            'Enter a name below for keyless lookup, or enable a vision model in AI Settings',
+                          )}
                     </Text>
                   </View>
                   <PressableRow
@@ -493,7 +568,7 @@ export function BottleScanModal({
                     disabled={busy}
                     className="h-8 items-center justify-center rounded-lg border border-veil/10 px-2.5"
                   >
-                    <Text className="text-[10px] text-muted">移除照片</Text>
+                    <Text className="text-[10px] text-muted">{tr('移除照片', 'Remove')}</Text>
                   </PressableRow>
                 </View>
               ) : null}
@@ -501,14 +576,20 @@ export function BottleScanModal({
               {/* 酒款名称输入 + 联网检索按钮 */}
               <View className="gap-2 rounded-2xl border border-veil/10 bg-surface/80 p-3.5">
                 <Text className="text-[10px] font-semibold uppercase tracking-[1.4px] text-dim">
-                  酒名 / 品牌 / 线索检索（可与照片配合或单独使用）
+                  {tr(
+                    '酒名 / 品牌 / 线索检索（可与照片配合或单独使用）',
+                    'Bottle Name / Brand / Query (with or without photo)',
+                  )}
                 </Text>
                 <View className="flex-row gap-2">
                   <TextInput
                     value={hintText}
                     onChangeText={handleHintChange}
                     onSubmitEditing={() => void runLookupWith(pickedImage, hintText, aiConfig)}
-                    placeholder="如：Chartreuse Green / 绿查特酒 / 猴王47"
+                    placeholder={tr(
+                      '如：Chartreuse Green / 绿查特酒 / 猴王47',
+                      'e.g. Chartreuse Green / Monkey 47 / Campari',
+                    )}
                     placeholderTextColor={c.faint}
                     selectionColor={c.accent}
                     editable={!busy}
@@ -526,7 +607,7 @@ export function BottleScanModal({
                     )}
                   >
                     <Text className="text-[12px] font-bold text-accent">
-                      {lookingUp ? '检索中…' : '🔍 联网识别'}
+                      {lookingUp ? tr('检索中…', 'Scanning…') : tr('🔍 联网识别', '🔍 Lookup')}
                     </Text>
                   </PressableRow>
                 </View>
@@ -535,15 +616,21 @@ export function BottleScanModal({
                 <View className="mt-1 flex-row items-center justify-between">
                   <Text className="flex-1 text-[10px] text-dim" numberOfLines={1}>
                     {llmConfigured
-                      ? `当前通道：${activePresetMeta.shortLabel} (${aiConfig.model})`
-                      : '当前通道：免费公开库（Open Food Facts + Wikipedia + 本地词典）'}
+                      ? tr(
+                          `当前通道：${activePresetMeta.shortLabel} (${aiConfig.model})`,
+                          `Channel: ${activePresetMeta.shortLabelEn} (${aiConfig.model})`,
+                        )
+                      : tr(
+                          '当前通道：免费公开库（Open Food Facts + Wikipedia + 本地词典）',
+                          'Channel: Free Public DBs (Open Food Facts + Wikipedia + Local Lexicon)',
+                        )}
                   </Text>
                   <PressableRow
                     onPress={() => setSettingsOpen((v) => !v)}
                     className="h-7 items-center justify-center rounded-lg border border-veil/10 bg-veil/[0.03] px-2.5"
                   >
                     <Text className="text-[10px] font-semibold text-accent">
-                      {settingsOpen ? '收起设置 ▴' : '⚙ AI 识图设置'}
+                      {settingsOpen ? tr('收起设置 ▴', 'Hide AI ▴') : tr('⚙ AI 识图设置', '⚙ AI Setup')}
                     </Text>
                   </PressableRow>
                 </View>
@@ -552,34 +639,42 @@ export function BottleScanModal({
                 {settingsOpen ? (
                   <View className="mt-2 gap-3 rounded-xl border border-accent/25 bg-bg p-3">
                     <Text className="text-[11px] font-bold text-ink">
-                      配置识酒大模型与联网参数
+                      {tr('配置识酒大模型与联网参数', 'Configure Vision LLM & Lookup Settings')}
                     </Text>
                     <Text className="text-[10px] leading-4 text-muted">
                       {secretMode === 'secure_store'
-                        ? 'API Key 由设备安全存储（Android Keystore）独立加密保护，与普通配置隔离，绝不随配方库分享或上传。'
-                        : '当前为 Web / 预览模式：API Key 仅保存在当前页面内存（不写入浏览器本地存储），刷新页面后需重新输入；绝不随配方库分享或上传。'}
+                        ? tr(
+                            'API Key 由设备安全存储（Android Keystore）独立加密保护，与普通配置隔离，绝不随配方库分享或上传。',
+                            'API key is encrypted in Android Keystore, isolated from app settings, and never exported.',
+                          )
+                        : tr(
+                            '当前为 Web / 预览模式：API Key 仅保存在当前页面内存（不写入浏览器本地存储），刷新页面后需重新输入；绝不随配方库分享或上传。',
+                            'Web preview: API key is kept in memory only (not written to browser storage) and never exported.',
+                          )}
                     </Text>
 
                     <View className="flex-row flex-wrap gap-1.5">
                       {AI_PRESET_LIST.map((p) => (
                         <Pill
                           key={p.id}
-                          label={p.shortLabel}
+                          label={isEn ? p.shortLabelEn : p.shortLabel}
                           active={aiConfig.preset === p.id}
                           onPress={() => handleSelectPreset(p.id)}
                         />
                       ))}
                     </View>
 
-                    <Text className="text-[10px] leading-4 text-dim">{activePresetMeta.hint}</Text>
+                    <Text className="text-[10px] leading-4 text-dim">
+                      {isEn ? activePresetMeta.hintEn : activePresetMeta.hint}
+                    </Text>
 
                     {aiConfig.preset !== 'free_only' ? (
                       <View className="gap-2.5">
                         <View className="gap-1">
                           <Text className="text-[10px] text-dim">
                             {activePresetMeta.requiresApiKey
-                              ? 'API Key（必填）'
-                              : 'API Key（可选 · 本地免 Key 可留空）'}
+                              ? tr('API Key（必填）', 'API Key (Required)')
+                              : tr('API Key（可选 · 本地免 Key 可留空）', 'API Key (Optional for local Ollama)')}
                           </Text>
                           <TextInput
                             value={aiConfig.apiKey}
@@ -589,8 +684,8 @@ export function BottleScanModal({
                             }}
                             placeholder={
                               activePresetMeta.requiresApiKey
-                                ? '填入 API Key（如智谱 / Gemini / 百炼 / OpenAI Key）'
-                                : '本地 Ollama 通常无需填写，可留空'
+                                ? tr('填入 API Key（如智谱 / Gemini / 百炼 / OpenAI Key）', 'Enter API Key (Gemini / OpenAI / GLM / Qwen)')
+                                : tr('本地 Ollama 通常无需填写，可留空', 'Leave blank for local Ollama')
                             }
                             placeholderTextColor={c.faint}
                             selectionColor={c.accent}
@@ -603,7 +698,7 @@ export function BottleScanModal({
 
                         <View className="flex-row gap-2">
                           <View className="flex-1 gap-1">
-                            <Text className="text-[10px] text-dim">模型名称 (Model)</Text>
+                            <Text className="text-[10px] text-dim">{tr('模型名称 (Model)', 'Model')}</Text>
                             <TextInput
                               value={aiConfig.model}
                               onChangeText={(model) => {
@@ -620,7 +715,7 @@ export function BottleScanModal({
                           </View>
 
                           <View className="flex-1 gap-1">
-                            <Text className="text-[10px] text-dim">接口地址 (Base URL)</Text>
+                            <Text className="text-[10px] text-dim">{tr('接口地址 (Base URL)', 'Base URL')}</Text>
                             <TextInput
                               value={aiConfig.baseUrl}
                               onChangeText={(baseUrl) => {
@@ -658,10 +753,13 @@ export function BottleScanModal({
                           className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3 py-2"
                         >
                           <Text className="text-[11px] font-semibold text-soft">
-                            高级推理参数（超时 / 识图开关 / 清晰度 / 提示词）
+                            {tr(
+                              '高级推理参数（超时 / 识图开关 / 清晰度 / 提示词）',
+                              'Advanced Parameters (Timeout / Vision / Detail / Prompt)',
+                            )}
                           </Text>
                           <Text className="text-[11px] font-semibold text-accent">
-                            {advancedOpen ? '收起 ▴' : '展开 ▾'}
+                            {advancedOpen ? tr('收起 ▴', 'Hide ▴') : tr('展开 ▾', 'Show ▾')}
                           </Text>
                         </PressableRow>
 
@@ -677,7 +775,7 @@ export function BottleScanModal({
                               className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3 py-2"
                             >
                               <Text className="flex-1 text-[11px] text-soft">
-                                启用多模态拍照识标（传图给当前模型）
+                                {tr('启用多模态拍照识标（传图给当前模型）', 'Enable Vision Bottle Recognition')}
                               </Text>
                               <Text
                                 className={cx(
@@ -685,14 +783,17 @@ export function BottleScanModal({
                                   aiConfig.supportsVision ? 'text-balanced' : 'text-dim',
                                 )}
                               >
-                                {aiConfig.supportsVision ? '已开启' : '仅文本'}
+                                {aiConfig.supportsVision ? tr('已开启', 'On') : tr('仅文本', 'Text Only')}
                               </Text>
                             </PressableRow>
 
                             {/* 超时时间档位 */}
                             <View className="gap-1.5">
                               <Text className="text-[10px] text-dim">
-                                请求超时（当前 {Math.round(aiConfig.timeoutMs / 1000)} 秒）
+                                {tr(
+                                  `请求超时（当前 ${Math.round(aiConfig.timeoutMs / 1000)} 秒）`,
+                                  `Request Timeout (${Math.round(aiConfig.timeoutMs / 1000)}s)`,
+                                )}
                               </Text>
                               <View className="flex-row flex-wrap gap-1.5">
                                 {([15000, 25000, 45000, 60000] as const).map((ms) => (
@@ -708,13 +809,15 @@ export function BottleScanModal({
 
                             {/* 识图清晰度 */}
                             <View className="gap-1.5">
-                              <Text className="text-[10px] text-dim">图片清晰度（Vision Detail）</Text>
+                              <Text className="text-[10px] text-dim">
+                                {tr('图片清晰度（Vision Detail）', 'Vision Detail')}
+                              </Text>
                               <View className="flex-row flex-wrap gap-1.5">
                                 {(
                                   [
-                                    { id: 'auto', label: '自动 Auto' },
-                                    { id: 'low', label: '省流 Low' },
-                                    { id: 'high', label: '高清 High' },
+                                    { id: 'auto', label: tr('自动 Auto', 'Auto') },
+                                    { id: 'low', label: tr('省流 Low', 'Low') },
+                                    { id: 'high', label: tr('高清 High', 'High') },
                                   ] as readonly { id: AiVisionDetail; label: string }[]
                                 ).map((opt) => (
                                   <Pill
@@ -732,8 +835,10 @@ export function BottleScanModal({
                             {/* 温度与 Max Tokens */}
                             <View className="gap-1.5">
                               <Text className="text-[10px] text-dim">
-                                采样温度（当前 {aiConfig.temperature.toFixed(1)}） · 最大输出{' '}
-                                {aiConfig.maxTokens} tokens
+                                {tr(
+                                  `采样温度（当前 ${aiConfig.temperature.toFixed(1)}） · 最大输出 ${aiConfig.maxTokens} tokens`,
+                                  `Temperature (${aiConfig.temperature.toFixed(1)}) · Max ${aiConfig.maxTokens} tokens`,
+                                )}
                               </Text>
                               <View className="flex-row flex-wrap gap-1.5">
                                 {([0, 0.2, 0.5] as const).map((temp) => (
@@ -762,7 +867,10 @@ export function BottleScanModal({
                             {/* 吧台自定义提示词补充 */}
                             <View className="gap-1">
                               <Text className="text-[10px] text-dim">
-                                自定义品鉴偏好提示（可选，限 300 字）
+                                {tr(
+                                  '自定义品鉴偏好提示（可选，限 300 字）',
+                                  'Custom Tasting Prompt Hint (optional, max 300 chars)',
+                                )}
                               </Text>
                               <TextInput
                                 value={aiConfig.extraPromptHint}
@@ -772,7 +880,10 @@ export function BottleScanModal({
                                     extraPromptHint: extraPromptHint.slice(0, 300),
                                   }))
                                 }
-                                placeholder="如：优先采用中国大陆酒吧常用译名，重点关注泥煤与桶陈风味"
+                                placeholder={tr(
+                                  '如：优先采用中国大陆酒吧常用译名，重点关注泥煤与桶陈风味',
+                                  'e.g. Emphasize peat, barrel finish, and botanicals',
+                                )}
                                 placeholderTextColor={c.faint}
                                 selectionColor={c.accent}
                                 multiline
@@ -796,7 +907,10 @@ export function BottleScanModal({
                       className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3 py-2"
                     >
                       <Text className="flex-1 text-[11px] text-soft">
-                        AI 未配置或超时时自动用公开库（Open Food Facts + Wikipedia）兜底
+                        {tr(
+                          'AI 未配置或超时时自动用公开库（Open Food Facts + Wikipedia）兜底',
+                          'Fall back to public DBs (Open Food Facts + Wikipedia) if AI is unavailable',
+                        )}
                       </Text>
                       <Text
                         className={cx(
@@ -804,7 +918,7 @@ export function BottleScanModal({
                           aiConfig.enablePublicFallback ? 'text-balanced' : 'text-dim',
                         )}
                       >
-                        {aiConfig.enablePublicFallback ? '已开启' : '已关闭'}
+                        {aiConfig.enablePublicFallback ? tr('已开启', 'On') : tr('已关闭', 'Off')}
                       </Text>
                     </PressableRow>
 
@@ -848,7 +962,7 @@ export function BottleScanModal({
                           )}
                         >
                           <Text className="text-[12px] font-bold text-accent">
-                            {testingLlm ? '测试中…' : '⚡ 测试连通'}
+                            {testingLlm ? tr('测试中…', 'Testing…') : tr('⚡ 测试连通', '⚡ Test')}
                           </Text>
                         </PressableRow>
                       ) : null}
@@ -860,7 +974,9 @@ export function BottleScanModal({
                         accessibilityRole="button"
                         className="h-12 flex-1 items-center justify-center rounded-xl bg-accent"
                       >
-                        <Text className="text-[12px] font-bold text-on-accent">保存配置</Text>
+                        <Text className="text-[12px] font-bold text-on-accent">
+                          {tr('保存配置', 'Save Config')}
+                        </Text>
                       </PressableRow>
 
                       <PressableRow
@@ -869,7 +985,7 @@ export function BottleScanModal({
                         accessibilityRole="button"
                         className="h-12 items-center justify-center rounded-xl border border-veil/10 px-3"
                       >
-                        <Text className="text-[11px] text-muted">重置</Text>
+                        <Text className="text-[11px] text-muted">{tr('重置', 'Reset')}</Text>
                       </PressableRow>
                     </View>
                   </View>
@@ -885,7 +1001,10 @@ export function BottleScanModal({
                 <View className="flex-row items-center justify-center gap-2.5 rounded-2xl border border-accent/30 bg-accent/[0.06] p-4">
                   <ActivityIndicator color={c.accent} size="small" />
                   <Text className="text-[12px] font-semibold text-accent">
-                    正在识别酒款并解构香气分子与理化参数…
+                    {tr(
+                      '正在识别酒款并解构香气分子与理化参数…',
+                      'Analyzing bottle, aroma molecules & physicochemical specs…',
+                    )}
                   </Text>
                 </View>
               ) : null}
@@ -916,11 +1035,18 @@ export function BottleScanModal({
               {localMatches.length > 0 ? (
                 <View className="gap-2.5 rounded-2xl border border-balanced/35 bg-surface/90 p-4">
                   <View className="flex-row items-center justify-between">
-                    <Eyebrow>本地原料库已有匹配 · 无需重复建档</Eyebrow>
-                    <Mono className="text-[10px] text-balanced">{localMatches.length} 条</Mono>
+                    <Eyebrow>
+                      {tr('本地原料库已有匹配 · 无需重复建档', 'Matched in Local Library')}
+                    </Eyebrow>
+                    <Mono className="text-[10px] text-balanced">
+                      {tr(`${localMatches.length} 条`, `${localMatches.length} match${localMatches.length === 1 ? '' : 'es'}`)}
+                    </Mono>
                   </View>
                   <Text className="text-[10px] leading-4 text-muted">
-                    本地 249+ 酒款库中已包含以下酒款及完整风味分子参数，可直接上架到「我的酒架」：
+                    {tr(
+                      '本地 249+ 酒款库中已包含以下酒款及完整风味分子参数，可直接上架到「我的酒架」：',
+                      'Already in your local ingredient library with complete specs — add directly to My Shelf:',
+                    )}
                   </Text>
 
                   {localMatches.map((m) => {
@@ -933,20 +1059,26 @@ export function BottleScanModal({
                         <View className="flex-1 gap-0.5">
                           <View className="flex-row items-center gap-1.5">
                             <Text className="text-[14px] font-bold text-ink">
-                              {m.ingredient.name}
+                              {getIngredientName(m.ingredient, locale)}
                             </Text>
                             {m.exact ? (
                               <View className="rounded-full border border-balanced/50 bg-balanced/15 px-1.5 py-0.5">
-                                <Text className="text-[9px] font-bold text-balanced">精确同名</Text>
+                                <Text className="text-[9px] font-bold text-balanced">
+                                  {tr('精确同名', 'Exact')}
+                                </Text>
                               </View>
                             ) : null}
                           </View>
-                          {m.ingredient.nameEn ? (
+                          {!isEn && m.ingredient.nameEn ? (
                             <Text className="text-[11px] text-dim">{m.ingredient.nameEn}</Text>
                           ) : null}
                           <Mono className="text-[10px] text-muted">
-                            {formatIngredientCategoryPath(m.ingredient, ' › ')} · {m.ingredient.abv}% ABV ·
-                            Brix {m.ingredient.brix} · {m.ingredient.aromaTags.length} 个风味分子
+                            {formatCatPath(m.ingredient)} · {m.ingredient.abv}% ABV · Brix{' '}
+                            {m.ingredient.brix} ·{' '}
+                            {tr(
+                              `${m.ingredient.aromaTags.length} 个风味分子`,
+                              `${m.ingredient.aromaTags.length} aroma tags`,
+                            )}
                           </Mono>
                         </View>
 
@@ -966,7 +1098,7 @@ export function BottleScanModal({
                               onShelf ? 'text-balanced' : 'text-accent',
                             )}
                           >
-                            {onShelf ? '✓ 已在酒架' : '＋ 直接上架'}
+                            {onShelf ? tr('✓ 已在酒架', '✓ On Shelf') : tr('＋ 直接上架', '＋ Add')}
                           </Text>
                         </PressableRow>
                       </View>
@@ -980,94 +1112,114 @@ export function BottleScanModal({
                 <View className="gap-4 rounded-2xl border border-accent/40 bg-surface/90 p-4">
                   <View className="flex-row items-start justify-between gap-2">
                     <View className="flex-1 gap-1">
-                      <Eyebrow>识别与风味解构结果</Eyebrow>
-                      <Text className="text-[20px] font-bold text-ink">{enriched.draft.name}</Text>
-                      {enriched.draft.nameEn ? (
+                      <Eyebrow>{tr('识别与风味解构结果', 'Scan & Flavor Breakdown')}</Eyebrow>
+                      <Text className="text-[20px] font-bold text-ink">
+                        {getIngredientName(enriched.draft, locale)}
+                      </Text>
+                      {!isEn && enriched.draft.nameEn ? (
                         <Text className="text-[12px] text-dim">{enriched.draft.nameEn}</Text>
                       ) : null}
                     </View>
                     <View className="rounded-full border border-accent/45 bg-accent/10 px-2.5 py-1">
                       <Text className="text-[10px] font-bold text-accent">
-                        {formatIngredientCategoryPath(enriched.draft, ' › ')}
+                        {formatCatPath(enriched.draft)}
                       </Text>
                     </View>
                   </View>
 
                   {channelLabel ? (
                     <Text className="text-[10px] text-dim">
-                      数据来源：{channelLabel} · 置信度{' '}
+                      {tr('数据来源：', 'Source: ')}
+                      {channelLabel} · {tr('置信度', 'Confidence')}{' '}
                       {Math.round((enriched.draft.provenance?.confidence ?? 0.75) * 100)}%
                     </Text>
                   ) : null}
 
                   {/* 理化参数四格 */}
                   <View className="flex-row flex-wrap gap-2 rounded-xl border border-veil/10 bg-veil/[0.02] p-3">
-                    <MetricCell label="ABV 酒精度" value={`${enriched.draft.abv}%`} accent />
-                    <MetricCell label="Brix 糖度" value={`${enriched.draft.brix}%`} />
-                    <MetricCell label="TA 总酸" value={`${enriched.draft.ta}%`} />
-                    <MetricCell label="ρ 密度" value={`${enriched.draft.density}`} />
+                    <MetricCell label={tr('ABV 酒精度', 'ABV')} value={`${enriched.draft.abv}%`} accent />
+                    <MetricCell label={tr('Brix 糖度', 'Brix')} value={`${enriched.draft.brix}%`} />
+                    <MetricCell label={tr('TA 总酸', 'TA')} value={`${enriched.draft.ta}%`} />
+                    <MetricCell label={tr('ρ 密度', 'Density')} value={`${enriched.draft.density}`} />
                     {enriched.draft.bitterness ? (
-                      <MetricCell label="苦度" value={`${enriched.draft.bitterness}`} />
+                      <MetricCell label={tr('苦度', 'Bitter')} value={`${enriched.draft.bitterness}`} />
                     ) : null}
                   </View>
 
                   {/* 风味物质分类（按 10 大风味家族聚合） */}
                   <View className="gap-2.5">
-                    <Eyebrow>风味物质分类（按香气家族归类）</Eyebrow>
+                    <Eyebrow>{tr('风味物质分类（按香气家族归类）', 'Aroma Molecules by Family')}</Eyebrow>
                     {enriched.familyGroups.length === 0 ? (
                       <Text className="text-[11px] text-dim">
-                        未提取到特定香气分子，可点下方「带入编辑表单微调」手动勾选标签。
+                        {tr(
+                          '未提取到特定香气分子，可点下方「带入编辑表单微调」手动勾选标签。',
+                          'No specific aroma molecules extracted. Tap "Edit in Form" below to add tags manually.',
+                        )}
                       </Text>
                     ) : (
-                      enriched.familyGroups.map((group) => (
-                        <View
-                          key={group.family}
-                          className="gap-2 rounded-xl border border-veil/10 bg-veil/[0.02] p-3"
-                        >
-                          <View className="flex-row items-center gap-2">
-                            <View
-                              className="h-2.5 w-2.5 rounded-full"
-                              style={{ backgroundColor: group.color }}
-                            />
-                            <Text className="text-[12px] font-bold" style={{ color: group.color }}>
-                              {group.familyZh}
-                            </Text>
-                            <Text className="text-[10px] text-dim">{group.familyEn}</Text>
-                          </View>
-
-                          <View className="flex-row flex-wrap gap-1.5">
-                            {group.builtinTags.map((tag: AromaTagDefinition) => (
+                      enriched.familyGroups.map((group) => {
+                        const tone = familyColor(group.family);
+                        return (
+                          <View
+                            key={group.family}
+                            className="gap-2 rounded-xl border border-veil/10 bg-veil/[0.02] p-3"
+                          >
+                            <View className="flex-row items-center gap-2">
                               <View
-                                key={tag.id}
-                                className="rounded-full border px-2.5 py-1"
-                                style={{
-                                  borderColor: `${group.color}55`,
-                                  backgroundColor: `${group.color}15`,
-                                }}
-                              >
-                                <Text
-                                  className="text-[11px] font-semibold"
-                                  style={{ color: group.color }}
+                                className="h-2.5 w-2.5 rounded-full"
+                                style={{ backgroundColor: tone }}
+                              />
+                              <Text className="text-[12px] font-bold" style={{ color: tone }}>
+                                {isEn ? group.familyEn : group.familyZh}
+                              </Text>
+                              {!isEn ? (
+                                <Text className="text-[10px] text-dim">{group.familyEn}</Text>
+                              ) : null}
+                            </View>
+
+                            <View className="flex-row flex-wrap gap-1.5">
+                              {group.builtinTags.map((tag: AromaTagDefinition) => (
+                                <View
+                                  key={tag.id}
+                                  className="rounded-full border px-2.5 py-1"
+                                  style={{
+                                    borderColor: `${tone}55`,
+                                    backgroundColor: `${tone}15`,
+                                  }}
                                 >
-                                  {tag.zh} <Text className="text-[10px] text-dim">{tag.en}</Text>
-                                </Text>
-                              </View>
-                            ))}
+                                  <Text
+                                    className="text-[11px] font-semibold"
+                                    style={{ color: tone }}
+                                  >
+                                    {isEn ? (
+                                      tag.en
+                                    ) : (
+                                      <>
+                                        {tag.zh} <Text className="text-[10px] text-dim">{tag.en}</Text>
+                                      </>
+                                    )}
+                                  </Text>
+                                </View>
+                              ))}
+                            </View>
                           </View>
-                        </View>
-                      ))
+                        );
+                      })
                     )}
 
                     {/* AI 建议新增的稀有风味标签（可点按勾选是否纳入自定义标签库） */}
                     {enriched.suggestedCustomTags.length > 0 ? (
                       <View className="gap-2 rounded-xl border border-spirit-forward/35 bg-spirit-forward/[0.07] p-3">
                         <Text className="text-[11px] font-bold text-spirit-forward">
-                          ✨ 发现内置库未收录的特征风味分子（点按可选择是否一并建入标签库）：
+                          {tr(
+                            '✨ 发现内置库未收录的特征风味分子（点按可选择是否一并建入标签库）：',
+                            '✨ Suggested new aroma tags (tap to toggle adoption):',
+                          )}
                         </Text>
                         <View className="flex-row flex-wrap gap-1.5">
                           {enriched.suggestedCustomTags.map((tag) => {
                             const selected = adoptedNewTagIds.has(tag.id);
-                            const famColor = AROMA_FAMILY_LABELS[tag.family]?.color ?? c.accent;
+                            const famColor = familyColor(tag.family);
                             return (
                               <PressableRow
                                 key={tag.id}
@@ -1079,9 +1231,9 @@ export function BottleScanModal({
                               >
                                 <Text className="text-[11px] font-semibold text-ink">
                                   {selected ? '✓ ' : '+ '}
-                                  {tag.zh} ({tag.en}) ·{' '}
+                                  {isEn ? tag.en : `${tag.zh} (${tag.en})`} ·{' '}
                                   <Text style={{ color: famColor }}>
-                                    {AROMA_FAMILY_LABELS[tag.family]?.zh}
+                                    {getAromaFamilyLabel(tag.family, locale)}
                                   </Text>
                                 </Text>
                               </PressableRow>
@@ -1095,7 +1247,9 @@ export function BottleScanModal({
                   {/* 品鉴笔记与物理推导说明 */}
                   {enriched.draft.notes ? (
                     <View className="gap-1 rounded-xl border border-veil/10 bg-veil/[0.02] p-3">
-                      <Text className="text-[10px] font-semibold text-dim">品鉴与推导备注</Text>
+                      <Text className="text-[10px] font-semibold text-dim">
+                        {tr('品鉴与推导备注', 'Tasting & Estimation Notes')}
+                      </Text>
                       <Text className="text-[11px] leading-4 text-muted">
                         {enriched.draft.notes}
                       </Text>
@@ -1118,7 +1272,9 @@ export function BottleScanModal({
                         )}
                       >
                         <Text className="text-[14px] font-bold text-on-accent">
-                          {saving ? '正在入库上架…' : '✓ 保存新原料并直接上架到我的酒架'}
+                          {saving
+                            ? tr('正在入库上架…', 'Saving…')
+                            : tr('✓ 保存新原料并直接上架到我的酒架', '✓ Save & Add to My Shelf')}
                         </Text>
                       </PressableRow>
                     </View>
@@ -1135,7 +1291,7 @@ export function BottleScanModal({
                         )}
                       >
                         <Text className="text-[12px] font-bold text-accent">
-                          ✎ 带入编辑表单微调参数后再存
+                          {tr('✎ 带入编辑表单微调参数后再存', '✎ Fine-Tune in Editor Form')}
                         </Text>
                       </PressableRow>
                     ) : null}

@@ -11,9 +11,11 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { vars } from 'nativewind';
 import type { ForkRecipeInput, Recipe, RecipeVariantType } from '@liquid/types';
-import { RECIPE_VARIANT_LABELS_ZH, RECIPE_VARIANT_TYPES } from '@liquid/types';
+import { RECIPE_VARIANT_TYPES } from '@liquid/types';
 import { resolveVersionLabel, suggestNextVersionLabel } from '@liquid/core';
 import { useTheme, useThemeColors } from '../theme/ThemeProvider';
+import { getVariantTypeLabel, useI18n } from '../i18n';
+import { splitBilingualRecipeName } from '../utils/recipeDisplay';
 import { useAppInsets } from './safeArea';
 import { cx, PressableRow } from './liquid';
 
@@ -25,11 +27,11 @@ export interface ForkRecipeModalProps {
   onConfirm: (input: ForkRecipeInput) => Promise<void>;
 }
 
-const VARIANT_HINTS: Readonly<Record<RecipeVariantType, string>> = {
-  classic: '标准基准',
-  house: '店内出品',
-  experiment: '研发试错',
-  batch: '预调装瓶',
+const VARIANT_HINTS: Readonly<Record<RecipeVariantType, { zh: string; en: string }>> = {
+  classic: { zh: '标准基准', en: 'Benchmark' },
+  house: { zh: '店内出品', en: 'House pour' },
+  experiment: { zh: '研发试错', en: 'R&D trial' },
+  batch: { zh: '预调装瓶', en: 'Pre-batch' },
 };
 
 export function ForkRecipeModal({
@@ -41,6 +43,7 @@ export function ForkRecipeModal({
 }: ForkRecipeModalProps): React.JSX.Element {
   const { theme } = useTheme();
   const c = useThemeColors();
+  const { locale, tr } = useI18n();
   const insets = useAppInsets();
 
   const [variantType, setVariantType] = useState<RecipeVariantType>('house');
@@ -54,21 +57,23 @@ export function ForkRecipeModal({
     if (!visible || !parentRecipe) return;
     const initialType: RecipeVariantType = 'house';
     setVariantType(initialType);
-    setVersionLabel(suggestNextVersionLabel(familyVariants, initialType));
+    setVersionLabel(suggestNextVersionLabel(familyVariants, initialType, locale));
     setLabelEdited(false);
     setRecipeName(parentRecipe.name);
     setBusy(false);
     setErrorText(null);
-  }, [visible, parentRecipe, familyVariants]);
+  }, [visible, parentRecipe, familyVariants, locale]);
 
   if (!parentRecipe) {
     return <></>;
   }
 
+  const parentTitle = splitBilingualRecipeName(parentRecipe.name, locale).primary;
+
   const handleSelectType = (nextType: RecipeVariantType): void => {
     setVariantType(nextType);
     if (!labelEdited) {
-      setVersionLabel(suggestNextVersionLabel(familyVariants, nextType));
+      setVersionLabel(suggestNextVersionLabel(familyVariants, nextType, locale));
     }
   };
 
@@ -76,7 +81,12 @@ export function ForkRecipeModal({
     if (busy) return;
     const cleanLabel = versionLabel.trim();
     if (cleanLabel.length === 0) {
-      setErrorText('请填写新版本标签（例如 House v2 或 奶洗实验）');
+      setErrorText(
+        tr(
+          '请填写新版本标签（例如 House v2 或 奶洗实验）',
+          'Please enter a version label (e.g. House v2 or Milk Wash Trial)',
+        ),
+      );
       return;
     }
     setBusy(true);
@@ -88,7 +98,7 @@ export function ForkRecipeModal({
         name: recipeName.trim() || parentRecipe.name,
       });
     } catch (err) {
-      setErrorText(err instanceof Error ? err.message : '派生失败，请重试');
+      setErrorText(err instanceof Error ? err.message : tr('派生失败，请重试', 'Fork failed. Please try again.'));
       setBusy(false);
     }
   };
@@ -108,7 +118,7 @@ export function ForkRecipeModal({
           onPress={() => {
             if (!busy) onClose();
           }}
-          accessibilityLabel="关闭派生弹窗"
+          accessibilityLabel={tr('关闭派生弹窗', 'Close fork modal')}
         />
 
         <View
@@ -121,14 +131,21 @@ export function ForkRecipeModal({
             <Text className="text-[10px] font-semibold uppercase tracking-[2px] text-accent/80">
               Fork New Variant
             </Text>
-            <Text className="text-[20px] font-bold text-ink">Fork 派生新版本</Text>
+            <Text className="text-[20px] font-bold text-ink">
+              {tr('Fork 派生新版本', 'Fork New Variant')}
+            </Text>
             <Text className="text-[12px] text-muted">
-              基于「{parentRecipe.name} · {resolveVersionLabel(parentRecipe)}」创建同家族子版本，创建后将立即进入编辑页。
+              {tr(
+                `基于「${parentTitle} · ${resolveVersionLabel(parentRecipe, locale)}」创建同家族子版本，创建后将立即进入编辑页。`,
+                `Create a child variant in the same family from "${parentTitle} · ${resolveVersionLabel(parentRecipe, locale)}" and open the editor.`,
+              )}
             </Text>
           </View>
 
           <View className="gap-2">
-            <Text className="text-[11px] font-semibold text-soft">版本类型（variantType）</Text>
+            <Text className="text-[11px] font-semibold text-soft">
+              {tr('版本类型（variantType）', 'Variant Type')}
+            </Text>
             <View className="flex-row flex-wrap gap-2">
               {RECIPE_VARIANT_TYPES.map((vt) => {
                 const active = variantType === vt;
@@ -152,10 +169,10 @@ export function ForkRecipeModal({
                         active ? 'text-accent' : 'text-ink',
                       )}
                     >
-                      {RECIPE_VARIANT_LABELS_ZH[vt]}
+                      {getVariantTypeLabel(vt, locale)}
                     </Text>
                     <Text className={cx('text-[10px]', active ? 'text-accent/80' : 'text-dim')}>
-                      {VARIANT_HINTS[vt]}
+                      {tr(VARIANT_HINTS[vt].zh, VARIANT_HINTS[vt].en)}
                     </Text>
                   </PressableRow>
                 );
@@ -164,7 +181,9 @@ export function ForkRecipeModal({
           </View>
 
           <View className="gap-1.5">
-            <Text className="text-[11px] font-semibold text-soft">版本标签（versionLabel）</Text>
+            <Text className="text-[11px] font-semibold text-soft">
+              {tr('版本标签（versionLabel）', 'Version Label')}
+            </Text>
             <TextInput
               value={versionLabel}
               onChangeText={(text) => {
@@ -172,7 +191,7 @@ export function ForkRecipeModal({
                 setLabelEdited(true);
                 if (errorText) setErrorText(null);
               }}
-              placeholder="如 House v2、烟熏实验、5L 预调"
+              placeholder={tr('如 House v2、烟熏实验、5L 预调', 'e.g. House v2, Smoked Trial, 5L Batch')}
               placeholderTextColor={c.faint}
               selectionColor={c.accent}
               testID="fork-version-label-input"
@@ -181,11 +200,13 @@ export function ForkRecipeModal({
           </View>
 
           <View className="gap-1.5">
-            <Text className="text-[11px] font-semibold text-soft">酒款名称（可选，默认沿用父版本）</Text>
+            <Text className="text-[11px] font-semibold text-soft">
+              {tr('酒款名称（可选，默认沿用父版本）', 'Recipe Name (optional, defaults to parent)')}
+            </Text>
             <TextInput
               value={recipeName}
               onChangeText={setRecipeName}
-              placeholder={parentRecipe.name}
+              placeholder={parentTitle}
               placeholderTextColor={c.faint}
               selectionColor={c.accent}
               testID="fork-recipe-name-input"
@@ -209,7 +230,7 @@ export function ForkRecipeModal({
               )}
             >
               <Text className="text-[14px] font-semibold text-muted" numberOfLines={1}>
-                取消
+                {tr('取消', 'Cancel')}
               </Text>
             </PressableRow>
 
@@ -225,7 +246,9 @@ export function ForkRecipeModal({
             >
               {busy ? <ActivityIndicator size="small" color={c.onAccent} /> : null}
               <Text className="text-[13px] font-bold text-on-accent" numberOfLines={1}>
-                {busy ? '正在派生…' : '⑂ 创建子版本并编辑'}
+                {busy
+                  ? tr('正在派生…', 'Forking…')
+                  : tr('⑂ 创建子版本并编辑', '⑂ Fork & Edit')}
               </Text>
             </PressableRow>
           </View>

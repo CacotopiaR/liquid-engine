@@ -15,7 +15,9 @@ export interface FeedbackCategoryMeta {
   labels: string;
   titlePrefix: string;
   titlePlaceholder: string;
+  titlePlaceholderEn: string;
   descriptionPlaceholder: string;
+  descriptionPlaceholderEn: string;
 }
 
 export const FEEDBACK_CATEGORY_META: Readonly<Record<FeedbackCategory, FeedbackCategoryMeta>> = {
@@ -27,8 +29,11 @@ export const FEEDBACK_CATEGORY_META: Readonly<Record<FeedbackCategory, FeedbackC
     labels: 'bug,triage',
     titlePrefix: '[Bug]: ',
     titlePlaceholder: '例如：Pre-batch 切换融水模式后克重未刷新',
+    titlePlaceholderEn: 'e.g. Pre-batch weights did not refresh after toggling water mode',
     descriptionPlaceholder:
       '请描述遇到的问题、复现步骤，以及是否处于离线/飞行模式…',
+    descriptionPlaceholderEn:
+      'Describe what happened, steps to reproduce, and whether you were offline or in airplane mode…',
   },
   feature: {
     id: 'feature',
@@ -38,8 +43,11 @@ export const FEEDBACK_CATEGORY_META: Readonly<Record<FeedbackCategory, FeedbackC
     labels: 'enhancement',
     titlePrefix: '[Feature]: ',
     titlePlaceholder: '例如：自制 SOP 支持多段并行计时器',
+    titlePlaceholderEn: 'e.g. Support multiple parallel timers in Homemade SOPs',
     descriptionPlaceholder:
       '请描述吧台实际痛点场景，以及期望的新功能或现代调酒工艺支持…',
+    descriptionPlaceholderEn:
+      'Describe your bar workflow pain point and the feature or modern craft technique you want…',
   },
   data: {
     id: 'data',
@@ -49,8 +57,11 @@ export const FEEDBACK_CATEGORY_META: Readonly<Record<FeedbackCategory, FeedbackC
     labels: 'data',
     titlePrefix: '[Data]: ',
     titlePlaceholder: '例如：补充或修正某种利口酒的 Brix / ABV 参数',
+    titlePlaceholderEn: 'e.g. Add or correct Brix / ABV values for a liqueur',
     descriptionPlaceholder:
       '请填写原料/酒款中英文名、ABV/Brix/酸度 TA 参数及参考来源（瓶标/官网/折光仪）…',
+    descriptionPlaceholderEn:
+      'Include the ingredient name, ABV / Brix / TA specs, and source (bottle label, producer site, refractometer)…',
   },
 };
 

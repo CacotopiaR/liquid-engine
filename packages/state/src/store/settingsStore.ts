@@ -13,6 +13,7 @@ import { create } from 'zustand';
 import type {
   HmiSettings,
   KeyValueStorageAdapter,
+  LanguagePreference,
   SettingsPatch,
   SettingsState,
   ThemePreference,
@@ -44,6 +45,11 @@ export interface SettingsStoreState {
   /** 快捷更新主题偏好 */
   setThemePreference: (
     themePreference: ThemePreference,
+    kv?: KeyValueStorageAdapter,
+  ) => Promise<SettingsState>;
+  /** 快捷更新语言偏好 */
+  setLanguagePreference: (
+    languagePreference: LanguagePreference,
     kv?: KeyValueStorageAdapter,
   ) => Promise<SettingsState>;
   /** 快捷更新 HMI 参数 */
@@ -167,6 +173,10 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
 
   async setThemePreference(themePreference, kvOverride) {
     return get().updateSettings({ themePreference }, kvOverride);
+  },
+
+  async setLanguagePreference(languagePreference, kvOverride) {
+    return get().updateSettings({ languagePreference }, kvOverride);
   },
 
   async updateHmi(hmi, kvOverride) {

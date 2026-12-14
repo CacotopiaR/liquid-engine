@@ -14,6 +14,12 @@ export type ThemePreference = 'system' | 'dark' | 'light';
 /** 最终解析生效的视觉主题 */
 export type ResolvedThemeMode = 'dark' | 'light';
 
+/** 语言偏好（默认跟随用户环境语言） */
+export type LanguagePreference = 'system' | 'zh' | 'en';
+
+/** 最终解析生效的应用语言 */
+export type ResolvedLocale = 'zh' | 'en';
+
 /**
  * 屏幕常亮（WakeLock）策略：
  * - 'auto'：默认，遵循 04-android-native.md，仅在 SOP 执行页与 Pre-batch 称重页自动常亮
@@ -42,6 +48,8 @@ export interface SettingsState {
   schemaVersion: 1;
   /** 显示模式偏好：跟随系统 / 暗色工作台 / 浅色日间 */
   themePreference: ThemePreference;
+  /** 界面语言偏好：跟随系统环境 / 简体中文 / English */
+  languagePreference: LanguagePreference;
   /** 人机交互（HMI）参数 */
   hmi: HmiSettings;
   /** 最近更新时间（ISO-8601） */
@@ -51,6 +59,7 @@ export interface SettingsState {
 /** 设置增量更新载荷 */
 export interface SettingsPatch {
   themePreference?: ThemePreference;
+  languagePreference?: LanguagePreference;
   hmi?: Partial<HmiSettings>;
 }
 

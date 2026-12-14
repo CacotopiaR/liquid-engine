@@ -17,6 +17,7 @@ import type {
   LibrarySnapshot,
   LibrarySnapshotRecord,
   LibrarySnapshotSummary,
+  ResolvedLocale,
   SnapshotReason,
 } from '@liquid/types';
 import { buildExportPayload } from '@liquid/core';
@@ -50,11 +51,22 @@ export const SNAPSHOT_REASON_LABELS_ZH: Readonly<Record<SnapshotReason, string>>
   pre_restore: '回滚前自动保护',
 };
 
-export function formatSnapshotReasonLabel(reason: string): string {
-  if (reason in SNAPSHOT_REASON_LABELS_ZH) {
-    return SNAPSHOT_REASON_LABELS_ZH[reason as SnapshotReason];
+export const SNAPSHOT_REASON_LABELS_EN: Readonly<Record<SnapshotReason, string>> = {
+  auto: 'Auto Rolling Snapshot',
+  manual: 'Manual Snapshot',
+  pre_import: 'Pre-Import Safety Backup',
+  pre_restore: 'Pre-Restore Safety Backup',
+};
+
+export function formatSnapshotReasonLabel(
+  reason: string,
+  locale: ResolvedLocale = 'zh',
+): string {
+  const map = locale === 'en' ? SNAPSHOT_REASON_LABELS_EN : SNAPSHOT_REASON_LABELS_ZH;
+  if (reason in map) {
+    return map[reason as SnapshotReason];
   }
-  return reason.trim() || '本地快照';
+  return reason.trim() || (locale === 'en' ? 'Local Snapshot' : '本地快照');
 }
 
 /**
@@ -133,6 +145,7 @@ export interface EvaluateBackupReminderOptions {
   changesThreshold?: number;
   urgentChangesThreshold?: number;
   firstBackupChangesThreshold?: number;
+  locale?: ResolvedLocale;
 }
 
 /**
@@ -184,13 +197,17 @@ export function evaluateBackupReminder(
     };
   }
 
+  const isEn = options.locale === 'en';
+
   // 情况 1：从未做过外部备份
   if (daysSinceBackup === null) {
     if (meta.changesSinceBackup >= urgentChangesThreshold) {
       return {
         shouldRemind: true,
         level: 'urgent',
-        reason: `你已累计完成 ${meta.changesSinceBackup} 次本地编辑，尚未导出过外部备份，建议立即备份至 Downloads。`,
+        reason: isEn
+          ? `You have made ${meta.changesSinceBackup} local edits with no external backup yet. Export a backup to Downloads soon.`
+          : `你已累计完成 ${meta.changesSinceBackup} 次本地编辑，尚未导出过外部备份，建议立即备份至 Downloads。`,
         daysSinceBackup: null,
         changesSinceBackup: meta.changesSinceBackup,
       };
@@ -199,7 +216,9 @@ export function evaluateBackupReminder(
       return {
         shouldRemind: true,
         level: 'gentle',
-        reason: `你已编辑 ${meta.changesSinceBackup} 次配方/原料且尚未做过外部备份，建议导出一份 JSON/CSV 留档防卸载丢失。`,
+        reason: isEn
+          ? `You have edited ${meta.changesSinceBackup} recipes/ingredients with no external backup yet. Export a JSON/CSV copy to safeguard against uninstall data loss.`
+          : `你已编辑 ${meta.changesSinceBackup} 次配方/原料且尚未做过外部备份，建议导出一份 JSON/CSV 留档防卸载丢失。`,
         daysSinceBackup: null,
         changesSinceBackup: meta.changesSinceBackup,
       };
@@ -220,8 +239,12 @@ export function evaluateBackupReminder(
       level: 'urgent',
       reason:
         daysSinceBackup >= urgentDaysThreshold
-          ? `距离上次外部备份已过 ${daysSinceBackup} 天，期间新增/修改 ${meta.changesSinceBackup} 次，建议立即备份。`
-          : `自上次备份以来已累计 ${meta.changesSinceBackup} 次修改，建议尽快导出备份。`,
+          ? isEn
+            ? `It has been ${daysSinceBackup} days since your last backup (${meta.changesSinceBackup} changes). Back up now.`
+            : `距离上次外部备份已过 ${daysSinceBackup} 天，期间新增/修改 ${meta.changesSinceBackup} 次，建议立即备份。`
+          : isEn
+            ? `${meta.changesSinceBackup} changes since your last backup. Export a fresh backup soon.`
+            : `自上次备份以来已累计 ${meta.changesSinceBackup} 次修改，建议尽快导出备份。`,
       daysSinceBackup,
       changesSinceBackup: meta.changesSinceBackup,
     };
@@ -233,8 +256,12 @@ export function evaluateBackupReminder(
       level: 'gentle',
       reason:
         daysSinceBackup >= daysThreshold
-          ? `距离上次外部备份已过 ${daysSinceBackup} 天（有 ${meta.changesSinceBackup} 次新修改），建议顺手备份一份。`
-          : `距离上次备份已累计 ${meta.changesSinceBackup} 次修改，建议导出备份留档。`,
+          ? isEn
+            ? `${daysSinceBackup} days since last backup (${meta.changesSinceBackup} new changes). Consider exporting a backup.`
+            : `距离上次外部备份已过 ${daysSinceBackup} 天（有 ${meta.changesSinceBackup} 次新修改），建议顺手备份一份。`
+          : isEn
+            ? `${meta.changesSinceBackup} edits since your last backup. Consider exporting a copy.`
+            : `距离上次备份已累计 ${meta.changesSinceBackup} 次修改，建议导出备份留档。`,
       daysSinceBackup,
       changesSinceBackup: meta.changesSinceBackup,
     };

@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useMemo, useState } from 'react';
-import type { LegalDocumentId } from '@liquid/types';
+import type { LegalDocumentId, ResolvedLocale } from '@liquid/types';
 
 export type Tab = 'list' | 'graph' | 'library';
 
@@ -27,6 +27,16 @@ export const TAB_LABELS: Readonly<Record<Tab, string>> = {
   library: '原料',
 };
 
+export const TAB_LABELS_EN: Readonly<Record<Tab, string>> = {
+  list: 'Recipes',
+  graph: 'Graph',
+  library: 'Library',
+};
+
+export function getTabLabels(locale: ResolvedLocale): Readonly<Record<Tab, string>> {
+  return locale === 'en' ? TAB_LABELS_EN : TAB_LABELS;
+}
+
 export const TAB_ORDER: readonly Tab[] = ['list', 'graph', 'library'];
 
 const DETAIL_BACK_LABELS: Readonly<Record<DetailScreen, string>> = {
@@ -37,6 +47,16 @@ const DETAIL_BACK_LABELS: Readonly<Record<DetailScreen, string>> = {
   feedback: '返回反馈',
   settings: '返回设置',
   legal: '返回协议与许可',
+};
+
+const DETAIL_BACK_LABELS_EN: Readonly<Record<DetailScreen, string>> = {
+  detail: 'Back to Recipe',
+  editor: 'Back to Editor',
+  batch: 'Back to Batch',
+  compare: 'Back to Compare',
+  feedback: 'Back to Feedback',
+  settings: 'Back to Settings',
+  legal: 'Back to Legal',
 };
 
 export type ReturnIngredientMode = 'detail' | 'edit';
@@ -94,7 +114,10 @@ export interface NavState {
   clearReturnIngredient: () => void;
 }
 
-export function useNavigation(initial: Tab = 'list'): NavState {
+export function useNavigation(
+  initial: Tab = 'list',
+  locale: ResolvedLocale = 'zh',
+): NavState {
   const [tab, setTab] = useState<Tab>(initial);
   const [stack, setStack] = useState<readonly DetailEntry[]>([]);
   const [returnIngredientId, setReturnIngredientId] = useState<string | null>(null);
@@ -153,16 +176,23 @@ export function useNavigation(initial: Tab = 'list'): NavState {
 
   const backLabel = useMemo(() => {
     if (stack.length === 0) return '';
+    const isEn = locale === 'en';
     if (stack.length === 1) {
       const only = stack[0]!;
       if (tab === 'library' && only.returnIngredientId) {
+        if (isEn) {
+          return only.returnIngredientMode === 'edit' ? 'Back to Edit' : 'Back to Ingredient';
+        }
         return only.returnIngredientMode === 'edit' ? '返回原料编辑' : '返回原料详情';
+      }
+      if (isEn) {
+        return tab === 'list' ? 'Recipes' : TAB_LABELS_EN[tab];
       }
       return tab === 'list' ? '返回配方库' : `返回${TAB_LABELS[tab]}`;
     }
     const prev = stack[stack.length - 2]!;
-    return DETAIL_BACK_LABELS[prev.screen];
-  }, [stack, tab]);
+    return isEn ? DETAIL_BACK_LABELS_EN[prev.screen] : DETAIL_BACK_LABELS[prev.screen];
+  }, [stack, tab, locale]);
 
   return useMemo(
     () => ({

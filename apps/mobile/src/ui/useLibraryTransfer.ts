@@ -27,7 +27,9 @@ import {
   useLiquidStore,
 } from '@liquid/state';
 import type { ImportResult, ImportSummary } from '@liquid/core';
+import type { ResolvedLocale } from '@liquid/types';
 import { saveBackupToDownloads, triggerHaptic } from '../native/barNative';
+import { useI18n } from '../i18n';
 
 type Status = 'idle' | 'exporting' | 'picking' | 'previewing' | 'importing' | 'done' | 'error';
 
@@ -67,7 +69,8 @@ export interface TransferActions {
  *   2. 系统级错误 → 按**错误码**判断（ENOSPC / EACCES），不看 message
  *   3. 其他 → 给一句通用的话，不把英文原文糊到用户脸上
  */
-function toUserMessage(err: unknown): string {
+function toUserMessage(err: unknown, locale: ResolvedLocale = 'zh'): string {
+  const isEn = locale === 'en';
   // —— 1. 自家错误：message 就是人话 ——
   if (
     err instanceof TransferFormatError ||
@@ -75,35 +78,49 @@ function toUserMessage(err: unknown): string {
     err instanceof ImportBusyError ||
     err instanceof AtomicCommitUnsupportedError
   ) {
-    return err.message;
+    if (!isEn) return err.message;
+    if (err instanceof TransferFormatError) {
+      return 'Invalid backup file format. Please choose a Liquid Engine JSON export.';
+    }
+    if (err instanceof StalePreviewError) {
+      return 'Library data changed after preview. Please select the file again.';
+    }
+    if (err instanceof ImportBusyError) {
+      return 'Another import is already in progress. Please wait.';
+    }
+    return 'Atomic storage commit is unavailable in this runtime.';
   }
 
   // —— 2. 系统错误：看 code，不看 message ——
   const code = (err as { code?: unknown })?.code;
   if (code === 'ENOSPC') {
-    return '手机存储空间不足，先清一点再来。';
+    return isEn ? 'Not enough storage space. Free up space and retry.' : '手机存储空间不足，先清一点再来。';
   }
   if (code === 'EACCES' || code === 'EPERM') {
-    return '没有文件访问权限。到系统设置里给本应用开启存储权限后再试。';
+    return isEn
+      ? 'File permission denied. Grant storage permission in system settings and retry.'
+      : '没有文件访问权限。到系统设置里给本应用开启存储权限后再试。';
   }
   if (code === 'ENOENT') {
-    return '这个文件找不到了，可能已经被移动或删除。';
+    return isEn
+      ? 'File not found — it may have been moved or deleted.'
+      : '这个文件找不到了，可能已经被移动或删除。';
   }
 
   const raw = err instanceof Error ? err.message : String(err);
 
   // 用户主动取消 —— 不是错误，别吓他
   if (/did not share|user cancel|cancell?ed/i.test(raw)) {
-    return '已取消。';
+    return isEn ? 'Cancelled.' : '已取消。';
   }
 
-  // —— 3. 兜底 ——
-  // 不直接显示 raw：可能是纯英文的堆栈或 native 报错，用户看不懂也更慌。
-  // 但保留「可以重试」的暗示，而不是一个死胡同。
-  return '导入导出没成功，请再试一次。如果一直不行，重启应用后再试。';
+  return isEn
+    ? 'Import/export did not complete. Please retry or restart the app.'
+    : '导入导出没成功，请再试一次。如果一直不行，重启应用后再试。';
 }
 
 export function useLibraryTransfer(): TransferState & TransferActions {
+  const { locale, tr } = useI18n();
   const [state, setState] = useState<TransferState>({
     status: 'idle',
     message: null,
@@ -140,7 +157,7 @@ export function useLibraryTransfer(): TransferState & TransferActions {
       // 写到缓存目录再分享：Sharing 只接受 file:// URI，不接受字符串。
       // 用 cacheDirectory 而不是 documentDirectory —— 这是临时中转物，
       // 分享完就没用了，不该占用户的持久空间。
-      uri = `${FileSystem.cacheDirectory}${exportFileName()}`;
+      uri = `${FileSystem.cacheDirectory}${exportFileName(new Date(), locale)}`;
       await FileSystem.writeAsStringAsync(uri, json, {
         encoding: FileSystem.EncodingType.UTF8,
       });
@@ -148,7 +165,10 @@ export function useLibraryTransfer(): TransferState & TransferActions {
       if (!(await Sharing.isAvailableAsync())) {
         setState({
           status: 'error',
-          message: '这台设备不支持系统分享。可以让对方用「导入」直接读文件。',
+          message: tr(
+            '这台设备不支持系统分享。可以让对方用「导入」直接读文件。',
+            'System sharing is unavailable on this device. Share the exported JSON file directly.',
+          ),
           pending: null,
         });
         return;
@@ -156,27 +176,26 @@ export function useLibraryTransfer(): TransferState & TransferActions {
 
       await Sharing.shareAsync(uri, {
         mimeType: 'application/json',
-        dialogTitle: '把配方库发给对方',
+        dialogTitle: tr('把配方库发给对方', 'Share Liquid Engine Library'),
         UTI: 'public.json',
       });
       shared = true;
       await useLiquidStore.getState().recordExternalBackup();
 
-      setState({ status: 'done', message: '已导出。选微信 / 邮件发给对方就行。', pending: null });
+      setState({
+        status: 'done',
+        message: tr('已导出。选微信 / 邮件发给对方就行。', 'Exported! Send via Messages, AirDrop, or Email.'),
+        pending: null,
+      });
     } catch (err) {
-      setState({ status: 'error', message: toUserMessage(err), pending: null });
+      setState({ status: 'error', message: toUserMessage(err, locale), pending: null });
     } finally {
       busyRef.current = false;
-      // ⚠️ 清理临时文件只在**失败**时立刻做。
-      //
-      // 成功时不能马上删：`shareAsync` 返回只代表分享面板关掉了，
-      // 接收方（微信 / 邮件）可能还没读完那个文件。立刻删会让对方拿到空文件。
-      // 缓存目录由系统在空间紧张时自行回收，不删也不会永久占地方。
       if (uri !== null && !shared) {
         void FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => undefined);
       }
     }
-  }, []);
+  }, [locale, tr]);
 
   const backupToDownloads = useCallback(async () => {
     if (busyRef.current) return;
@@ -185,10 +204,10 @@ export function useLibraryTransfer(): TransferState & TransferActions {
     try {
       const store = useLiquidStore.getState();
       const json = store.exportLibrary();
-      const jsonFile = exportFileName();
+      const jsonFile = exportFileName(new Date(), locale);
       const csvFile = jsonFile.replace(/\.json$/i, '.csv');
       const ingredientsCsvFile = jsonFile.replace(/\.json$/i, '-ingredients.csv');
-      const csv = formatRecipesCsv(store.recipes, buildIndex(store.ingredients));
+      const csv = formatRecipesCsv(store.recipes, buildIndex(store.ingredients), locale);
       const ingredientsCsv = formatIngredientsCsv(store.ingredients);
 
       const jsonRes = await saveBackupToDownloads(jsonFile, json, 'application/json');
@@ -204,15 +223,18 @@ export function useLibraryTransfer(): TransferState & TransferActions {
       await useLiquidStore.getState().recordExternalBackup();
       triggerHaptic('step_done');
       const summary = csvRes.savedPath
-        ? `已备份至 ${jsonRes.savedPath}（同步导出配方与原料 CSV）`
-        : `已备份至 ${jsonRes.savedPath}`;
+        ? tr(
+            `已备份至 ${jsonRes.savedPath}（同步导出配方与原料 CSV）`,
+            `Backed up to ${jsonRes.savedPath} (with recipe & ingredient CSVs)`,
+          )
+        : tr(`已备份至 ${jsonRes.savedPath}`, `Backed up to ${jsonRes.savedPath}`);
       setState({ status: 'done', message: summary, pending: null });
     } catch (err) {
-      setState({ status: 'error', message: toUserMessage(err), pending: null });
+      setState({ status: 'error', message: toUserMessage(err, locale), pending: null });
     } finally {
       busyRef.current = false;
     }
-  }, [shareLibrary]);
+  }, [shareLibrary, locale, tr]);
 
   const pickAndPreview = useCallback(async () => {
     if (busyRef.current) return;
@@ -247,20 +269,18 @@ export function useLibraryTransfer(): TransferState & TransferActions {
         pending: merged,
       });
     } catch (err) {
-      setState({ status: 'error', message: toUserMessage(err), pending: null });
+      setState({ status: 'error', message: toUserMessage(err, locale), pending: null });
     } finally {
       // 只释放「选文件」这段。预览还在等用户确认，
       // 但那时应该允许他去点别的（比如取消），所以锁在这里放开。
       busyRef.current = false;
     }
-  }, []);
+  }, [locale]);
 
   const confirmImport = useCallback(async () => {
     const merged = state.pending;
     if (!merged) return;
 
-    // ⚠️ 同步门闩：UI 把按钮 disabled 拦不住程序化连点，
-    // 也拦不住 setState 生效前的那一瞬间的第二次调用。
     if (busyRef.current) return;
     busyRef.current = true;
 
@@ -268,15 +288,13 @@ export function useLibraryTransfer(): TransferState & TransferActions {
     try {
       const summary: ImportSummary = await useLiquidStore.getState().applyImport(merged);
       const { summarizeImport } = await import('@liquid/core');
-      setState({ status: 'done', message: summarizeImport(summary), pending: null });
+      setState({ status: 'done', message: summarizeImport(summary, locale), pending: null });
     } catch (err) {
-      // 导入失败时清掉 pending：这份预览可能已失效（数据变了），
-      // 留着让用户再点一次「确认」只会再失败一遍。
-      setState({ status: 'error', message: toUserMessage(err), pending: null });
+      setState({ status: 'error', message: toUserMessage(err, locale), pending: null });
     } finally {
       busyRef.current = false;
     }
-  }, [state.pending]);
+  }, [state.pending, locale]);
 
   const cancelImport = useCallback(() => {
     setState({ status: 'idle', message: null, pending: null });
@@ -294,28 +312,56 @@ export function useLibraryTransfer(): TransferState & TransferActions {
 }
 
 /** 给确认弹窗用：把预览结果压成几行给用户看的数字 */
-export function previewLines(merged: ImportResult): { label: string; value: string }[] {
+export function previewLines(
+  merged: ImportResult,
+  locale: ResolvedLocale = 'zh',
+): { label: string; value: string }[] {
+  const isEn = locale === 'en';
   const s = merged.summary;
   const rows: { label: string; value: string }[] = [];
 
   const ingAdd = s.ingredients.added + s.ingredients.renamed;
   const recAdd = s.recipes.added + s.recipes.renamed;
 
-  if (recAdd > 0) rows.push({ label: '配方', value: `新增 ${recAdd} 个` });
-  if (ingAdd > 0) rows.push({ label: '原料', value: `新增 ${ingAdd} 种` });
+  if (recAdd > 0) {
+    rows.push({
+      label: isEn ? 'Recipes' : '配方',
+      value: isEn ? `+${recAdd} new` : `新增 ${recAdd} 个`,
+    });
+  }
+  if (ingAdd > 0) {
+    rows.push({
+      label: isEn ? 'Ingredients' : '原料',
+      value: isEn ? `+${ingAdd} new` : `新增 ${ingAdd} 种`,
+    });
+  }
   if (s.recipeCategories.added > 0) {
-    rows.push({ label: '分类', value: `新增 ${s.recipeCategories.added} 个` });
+    rows.push({
+      label: isEn ? 'Categories' : '分类',
+      value: isEn ? `+${s.recipeCategories.added} new` : `新增 ${s.recipeCategories.added} 个`,
+    });
   }
 
   const skipped = s.ingredients.skipped + s.recipes.skipped;
-  if (skipped > 0) rows.push({ label: '重复跳过', value: `${skipped} 条（你已经有了）` });
+  if (skipped > 0) {
+    rows.push({
+      label: isEn ? 'Skipped Duplicates' : '重复跳过',
+      value: isEn ? `${skipped} (already in library)` : `${skipped} 条（你已经有了）`,
+    });
+  }
 
   const renamed = s.ingredients.renamed + s.recipes.renamed;
   if (renamed > 0) {
-    rows.push({ label: '冲突另存', value: `${renamed} 条（原件不变）` });
+    rows.push({
+      label: isEn ? 'Saved as Copies' : '冲突另存',
+      value: isEn ? `${renamed} (originals kept)` : `${renamed} 条（原件不变）`,
+    });
   }
   if (s.danglingRefs.length > 0) {
-    rows.push({ label: '引用缺失', value: `${s.danglingRefs.length} 处` });
+    rows.push({
+      label: isEn ? 'Missing Refs' : '引用缺失',
+      value: isEn ? `${s.danglingRefs.length}` : `${s.danglingRefs.length} 处`,
+    });
   }
 
   return rows;

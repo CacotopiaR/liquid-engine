@@ -25,11 +25,7 @@ import type {
   RecipeCategory,
   RecipeFamilyGroup,
 } from '@liquid/types';
-import {
-  BALANCE_VERDICT_LABELS_ZH,
-  RECIPE_VARIANT_LABELS_ZH,
-  UNCATEGORIZED_ID,
-} from '@liquid/types';
+import { UNCATEGORIZED_ID } from '@liquid/types';
 import {
   calculateRecipe,
   deriveCocktailVisualSpec,
@@ -59,7 +55,17 @@ import {
   SearchInput,
   useVerdictColors,
 } from '../ui/liquid';
-import { useSpacing, useThemeColors, useTypography } from '../theme/ThemeProvider';
+import { harmonizeDotColor } from '../theme/palette';
+import { useSpacing, useTheme, useThemeColors, useTypography } from '../theme/ThemeProvider';
+import {
+  getCategoryDisplayName,
+  getIngredientName,
+  getSeedSopName,
+  getTechniqueLabel,
+  getVariantTypeLabel,
+  getVerdictLabel,
+  useI18n,
+} from '../i18n';
 import { LibraryTransferButtons } from '../ui/LibraryTransfer';
 import { useLibraryTransfer } from '../ui/useLibraryTransfer';
 import { ForkRecipeModal } from '../ui/ForkRecipeModal';
@@ -76,6 +82,14 @@ import {
 } from '../utils/recipeDisplay';
 
 type ListViewMode = 'family' | 'all';
+
+const VERDICT_SHORT_EN: Readonly<Record<BalanceVerdict, string>> = {
+  balanced: 'Balanced',
+  too_sour: 'Sour',
+  too_sweet: 'Sweet',
+  spirit_forward: 'Spirit',
+  watery: 'Watery',
+};
 
 const VERDICT_SHORT_ZH: Readonly<Record<BalanceVerdict, string>> = {
   balanced: '平衡',
@@ -110,6 +124,8 @@ export function RecipeList({
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 }): React.JSX.Element {
   const c = useThemeColors();
+  const themeMode = useTheme().mode;
+  const { locale, tr } = useI18n();
   const sp = useSpacing();
   const type = useTypography();
   const recipes = useLiquidStore((s) => s.recipes);
@@ -368,12 +384,12 @@ export function RecipeList({
   const filterChips = useMemo(
     () =>
       [
-        { key: 'all' as const, label: '全部', count: matched.length },
-        { key: 'drink' as const, label: '出品酒', count: barsAll.length },
-        { key: 'sop' as const, label: '自制 SOP', count: sopsAll.length },
-        { key: 'multi_version' as const, label: '多版本', count: multiVersionFamilyCount },
+        { key: 'all' as const, label: tr('全部', 'All'), count: matched.length },
+        { key: 'drink' as const, label: tr('出品酒', 'Cocktails'), count: barsAll.length },
+        { key: 'sop' as const, label: tr('自制 SOP', 'Prep SOP'), count: sopsAll.length },
+        { key: 'multi_version' as const, label: tr('多版本', 'Multi-Ver'), count: multiVersionFamilyCount },
       ] as const,
-    [matched.length, barsAll.length, sopsAll.length, multiVersionFamilyCount],
+    [matched.length, barsAll.length, sopsAll.length, multiVersionFamilyCount, tr],
   );
 
   return (
@@ -398,7 +414,7 @@ export function RecipeList({
                 style={{ fontSize: type.title + 2 }}
                 numberOfLines={1}
               >
-                配方库
+                {tr('配方库', 'Recipes')}
               </Text>
             </View>
             {onOpenFeedback ? (
@@ -406,11 +422,11 @@ export function RecipeList({
                 onPress={onOpenFeedback}
                 testID="open-feedback"
                 accessibilityRole="button"
-                accessibilityLabel="反馈 Bug 或提需求"
+                accessibilityLabel={tr('反馈 Bug 或提需求', 'Report bug or suggest feature')}
                 className="min-h-[48px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-3"
               >
                 <Text className="text-[12px] font-semibold text-soft" numberOfLines={1}>
-                  反馈 / 建议
+                  {tr('反馈 / 建议', 'Feedback')}
                 </Text>
               </PressableRow>
             ) : null}
@@ -418,13 +434,13 @@ export function RecipeList({
 
           {/* 顶部统计栏：4 格等宽等宽数字遥测条 */}
           <View className="flex-row items-stretch overflow-hidden rounded-xl border border-line bg-surface">
-            <WorkbenchStatCell label="出品配方" value={totalStats.drinkCount} accent />
+            <WorkbenchStatCell label={tr('出品配方', 'Cocktails')} value={totalStats.drinkCount} accent />
             <View className="w-px bg-line" />
-            <WorkbenchStatCell label="自制 SOP" value={totalStats.sopCount} />
+            <WorkbenchStatCell label={tr('自制 SOP', 'Prep SOP')} value={totalStats.sopCount} />
             <View className="w-px bg-line" />
-            <WorkbenchStatCell label="多版本族" value={totalStats.multiFamilyCount} />
+            <WorkbenchStatCell label={tr('多版本族', 'Families')} value={totalStats.multiFamilyCount} />
             <View className="w-px bg-line" />
-            <WorkbenchStatCell label="分类" value={totalStats.categoryCount} />
+            <WorkbenchStatCell label={tr('分类', 'Groups')} value={totalStats.categoryCount} />
           </View>
         </View>
 
@@ -437,7 +453,7 @@ export function RecipeList({
             className="min-h-[48px] min-w-0 flex-1 items-center justify-center rounded-xl bg-accent px-3"
           >
             <Text className="text-[14px] font-bold text-on-accent" numberOfLines={1}>
-              ＋ 新建配方
+              {tr('＋ 新建配方', '＋ New Recipe')}
             </Text>
           </PressableRow>
           <PressableRow
@@ -447,7 +463,7 @@ export function RecipeList({
             className="min-h-[48px] min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-3"
           >
             <Text className="text-[14px] font-semibold text-soft" numberOfLines={1}>
-              ＋ 自制 SOP
+              {tr('＋ 自制 SOP', '＋ New SOP')}
             </Text>
           </PressableRow>
         </View>
@@ -457,7 +473,7 @@ export function RecipeList({
           <SearchInput
             value={query}
             onChangeText={setQuery}
-            placeholder="搜中英文酒名 / 基酒 / 风味标签"
+            placeholder={tr('搜中英文酒名 / 基酒 / 风味标签', 'Search recipes, spirits, or aroma tags')}
             testID="recipe-search"
           />
 
@@ -531,7 +547,7 @@ export function RecipeList({
                   viewMode === 'family' ? 'text-accent' : 'text-muted',
                 )}
               >
-                按家族折叠
+                {tr('按家族折叠', 'Group by Family')}
               </Text>
               <Mono
                 className={cx(
@@ -562,7 +578,7 @@ export function RecipeList({
                   viewMode === 'all' ? 'text-accent' : 'text-muted',
                 )}
               >
-                全部版本
+                {tr('全部版本', 'All Variants')}
               </Text>
               <Mono
                 className={cx(
@@ -583,7 +599,7 @@ export function RecipeList({
           <View className="flex-row items-center justify-between gap-2">
             <View className="min-w-0 flex-1 flex-row items-center gap-2">
               <Text className="text-[12px] font-semibold text-accent" numberOfLines={1}>
-                分类目录
+                {tr('分类目录', 'Categories')}
               </Text>
               <Mono className="shrink-0 text-[11px] text-dim">{sortedCategories.length}</Mono>
             </View>
@@ -592,7 +608,7 @@ export function RecipeList({
               className="min-h-[48px] min-w-[64px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 px-3.5"
             >
               <Text className="text-[12px] font-semibold text-soft" numberOfLines={1}>
-                {managing ? '完成' : '管理'}
+                {managing ? tr('完成', 'Done') : tr('管理', 'Manage')}
               </Text>
             </PressableRow>
           </View>
@@ -603,7 +619,7 @@ export function RecipeList({
                 <TextInput
                   value={newCategoryName}
                   onChangeText={setNewCategoryName}
-                  placeholder="新分类名称"
+                  placeholder={tr('新分类名称', 'New category name')}
                   placeholderTextColor={c.faint}
                   selectionColor={c.accent}
                   className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-bg px-3 text-[14px] text-ink"
@@ -613,83 +629,91 @@ export function RecipeList({
                   accessibilityRole="button"
                   className="h-12 min-w-[68px] shrink-0 items-center justify-center rounded-xl border border-accent/50 bg-accent/12 px-3.5"
                 >
-                  <Text className="text-[12px] font-bold text-accent">新建</Text>
+                  <Text className="text-[12px] font-bold text-accent">{tr('新建', 'Add')}</Text>
                 </PressableRow>
               </View>
 
               {sortedCategories.length === 0 ? (
-                <Text className="text-[11px] text-dim">还没有分类。建一个「本季特调」试试。</Text>
+                <Text className="text-[11px] text-dim">
+                  {tr('还没有分类。建一个「本季特调」试试。', 'No categories yet. Try adding "Seasonal Menu".')}
+                </Text>
               ) : (
-                sortedCategories.map((cat) => (
-                  <View
-                    key={cat.id}
-                    className="gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2"
-                  >
-                    {renamingId === cat.id ? (
-                      <View className="flex-row gap-2">
-                        <TextInput
-                          value={renameText}
-                          onChangeText={setRenameText}
-                          autoFocus
-                          placeholder={cat.name}
-                          placeholderTextColor={c.faint}
-                          selectionColor={c.accent}
-                          onSubmitEditing={() => void renameCategory(cat)}
-                          className="h-12 min-w-0 flex-1 rounded-lg border border-accent/55 bg-bg px-3 text-[13px] text-ink"
-                        />
-                        <PressableRow
-                          onPress={() => void renameCategory(cat)}
-                          className="h-12 min-w-[48px] shrink-0 items-center justify-center rounded-lg border border-accent/45 bg-accent/12 px-3"
-                        >
-                          <Text className="text-[12px] font-bold text-accent">存</Text>
-                        </PressableRow>
-                        <PressableRow
-                          onPress={() => setRenamingId(null)}
-                          className="h-12 min-w-[52px] shrink-0 items-center justify-center rounded-lg border border-line px-2.5"
-                        >
-                          <Text className="text-[12px] text-muted">取消</Text>
-                        </PressableRow>
-                      </View>
-                    ) : (
-                      <View className="flex-row items-center justify-between gap-2">
-                        <View className="min-w-0 flex-1 flex-row items-center gap-2">
-                          <View
-                            className="h-2 w-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: cat.color ?? c.accent }}
+                sortedCategories.map((cat) => {
+                  const catDisplay = getCategoryDisplayName(cat, locale);
+                  return (
+                    <View
+                      key={cat.id}
+                      className="gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2"
+                    >
+                      {renamingId === cat.id ? (
+                        <View className="flex-row gap-2">
+                          <TextInput
+                            value={renameText}
+                            onChangeText={setRenameText}
+                            autoFocus
+                            placeholder={catDisplay}
+                            placeholderTextColor={c.faint}
+                            selectionColor={c.accent}
+                            onSubmitEditing={() => void renameCategory(cat)}
+                            className="h-12 min-w-0 flex-1 rounded-lg border border-accent/55 bg-bg px-3 text-[13px] text-ink"
                           />
-                          <Text className="min-w-0 shrink text-[13px] font-semibold text-ink" numberOfLines={1}>
-                            {cat.name}
-                          </Text>
-                          <Mono className="shrink-0 text-[10px] text-dim">
-                            {recipes.filter((r) => r.categoryId === cat.id).length}
-                          </Mono>
+                          <PressableRow
+                            onPress={() => void renameCategory(cat)}
+                            className="h-12 min-w-[48px] shrink-0 items-center justify-center rounded-lg border border-accent/45 bg-accent/12 px-3"
+                          >
+                            <Text className="text-[12px] font-bold text-accent">{tr('存', 'Save')}</Text>
+                          </PressableRow>
+                          <PressableRow
+                            onPress={() => setRenamingId(null)}
+                            className="h-12 min-w-[52px] shrink-0 items-center justify-center rounded-lg border border-line px-2.5"
+                          >
+                            <Text className="text-[12px] text-muted">{tr('取消', 'Cancel')}</Text>
+                          </PressableRow>
                         </View>
-                        <PressableRow
-                          onPress={() => {
-                            setRenamingId(cat.id);
-                            setRenameText(cat.name);
-                          }}
-                          accessibilityRole="button"
-                          accessibilityLabel={`重命名分类 ${cat.name}`}
-                          className="h-12 min-w-[52px] shrink-0 items-center justify-center rounded-xl border border-line px-2.5"
-                        >
-                          <Text className="text-[12px] text-soft">改名</Text>
-                        </PressableRow>
-                        <PressableRow
-                          onPress={() => void deleteCategory(cat.id)}
-                          accessibilityRole="button"
-                          accessibilityLabel={`删除分类 ${cat.name}`}
-                          className="h-12 min-w-[52px] shrink-0 items-center justify-center rounded-xl border border-too-sour/40 px-2.5"
-                        >
-                          <Text className="text-[12px] text-too-sour">删除</Text>
-                        </PressableRow>
-                      </View>
-                    )}
-                  </View>
-                ))
+                      ) : (
+                        <View className="flex-row items-center justify-between gap-2">
+                          <View className="min-w-0 flex-1 flex-row items-center gap-2">
+                            <View
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{ backgroundColor: harmonizeDotColor(cat.color, themeMode, c.accent) }}
+                            />
+                            <Text className="min-w-0 shrink text-[13px] font-semibold text-ink" numberOfLines={1}>
+                              {catDisplay}
+                            </Text>
+                            <Mono className="shrink-0 text-[10px] text-dim">
+                              {recipes.filter((r) => r.categoryId === cat.id).length}
+                            </Mono>
+                          </View>
+                          <PressableRow
+                            onPress={() => {
+                              setRenamingId(cat.id);
+                              setRenameText(catDisplay);
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel={tr(`重命名分类 ${catDisplay}`, `Rename category ${catDisplay}`)}
+                            className="h-12 min-w-[52px] shrink-0 items-center justify-center rounded-xl border border-line px-2.5"
+                          >
+                            <Text className="text-[12px] text-soft">{tr('改名', 'Rename')}</Text>
+                          </PressableRow>
+                          <PressableRow
+                            onPress={() => void deleteCategory(cat.id)}
+                            accessibilityRole="button"
+                            accessibilityLabel={tr(`删除分类 ${catDisplay}`, `Delete category ${catDisplay}`)}
+                            className="h-12 min-w-[52px] shrink-0 items-center justify-center rounded-xl border border-too-sour/40 px-2.5"
+                          >
+                            <Text className="text-[12px] text-too-sour">{tr('删除', 'Delete')}</Text>
+                          </PressableRow>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })
               )}
               <Text className="text-[10px] leading-4 text-dim">
-                删除分类不会删配方 —— 里面的配方会回到「未分类」。
+                {tr(
+                  '删除分类不会删配方 —— 里面的配方会回到「未分类」。',
+                  'Deleting a category keeps its recipes — they move to Uncategorized.',
+                )}
               </Text>
             </View>
           ) : (
@@ -699,7 +723,7 @@ export function RecipeList({
                 className="min-h-[48px] min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-surface-2 px-3"
               >
                 <Text className="text-[12px] font-medium text-soft" numberOfLines={1}>
-                  全部展开
+                  {tr('全部展开', 'Expand All')}
                 </Text>
               </PressableRow>
               <PressableRow
@@ -709,7 +733,7 @@ export function RecipeList({
                 className="min-h-[48px] min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-surface-2 px-3"
               >
                 <Text className="text-[12px] font-medium text-soft" numberOfLines={1}>
-                  全部收起
+                  {tr('全部收起', 'Collapse All')}
                 </Text>
               </PressableRow>
             </View>
@@ -720,17 +744,24 @@ export function RecipeList({
         {typeFilter !== 'sop' && (typeFilter !== 'multi_version' || bars.length > 0 || sops.length === 0) ? (
           <>
             <SectionTitle
-              title={typeFilter === 'multi_version' ? '多版本出品配方' : '出品配方'}
+              title={
+                typeFilter === 'multi_version'
+                  ? tr('多版本出品配方', 'Multi-Variant Cocktails')
+                  : tr('出品配方', 'Cocktails')
+              }
               count={viewMode === 'family' ? groupRecipesByFamily(bars).length : bars.length}
               tone="accent"
             />
             {bars.length === 0 ? (
               <Text className="text-[11px] text-dim">
                 {typeFilter === 'multi_version'
-                  ? '暂无多版本酒款 —— 进入任意配方详情点「Fork 派生新版本」即可建立版本谱系。'
+                  ? tr(
+                      '暂无多版本酒款 —— 进入任意配方详情点「Fork 派生新版本」即可建立版本谱系。',
+                      'No multi-variant recipes yet — open any recipe and tap "Fork" to start a variant lineage.',
+                    )
                   : query.trim() !== ''
-                    ? '没有匹配的成品配方。'
-                    : '还没有配方，点上面的「新建配方」。'}
+                    ? tr('没有匹配的成品配方。', 'No matching cocktail recipes.')
+                    : tr('还没有配方，点上面的「新建配方」。', 'No recipes yet. Tap "New Recipe" above.')}
               </Text>
             ) : (
               <CategoryGroups
@@ -807,16 +838,25 @@ export function RecipeList({
         {typeFilter !== 'drink' && (typeFilter !== 'multi_version' || sops.length > 0) ? (
           <>
             <SectionTitle
-              title={typeFilter === 'multi_version' ? '多版本自制 SOP' : '自制原料 SOP'}
+              title={
+                typeFilter === 'multi_version'
+                  ? tr('多版本自制 SOP', 'Multi-Variant Prep SOPs')
+                  : tr('自制原料 SOP', 'Homemade Prep SOPs')
+              }
               count={viewMode === 'family' ? groupRecipesByFamily(sops).length : sops.length}
               tone="violet"
             />
             <Text className="text-[11px] leading-4 text-dim">
-              非成品出品酒，按一锅备料与工艺步骤管理，可被成品配方引用为前置 Prep SOP。
+              {tr(
+                '非成品出品酒，按一锅备料与工艺步骤管理，可被成品配方引用为前置 Prep SOP。',
+                'Batch prep recipes managed by yield & craft steps; linkable as Prep SOPs inside cocktails.',
+              )}
             </Text>
             {sops.length === 0 ? (
               <Text className="text-[11px] text-dim">
-                {query.trim() !== '' ? '没有匹配的自制原料。' : '还没有自制原料，点上面的「自制 SOP」。'}
+                {query.trim() !== ''
+                  ? tr('没有匹配的自制原料。', 'No matching homemade SOPs.')
+                  : tr('还没有自制原料，点上面的「自制 SOP」。', 'No homemade SOPs yet. Tap "New SOP" above.')}
               </Text>
             ) : (
               <CategoryGroups
@@ -960,20 +1000,28 @@ function CategoryGroups({
   renderFamily: (group: RecipeFamilyGroup, indexNumber: number) => React.JSX.Element;
   filterByCategory: (list: readonly Recipe[], categoryId: string) => Recipe[];
 }): React.JSX.Element {
+  const themeMode = useTheme().mode;
+  const c = useThemeColors();
+  const { locale, tr } = useI18n();
   const groups: { id: string; name: string; color: string; items: Recipe[] }[] = [];
 
   for (const cat of categories) {
     const items = filterByCategory(recipes, cat.id);
     if (items.length > 0) {
-      groups.push({ id: cat.id, name: cat.name, color: cat.color ?? defaultColor, items });
+      groups.push({
+        id: cat.id,
+        name: getCategoryDisplayName(cat, locale),
+        color: harmonizeDotColor(cat.color, themeMode, defaultColor),
+        items,
+      });
     }
   }
   const uncategorized = filterByCategory(recipes, UNCATEGORIZED_ID);
   if (uncategorized.length > 0) {
     groups.push({
       id: UNCATEGORIZED_ID,
-      name: '未分类',
-      color: '#71717E',
+      name: tr('未分类', 'Uncategorized'),
+      color: c.dim,
       items: uncategorized,
     });
   }
@@ -1098,38 +1146,45 @@ const RecipeCard = React.memo(function RecipeCard({
   onOpenActions: () => void;
 }): React.JSX.Element {
   const c = useThemeColors();
+  const { locale, isEn, tr } = useI18n();
   const verdictColors = useVerdictColors();
   const familyColor = useFamilyColor();
   const [sopPreviewOpen, setSopPreviewOpen] = useState(false);
 
   const hasMetrics = preview !== null && 'abv' in preview;
   const verdictColor = hasMetrics ? verdictColors[preview.verdict] : c.dim;
-  const verdictShort = hasMetrics ? VERDICT_SHORT_ZH[preview.verdict] : '待投料';
-  const verdictFull = hasMetrics ? BALANCE_VERDICT_LABELS_ZH[preview.verdict] : '空配方';
+  const verdictShort = hasMetrics
+    ? (isEn ? VERDICT_SHORT_EN[preview.verdict] : VERDICT_SHORT_ZH[preview.verdict])
+    : tr('待投料', 'Empty');
+  const verdictFull = hasMetrics
+    ? getVerdictLabel(preview.verdict, locale)
+    : tr('空配方', 'Empty recipe');
 
   const { primary: titlePrimary, secondary: titleSecondary } = useMemo(
-    () => splitBilingualRecipeName(recipe.name),
-    [recipe.name],
+    () => splitBilingualRecipeName(recipe.name, locale),
+    [recipe.name, locale],
   );
 
   const baseSpirit = useMemo(
-    () => extractBaseSpiritLabel(recipe, ingredientById),
-    [recipe, ingredientById],
+    () => extractBaseSpiritLabel(recipe, ingredientById, locale),
+    [recipe, ingredientById, locale],
   );
 
   const flavorTags = useMemo<RecipeFlavorBadge[]>(
-    () => collectRecipeFlavorTags(recipe, ingredientById, tagRegistry),
-    [recipe, ingredientById, tagRegistry],
+    () => collectRecipeFlavorTags(recipe, ingredientById, tagRegistry, locale),
+    [recipe, ingredientById, tagRegistry, locale],
   );
 
   const linkedSops = useMemo<LinkedPrepSop[]>(
-    () => collectLinkedPrepSops(recipe, ingredientById, recipeIndex),
-    [recipe, ingredientById, recipeIndex],
+    () => collectLinkedPrepSops(recipe, ingredientById, recipeIndex, locale),
+    [recipe, ingredientById, recipeIndex, locale],
   );
 
   const visibleTags = flavorTags.slice(0, 3);
   const extraTagCount = Math.max(0, flavorTags.length - 3);
-  const techniqueShort = TECHNIQUE_SHORT_ZH[recipe.technique];
+  const techniqueShort = isEn
+    ? getTechniqueLabel(recipe.technique, 'en')
+    : TECHNIQUE_SHORT_ZH[recipe.technique];
   const indexLabel = String(indexNumber).padStart(2, '0');
 
   return (
@@ -1139,7 +1194,10 @@ const RecipeCard = React.memo(function RecipeCard({
           onPress={onOpenDetail}
           testID={`open-${recipe.id}`}
           accessibilityRole="button"
-          accessibilityLabel={`查看配方详情 ${recipe.name}，${verdictFull}`}
+          accessibilityLabel={tr(
+            `查看配方详情 ${titlePrimary}，${verdictFull}`,
+            `Open recipe ${titlePrimary}, ${verdictFull}`,
+          )}
           className="min-w-0 flex-1 flex-row items-center gap-2.5 py-3 pl-2.5 pr-1.5"
         >
           {/* 左侧：序号 + 平衡状态指示条 + 矢量杯图 */}
@@ -1188,13 +1246,15 @@ const RecipeCard = React.memo(function RecipeCard({
 
               {showCanonicalBadge ? (
                 <View className="shrink-0 rounded-md border border-too-sweet/45 bg-too-sweet/12 px-1.5 py-0.5">
-                  <Text className="text-[9px] font-bold text-too-sweet">主</Text>
+                  <Text className="text-[9px] font-bold text-too-sweet">{tr('主', 'Main')}</Text>
                 </View>
               ) : null}
 
               {variantCount > 1 ? (
                 <View className="shrink-0 rounded-md border border-accent/45 bg-accent/12 px-1.5 py-0.5">
-                  <Mono className="text-[10px] font-bold text-accent">{variantCount}版</Mono>
+                  <Mono className="text-[10px] font-bold text-accent">
+                    {tr(`${variantCount}版`, `${variantCount}v`)}
+                  </Mono>
                 </View>
               ) : null}
             </View>
@@ -1229,9 +1289,11 @@ const RecipeCard = React.memo(function RecipeCard({
             ) : (
               <View className="min-w-0 flex-row items-center gap-1.5">
                 <Text numberOfLines={1} className="min-w-0 shrink text-[11px] text-dim">
-                  {techniqueShort} · 待投料
+                  {techniqueShort} · {tr('待投料', 'Empty')}
                 </Text>
-                <Text className="shrink-0 text-[10px] text-faint">· 点按录入</Text>
+                <Text className="shrink-0 text-[10px] text-faint">
+                  · {tr('点按录入', 'Tap to edit')}
+                </Text>
               </View>
             )}
 
@@ -1275,7 +1337,10 @@ const RecipeCard = React.memo(function RecipeCard({
                   onHoverOut={() => setSopPreviewOpen(false)}
                   testID={`prep-sop-badge-${recipe.id}`}
                   accessibilityRole="button"
-                  accessibilityLabel={`查看 ${linkedSops.length} 项关联自制备料 SOP`}
+                  accessibilityLabel={tr(
+                    `查看 ${linkedSops.length} 项关联自制备料 SOP`,
+                    `View ${linkedSops.length} linked Prep SOPs`,
+                  )}
                   accessibilityState={{ expanded: sopPreviewOpen }}
                   className={cx(
                     'shrink-0 flex-row items-center gap-1 rounded-md border px-1.5 py-0.5',
@@ -1294,7 +1359,8 @@ const RecipeCard = React.memo(function RecipeCard({
 
               {visibleTags.length === 0 && linkedSops.length === 0 ? (
                 <Text className="text-[10px] text-faint" numberOfLines={1}>
-                  {resolveVersionLabel(recipe)} · {RECIPE_VARIANT_LABELS_ZH[resolveVariantType(recipe)].split(' ')[0]}
+                  {resolveVersionLabel(recipe, locale)} ·{' '}
+                  {getVariantTypeLabel(resolveVariantType(recipe), locale, true)}
                 </Text>
               ) : null}
             </View>
@@ -1307,7 +1373,7 @@ const RecipeCard = React.memo(function RecipeCard({
             onPress={onOpenActions}
             testID={`actions-${recipe.id}`}
             accessibilityRole="button"
-            accessibilityLabel={`打开 ${recipe.name} 操作面板`}
+            accessibilityLabel={tr(`打开 ${titlePrimary} 操作面板`, `Open actions for ${titlePrimary}`)}
             className="h-12 w-12 items-center justify-center rounded-xl border border-line bg-surface-2"
           >
             <Text className="text-[16px] font-bold text-muted">⋯</Text>
@@ -1320,9 +1386,11 @@ const RecipeCard = React.memo(function RecipeCard({
         <View className="gap-1.5 border-t border-line bg-bg/70 px-3 py-2.5">
           <View className="flex-row items-center justify-between gap-2">
             <Text className="text-[10px] font-semibold uppercase tracking-[1.2px] text-accent">
-              前置备料依赖 · Prep SOP
+              {tr('前置备料依赖 · Prep SOP', 'Linked Prep SOPs')}
             </Text>
-            <Mono className="text-[10px] text-dim">{linkedSops.length} 项</Mono>
+            <Mono className="text-[10px] text-dim">
+              {tr(`${linkedSops.length} 项`, `${linkedSops.length}`)}
+            </Mono>
           </View>
           {linkedSops.map((item) => (
             <View
@@ -1339,13 +1407,15 @@ const RecipeCard = React.memo(function RecipeCard({
                 <PressableRow
                   onPress={() => onOpenSop(item.sopRecipeId!)}
                   accessibilityRole="button"
-                  accessibilityLabel={`查看备料 SOP ${item.label}`}
+                  accessibilityLabel={tr(`查看备料 SOP ${item.label}`, `View Prep SOP ${item.label}`)}
                   className="shrink-0 rounded-md border border-accent/40 bg-accent/10 px-2 py-1"
                 >
-                  <Text className="text-[10px] font-semibold text-accent">查看 SOP →</Text>
+                  <Text className="text-[10px] font-semibold text-accent">
+                    {tr('查看 SOP →', 'Open SOP →')}
+                  </Text>
                 </PressableRow>
               ) : (
-                <Text className="shrink-0 text-[10px] text-dim">自制原料</Text>
+                <Text className="shrink-0 text-[10px] text-dim">{tr('自制原料', 'Homemade')}</Text>
               )}
             </View>
           ))}
@@ -1363,10 +1433,14 @@ const RecipeCard = React.memo(function RecipeCard({
         >
           <View className="min-w-0 flex-1 flex-row items-center gap-2">
             <View className="shrink-0 rounded-md border border-accent/45 bg-accent/12 px-2 py-0.5">
-              <Mono className="text-[10px] font-bold text-accent">{variantCount} 个版本</Mono>
+              <Mono className="text-[10px] font-bold text-accent">
+                {tr(`${variantCount} 个版本`, `${variantCount} variants`)}
+              </Mono>
             </View>
             <Text className="min-w-0 flex-1 text-[11px] text-muted" numberOfLines={1}>
-              {familyExpanded ? '收起同家族版本' : '展开查看全部版本与对比'}
+              {familyExpanded
+                ? tr('收起同家族版本', 'Hide family variants')
+                : tr('展开查看全部版本与对比', 'Expand variants & compare')}
             </Text>
           </View>
           <Text className="shrink-0 text-[12px] font-bold text-accent">
@@ -1391,11 +1465,13 @@ function FamilyVariantDrawer({
   onOpenActions: (recipe: Recipe) => void;
   onCompare?: () => void;
 }): React.JSX.Element {
+  const { locale, isEn, tr } = useI18n();
   return (
     <View className="ml-2.5 gap-2 border-l-2 border-accent/40 pl-2.5">
       {group.variants.map((variant) => {
         const prev = previews.get(variant.id);
         const hasMetrics = prev !== undefined && 'abv' in prev;
+        const vLabel = resolveVersionLabel(variant, locale);
         return (
           <View
             key={variant.id}
@@ -1410,20 +1486,25 @@ function FamilyVariantDrawer({
               <View className="min-w-0 flex-1 gap-0.5">
                 <View className="min-w-0 flex-row items-center gap-1.5">
                   <Text className="min-w-0 shrink text-[13px] font-bold text-ink" numberOfLines={1}>
-                    {resolveVersionLabel(variant)}
+                    {vLabel}
                   </Text>
                   <Text className="shrink-0 text-[10px] text-dim" numberOfLines={1}>
-                    {RECIPE_VARIANT_LABELS_ZH[resolveVariantType(variant)].split(' ')[0]}
+                    {getVariantTypeLabel(resolveVariantType(variant), locale, true)}
                   </Text>
                   {variant.isCanonical === true ? (
-                    <Text className="shrink-0 text-[10px] font-bold text-accent">★ 主版</Text>
+                    <Text className="shrink-0 text-[10px] font-bold text-accent">
+                      {tr('★ 主版', '★ Main')}
+                    </Text>
                   ) : null}
                 </View>
                 <Text className="text-[10px] text-muted" numberOfLines={1}>
-                  {variant.name}
+                  {splitBilingualRecipeName(variant.name, locale).primary}
                   {variant.isHomemadeComponent
-                    ? ` · ${(variant.prepComponents ?? []).length} 项成分`
-                    : ` · ${TECHNIQUE_SHORT_ZH[variant.technique]}`}
+                    ? tr(
+                        ` · ${(variant.prepComponents ?? []).length} 项成分`,
+                        ` · ${(variant.prepComponents ?? []).length} items`,
+                      )
+                    : ` · ${isEn ? getTechniqueLabel(variant.technique, 'en') : TECHNIQUE_SHORT_ZH[variant.technique]}`}
                 </Text>
               </View>
               {hasMetrics ? (
@@ -1437,7 +1518,7 @@ function FamilyVariantDrawer({
               <PressableRow
                 onPress={() => onOpenActions(variant)}
                 accessibilityRole="button"
-                accessibilityLabel={`操作 ${resolveVersionLabel(variant)}`}
+                accessibilityLabel={tr(`操作 ${vLabel}`, `Actions for ${vLabel}`)}
                 className="h-12 w-12 items-center justify-center rounded-lg border border-line bg-surface-2"
               >
                 <Text className="text-[14px] font-bold text-muted">⋯</Text>
@@ -1455,7 +1536,7 @@ function FamilyVariantDrawer({
           className="min-h-[48px] flex-row items-center justify-center rounded-xl border border-accent/45 bg-accent/10 px-3"
         >
           <Text className="text-[12px] font-bold text-accent" numberOfLines={1}>
-            ⇄ 对比同家族版本理化 Diff
+            {tr('⇄ 对比同家族版本理化 Diff', '⇄ Compare Family Variants (Diff)')}
           </Text>
         </PressableRow>
       ) : null}
@@ -1482,12 +1563,14 @@ function SopCard({
   onOpenDetail: () => void;
   onOpenActions: () => void;
 }): React.JSX.Element {
+  const { locale, tr } = useI18n();
   const comps = recipe.prepComponents ?? [];
   const stepCount =
     recipe.structuredSteps && recipe.structuredSteps.length > 0
       ? recipe.structuredSteps.length
       : (recipe.steps ?? []).length;
   const indexLabel = String(indexNumber).padStart(2, '0');
+  const sopTitle = getSeedSopName(recipe.name, locale);
 
   return (
     <View className="overflow-hidden rounded-2xl border border-line bg-surface">
@@ -1496,7 +1579,7 @@ function SopCard({
           onPress={onOpenDetail}
           testID={`open-${recipe.id}`}
           accessibilityRole="button"
-          accessibilityLabel={`查看自制 SOP 详情 ${recipe.name}`}
+          accessibilityLabel={tr(`查看自制 SOP 详情 ${sopTitle}`, `Open SOP ${sopTitle}`)}
           className="min-w-0 flex-1 flex-row items-center gap-2.5 py-3.5 pl-2.5 pr-1.5"
         >
           <View className="w-[18px] shrink-0 items-center justify-center gap-1.5">
@@ -1507,23 +1590,25 @@ function SopCard({
           <View className="min-w-0 flex-1 gap-1.5">
             <View className="min-w-0 flex-row items-center gap-1.5">
               <Text className="min-w-0 flex-1 text-[15px] font-bold text-ink" numberOfLines={1}>
-                {recipe.name}
+                {sopTitle}
               </Text>
               <View className="shrink-0 rounded-md border border-spirit-forward/40 bg-spirit-forward/12 px-1.5 py-0.5">
                 <Text className="text-[9px] font-bold text-spirit-forward">SOP</Text>
               </View>
               {variantCount > 1 ? (
                 <View className="shrink-0 rounded-md border border-accent/45 bg-accent/12 px-1.5 py-0.5">
-                  <Mono className="text-[10px] font-bold text-accent">{variantCount}版</Mono>
+                  <Mono className="text-[10px] font-bold text-accent">
+                    {tr(`${variantCount}版`, `${variantCount}v`)}
+                  </Mono>
                 </View>
               ) : null}
             </View>
 
             <View className="min-w-0 flex-row items-center gap-1">
               <Mono className="shrink-0 text-[11px] text-soft">{comps.length}</Mono>
-              <Text className="shrink-0 text-[11px] text-dim">项成分 ·</Text>
+              <Text className="shrink-0 text-[11px] text-dim">{tr('项成分 ·', 'items ·')}</Text>
               <Mono className="shrink-0 text-[11px] text-soft">{stepCount}</Mono>
-              <Text className="shrink-0 text-[11px] text-dim">步</Text>
+              <Text className="shrink-0 text-[11px] text-dim">{tr('步', 'steps')}</Text>
               {recipe.yieldMl ? (
                 <>
                   <Text className="shrink-0 text-[11px] text-faint">·</Text>
@@ -1536,7 +1621,7 @@ function SopCard({
                 <>
                   <Text className="shrink-0 text-[11px] text-faint">·</Text>
                   <Mono className="min-w-0 shrink text-[11px] text-muted" numberOfLines={1}>
-                    {recipe.shelfLifeDays}天
+                    {tr(`${recipe.shelfLifeDays}天`, `${recipe.shelfLifeDays}d`)}
                   </Mono>
                 </>
               ) : null}
@@ -1549,14 +1634,15 @@ function SopCard({
                   .map((comp) => {
                     const amount =
                       comp.massG !== undefined ? `${comp.massG}g` : `${comp.volumeMl ?? 0}ml`;
-                    const name = ingredientById.get(comp.ingredientId)?.name ?? '原料已删除';
+                    const ing = ingredientById.get(comp.ingredientId);
+                    const name = ing ? getIngredientName(ing, locale) : tr('原料已删除', 'Deleted');
                     return `${name} ${amount}`;
                   })
                   .join(' · ')}
               </Text>
             ) : (
               <Text className="text-[10px] text-faint" numberOfLines={1}>
-                还没有成分 · 点按查看详情
+                {tr('还没有成分 · 点按查看详情', 'No prep items · Tap to inspect')}
               </Text>
             )}
           </View>
@@ -1567,7 +1653,7 @@ function SopCard({
             onPress={onOpenActions}
             testID={`actions-${recipe.id}`}
             accessibilityRole="button"
-            accessibilityLabel={`打开 ${recipe.name} 操作面板`}
+            accessibilityLabel={tr(`打开 ${sopTitle} 操作面板`, `Open actions for ${sopTitle}`)}
             className="h-12 w-12 items-center justify-center rounded-xl border border-line bg-surface-2"
           >
             <Text className="text-[16px] font-bold text-muted">⋯</Text>
@@ -1583,10 +1669,10 @@ function SopCard({
           className="min-h-[48px] flex-row items-center justify-between gap-2 border-t border-line bg-spirit-forward/[0.08] px-3.5"
         >
           <Mono className="shrink-0 text-[10px] font-bold text-spirit-forward">
-            {variantCount} 个版本
+            {tr(`${variantCount} 个版本`, `${variantCount} variants`)}
           </Mono>
           <Text className="shrink-0 text-[12px] font-bold text-spirit-forward">
-            {familyExpanded ? '收起 ▴' : '展开 ▾'}
+            {familyExpanded ? tr('收起 ▴', 'Hide ▴') : tr('展开 ▾', 'Show ▾')}
           </Text>
         </PressableRow>
       ) : null}

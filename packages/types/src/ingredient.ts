@@ -256,6 +256,19 @@ export const CATEGORY_SHORT_LABELS_ZH: Readonly<Record<IngredientCategory, strin
   garnish_dry: '装饰干货',
 };
 
+/** 一级分类紧凑英文标签（横向胶囊筛选栏窄屏友好） */
+export const CATEGORY_SHORT_LABELS_EN: Readonly<Record<IngredientCategory, string>> = {
+  spirit: 'Spirits',
+  liqueur: 'Liqueurs',
+  wine_fermented: 'Wine & Beer',
+  acid_juice: 'Acids & Juice',
+  sweetener_syrup: 'Syrups',
+  bitters_extract: 'Bitters',
+  mixer_dairy: 'Mixers & Dairy',
+  homemade_prep: 'Prep SOP',
+  garnish_dry: 'Garnish & Dry',
+};
+
 /** 一级分类英文标签（兼容旧键） */
 export const CATEGORY_LABELS_EN: Readonly<Record<ComponentCategory, string>> = {
   spirit: 'Spirits',

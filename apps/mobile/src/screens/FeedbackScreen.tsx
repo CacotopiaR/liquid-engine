@@ -31,6 +31,7 @@ import {
   probeFeedbackConnectivity,
 } from '../services/feedback';
 import { useThemeColors } from '../theme/ThemeProvider';
+import { useI18n } from '../i18n';
 import { BackBar } from '../ui/BackBar';
 import {
   cx,
@@ -52,6 +53,7 @@ export function FeedbackScreen({
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 }): React.JSX.Element {
   const c = useThemeColors();
+  const { isEn, tr } = useI18n();
   const glow = useGlow();
 
   const [category, setCategory] = useState<FeedbackCategory>('bug');
@@ -173,28 +175,40 @@ export function FeedbackScreen({
       }
 
       try {
-        await Share.share({ message: markdown, title: 'LiquidEngine 反馈报告' });
+        await Share.share({
+          message: markdown,
+          title: tr('LiquidEngine 反馈报告', 'Liquid Engine Feedback Report'),
+        });
         triggerHaptic('step_done');
         setFallbackMarkdown(null);
         setStatusBanner({
           tone: 'ok',
-          text: '已唤起系统分享面板，可将报告复制或发送保存。',
+          text: tr(
+            '已唤起系统分享面板，可将报告复制或发送保存。',
+            'Share sheet opened — copy or send your feedback report.',
+          ),
         });
       } catch {
         setFallbackMarkdown(markdown);
         setStatusBanner({
           tone: 'warn',
-          text: '当前环境不支持直接写入剪贴板，已在下方展开完整报告供长按全选复制。',
+          text: tr(
+            '当前环境不支持直接写入剪贴板，已在下方展开完整报告供长按全选复制。',
+            'Direct clipboard copy is unavailable here. The full report is shown below to copy manually.',
+          ),
         });
       }
     },
-    [],
+    [tr],
   );
 
   const handleSubmitOnline = useCallback(async (): Promise<void> => {
     if (submitting) return;
     if (!hasContent) {
-      setStatusBanner({ tone: 'warn', text: '请先填写反馈标题或详细描述。' });
+      setStatusBanner({
+        tone: 'warn',
+        text: tr('请先填写反馈标题或详细描述。', 'Please enter a title or description first.'),
+      });
       return;
     }
 
@@ -205,7 +219,10 @@ export function FeedbackScreen({
       if (!liveOnline) {
         setStatusBanner({
           tone: 'warn',
-          text: '当前处于离线状态，无法打开外部提交通道。建议点击「存为本地草稿」或「复制报告内容」。',
+          text: tr(
+            '当前处于离线状态，无法打开外部提交通道。建议点击「存为本地草稿」或「复制报告内容」。',
+            'You are offline and cannot open external submission. Save as an offline draft or copy the report instead.',
+          ),
         });
         return;
       }
@@ -226,12 +243,21 @@ export function FeedbackScreen({
         setFallbackMarkdown(result.truncated ? result.markdown : null);
         setStatusBanner({
           tone: result.truncated ? 'warn' : 'ok',
-          text: result.message,
+          text: isEn
+            ? result.truncated
+              ? 'Opened submission page (long body truncated to fit URL; full Markdown shown below).'
+              : 'Opened feedback submission channel.'
+            : result.message,
         });
       } else {
         triggerHaptic('warning');
         setFallbackMarkdown(result.markdown);
-        setStatusBanner({ tone: 'error', text: result.message });
+        setStatusBanner({
+          tone: 'error',
+          text: isEn
+            ? 'Could not open external submission channel. Copy the Markdown report below.'
+            : result.message,
+        });
       }
     } finally {
       if (mountedRef.current) {
@@ -246,12 +272,17 @@ export function FeedbackScreen({
     transport,
     editingDraftId,
     refreshDrafts,
+    isEn,
+    tr,
   ]);
 
   const handleSaveDraft = useCallback(async (): Promise<void> => {
     if (submitting) return;
     if (!hasContent) {
-      setStatusBanner({ tone: 'warn', text: '请先填写标题或描述后再保存草稿。' });
+      setStatusBanner({
+        tone: 'warn',
+        text: tr('请先填写标题或描述后再保存草稿。', 'Please enter a title or description before saving a draft.'),
+      });
       return;
     }
 
@@ -265,19 +296,28 @@ export function FeedbackScreen({
     setFallbackMarkdown(null);
     setStatusBanner({
       tone: 'ok',
-      text: '已存为本地草稿（存储在独立离线草稿箱，联网后可一键提交）。',
+      text: tr(
+        '已存为本地草稿（存储在独立离线草稿箱，联网后可一键提交）。',
+        'Saved to local offline drafts. Submit with one tap once back online.',
+      ),
     });
-  }, [submitting, hasContent, buildCurrentPayload, isOnline, editingDraftId, refreshDrafts]);
+  }, [submitting, hasContent, buildCurrentPayload, isOnline, editingDraftId, refreshDrafts, tr]);
 
   const handleCopyReport = useCallback(async (): Promise<void> => {
     if (!hasContent) {
-      setStatusBanner({ tone: 'warn', text: '请先填写标题或描述，再生成可复制的报告。' });
+      setStatusBanner({
+        tone: 'warn',
+        text: tr('请先填写标题或描述，再生成可复制的报告。', 'Enter a title or description before copying the report.'),
+      });
       return;
     }
     const payload = buildCurrentPayload(isOnline);
     const markdown = transport.buildShareableMarkdown(payload);
-    await copyMarkdownWithFallback(markdown, '已复制结构化 Markdown 反馈报告到剪贴板。');
-  }, [hasContent, buildCurrentPayload, isOnline, transport, copyMarkdownWithFallback]);
+    await copyMarkdownWithFallback(
+      markdown,
+      tr('已复制结构化 Markdown 反馈报告到剪贴板。', 'Copied structured Markdown feedback report to clipboard.'),
+    );
+  }, [hasContent, buildCurrentPayload, isOnline, transport, copyMarkdownWithFallback, tr]);
 
   const handleSubmitDraft = useCallback(
     async (draft: FeedbackDraft): Promise<void> => {
@@ -289,7 +329,10 @@ export function FeedbackScreen({
         if (!liveOnline) {
           setStatusBanner({
             tone: 'warn',
-            text: '当前仍处于离线状态，草稿已保留；联网后再点「联网提交」或直接复制报告。',
+            text: tr(
+              '当前仍处于离线状态，草稿已保留；联网后再点「联网提交」或直接复制报告。',
+              'Still offline — draft kept safely. Submit once online or copy the report.',
+            ),
           });
           return;
         }
@@ -301,12 +344,15 @@ export function FeedbackScreen({
           setFallbackMarkdown(result.truncated ? result.markdown : null);
           setStatusBanner({
             tone: result.truncated ? 'warn' : 'ok',
-            text: result.message,
+            text: isEn ? 'Draft submitted via external channel.' : result.message,
           });
         } else {
           triggerHaptic('warning');
           setFallbackMarkdown(result.markdown);
-          setStatusBanner({ tone: 'error', text: result.message });
+          setStatusBanner({
+            tone: 'error',
+            text: isEn ? 'Submission failed. Copy the Markdown report below.' : result.message,
+          });
         }
       } finally {
         if (mountedRef.current) {
@@ -314,20 +360,26 @@ export function FeedbackScreen({
         }
       }
     },
-    [submitting, refreshConnectivity, transport, refreshDrafts],
+    [submitting, refreshConnectivity, transport, refreshDrafts, isEn, tr],
   );
 
-  const handleLoadDraft = useCallback((draft: FeedbackDraft): void => {
-    setCategory(draft.payload.category);
-    setTitle(draft.payload.title);
-    setDescription(draft.payload.description);
-    setIncludeDiagnostics(draft.payload.includeDiagnostics);
-    setEditingDraftId(draft.id);
-    setStatusBanner({
-      tone: 'ok',
-      text: '已将草稿载入编辑区，修改后可直接提交或更新草稿。',
-    });
-  }, []);
+  const handleLoadDraft = useCallback(
+    (draft: FeedbackDraft): void => {
+      setCategory(draft.payload.category);
+      setTitle(draft.payload.title);
+      setDescription(draft.payload.description);
+      setIncludeDiagnostics(draft.payload.includeDiagnostics);
+      setEditingDraftId(draft.id);
+      setStatusBanner({
+        tone: 'ok',
+        text: tr(
+          '已将草稿载入编辑区，修改后可直接提交或更新草稿。',
+          'Draft loaded into editor. Edit and submit or save updates.',
+        ),
+      });
+    },
+    [tr],
+  );
 
   const handleDeleteDraft = useCallback(
     async (draftId: string): Promise<void> => {
@@ -340,7 +392,9 @@ export function FeedbackScreen({
     [editingDraftId, refreshDrafts],
   );
 
-  const primaryOnlineLabel = customEndpoint ? '提交至反馈服务' : '前往 GitHub 提交';
+  const primaryOnlineLabel = customEndpoint
+    ? tr('提交至反馈服务', 'Submit to Feedback Service')
+    : tr('前往 GitHub 提交', 'Submit on GitHub');
 
   return (
     <View className="flex-1 bg-bg">
@@ -358,10 +412,13 @@ export function FeedbackScreen({
         <View className="gap-1.5">
           <Eyebrow>Feedback & Craft Proposals</Eyebrow>
           <Text className="text-[26px] font-bold tracking-tight text-ink">
-            反馈 Bug / 提需求
+            {tr('反馈 Bug / 提需求', 'Report Bug / Feature')}
           </Text>
           <Text className="text-[11px] leading-4 text-muted">
-            离线友好 · 零密钥 · 支持 GitHub Issue 预填或本地草稿暂存
+            {tr(
+              '离线友好 · 零密钥 · 支持 GitHub Issue 预填或本地草稿暂存',
+              'Offline-friendly · Zero keys · Prefilled GitHub Issues & local drafts',
+            )}
           </Text>
         </View>
 
@@ -390,12 +447,12 @@ export function FeedbackScreen({
                 )}
               >
                 {checkingNetwork
-                  ? '正在检测网络连通性…'
+                  ? tr('正在检测网络连通性…', 'Checking connectivity…')
                   : isOnline
                     ? customEndpoint
-                      ? '在线 · 将提交至自建反馈接口'
-                      : '在线 · 将打开 GitHub Issue 预填页面'
-                    : '离线 / 断网状态 · 可存为本地草稿或复制报告'}
+                      ? tr('在线 · 将提交至自建反馈接口', 'Online · Submits to custom endpoint')
+                      : tr('在线 · 将打开 GitHub Issue 预填页面', 'Online · Opens prefilled GitHub Issue')
+                    : tr('离线 / 断网状态 · 可存为本地草稿或复制报告', 'Offline · Save as local draft or copy report')}
               </Text>
             </View>
 
@@ -403,17 +460,17 @@ export function FeedbackScreen({
               onPress={() => void refreshConnectivity()}
               testID="feedback-recheck-network"
               accessibilityRole="button"
-              accessibilityLabel="重新检测网络状态"
+              accessibilityLabel={tr('重新检测网络状态', 'Recheck connectivity')}
               className="min-h-[48px] items-center justify-center rounded-xl border border-veil/15 bg-veil/[0.04] px-3.5"
             >
-              <Text className="text-[12px] font-semibold text-soft">重测网络</Text>
+              <Text className="text-[12px] font-semibold text-soft">{tr('重测网络', 'Recheck')}</Text>
             </PressableRow>
           </View>
         </GlassCard>
 
         {/* 顶部分类切换：Bug 反馈 / 功能需求 / 数据纠错 */}
         <View className="gap-2">
-          <Text className="text-[11px] font-semibold text-muted">反馈类型</Text>
+          <Text className="text-[11px] font-semibold text-muted">{tr('反馈类型', 'Category')}</Text>
           <View className="flex-row gap-2">
             {FEEDBACK_CATEGORY_ORDER.map((cat) => {
               const meta = FEEDBACK_CATEGORY_META[cat];
@@ -439,7 +496,7 @@ export function FeedbackScreen({
                     )}
                     numberOfLines={1}
                   >
-                    {meta.labelZh}
+                    {isEn ? meta.labelEn : meta.labelZh}
                   </Text>
                 </PressableRow>
               );
@@ -450,11 +507,11 @@ export function FeedbackScreen({
         {/* 表单输入卡片 */}
         <GlassCard className="gap-4">
           <View className="gap-1.5">
-            <Text className="text-[12px] font-semibold text-soft">标题</Text>
+            <Text className="text-[12px] font-semibold text-soft">{tr('标题', 'Title')}</Text>
             <TextInput
               value={title}
               onChangeText={setTitle}
-              placeholder={categoryMeta.titlePlaceholder}
+              placeholder={isEn ? categoryMeta.titlePlaceholderEn : categoryMeta.titlePlaceholder}
               placeholderTextColor={c.faint}
               selectionColor={c.accent}
               testID="feedback-title-input"
@@ -463,13 +520,15 @@ export function FeedbackScreen({
           </View>
 
           <View className="gap-1.5">
-            <Text className="text-[12px] font-semibold text-soft">详细描述</Text>
+            <Text className="text-[12px] font-semibold text-soft">{tr('详细描述', 'Description')}</Text>
             <TextInput
               value={description}
               onChangeText={setDescription}
               multiline
               textAlignVertical="top"
-              placeholder={categoryMeta.descriptionPlaceholder}
+              placeholder={
+                isEn ? categoryMeta.descriptionPlaceholderEn : categoryMeta.descriptionPlaceholder
+              }
               placeholderTextColor={c.faint}
               selectionColor={c.accent}
               testID="feedback-description-input"
@@ -486,15 +545,18 @@ export function FeedbackScreen({
               testID="feedback-diagnostics-toggle"
               accessibilityRole="switch"
               accessibilityState={{ checked: includeDiagnostics }}
-              accessibilityLabel="附加脱敏环境诊断信息"
+              accessibilityLabel={tr('附加脱敏环境诊断信息', 'Attach sanitized environment diagnostics')}
               className="min-h-[48px] flex-row items-center justify-between gap-3 rounded-xl border border-veil/10 bg-veil/[0.02] px-3.5 py-2"
             >
               <View className="flex-1 gap-0.5">
                 <Text className="text-[13px] font-semibold text-ink">
-                  附加脱敏环境诊断信息
+                  {tr('附加脱敏环境诊断信息', 'Attach Sanitized Diagnostics')}
                 </Text>
                 <Text className="text-[11px] text-dim">
-                  仅附带版本号与系统标识，绝不包含配方/SOP/密钥
+                  {tr(
+                    '仅附带版本号与系统标识，绝不包含配方/SOP/密钥',
+                    'App version & OS info only — never recipes, SOPs, or API keys',
+                  )}
                 </Text>
               </View>
               <View
@@ -511,7 +573,7 @@ export function FeedbackScreen({
                     includeDiagnostics ? 'text-balanced' : 'text-dim',
                   )}
                 >
-                  {includeDiagnostics ? '已开启' : '已关闭'}
+                  {includeDiagnostics ? tr('已开启', 'On') : tr('已关闭', 'Off')}
                 </Text>
               </View>
             </PressableRow>
@@ -523,9 +585,11 @@ export function FeedbackScreen({
               className="min-h-[48px] flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.02] px-3.5"
             >
               <Text className="text-[12px] font-semibold text-soft">
-                {previewDiagnostics ? '▾ 收起脱敏诊断字段预览' : '▸ 预览将附带的脱敏字段'}
+                {previewDiagnostics
+                  ? tr('▾ 收起脱敏诊断字段预览', '▾ Hide sanitized fields')
+                  : tr('▸ 预览将附带的脱敏字段', '▸ Preview sanitized fields')}
               </Text>
-              <Mono className="text-[11px] text-dim">6 项</Mono>
+              <Mono className="text-[11px] text-dim">{tr('6 项', '6 fields')}</Mono>
             </PressableRow>
 
             {previewDiagnostics ? (
@@ -575,13 +639,18 @@ export function FeedbackScreen({
           <GlassCard className="gap-2 p-3.5">
             <View className="flex-row items-center justify-between gap-2">
               <Text className="text-[12px] font-semibold text-soft">
-                完整结构化 Markdown 报告
+                {tr('完整结构化 Markdown 报告', 'Full Structured Markdown Report')}
               </Text>
               <PressableRow
-                onPress={() => void copyMarkdownWithFallback(fallbackMarkdown, '已复制完整 Markdown 报告。')}
+                onPress={() =>
+                  void copyMarkdownWithFallback(
+                    fallbackMarkdown,
+                    tr('已复制完整 Markdown 报告。', 'Copied full Markdown report.'),
+                  )
+                }
                 className="min-h-[48px] items-center justify-center rounded-xl border border-accent/45 bg-accent/[0.10] px-3.5"
               >
-                <Text className="text-[12px] font-bold text-accent">再次复制</Text>
+                <Text className="text-[12px] font-bold text-accent">{tr('再次复制', 'Copy Again')}</Text>
               </PressableRow>
             </View>
             <TextInput
@@ -597,13 +666,18 @@ export function FeedbackScreen({
         {/* 本地离线草稿箱 */}
         <GlassCard className="gap-3">
           <View className="flex-row items-center justify-between gap-2">
-            <Eyebrow>本地离线草稿</Eyebrow>
-            <Mono className="text-[11px] text-dim">{drafts.length} 条</Mono>
+            <Eyebrow>{tr('本地离线草稿', 'Offline Drafts')}</Eyebrow>
+            <Mono className="text-[11px] text-dim">
+              {tr(`${drafts.length} 条`, `${drafts.length} item${drafts.length === 1 ? '' : 's'}`)}
+            </Mono>
           </View>
 
           {drafts.length === 0 ? (
             <Text className="text-[11px] leading-4 text-dim">
-              暂无暂存草稿。断网时点击下方「存为本地草稿」，联网后可一键拉起提交。
+              {tr(
+                '暂无暂存草稿。断网时点击下方「存为本地草稿」，联网后可一键拉起提交。',
+                'No saved drafts. Save offline drafts below when disconnected and submit once back online.',
+              )}
             </Text>
           ) : (
             <View className="gap-2.5">
@@ -618,7 +692,7 @@ export function FeedbackScreen({
                     <View className="flex-row items-center justify-between gap-2">
                       <View className="rounded-full border border-accent/40 bg-accent/[0.10] px-2.5 py-0.5">
                         <Text className="text-[10px] font-bold text-accent">
-                          {meta.labelZh}
+                          {isEn ? meta.labelEn : meta.labelZh}
                         </Text>
                       </View>
                       <Mono className="text-[10px] text-dim">
@@ -627,7 +701,7 @@ export function FeedbackScreen({
                     </View>
 
                     <Text className="text-[14px] font-bold text-ink" numberOfLines={1}>
-                      {draft.payload.title || '（无标题草稿）'}
+                      {draft.payload.title || tr('（无标题草稿）', '(Untitled Draft)')}
                     </Text>
                     {draft.payload.description ? (
                       <Text className="text-[11px] leading-4 text-muted" numberOfLines={2}>
@@ -642,17 +716,24 @@ export function FeedbackScreen({
                         accessibilityRole="button"
                         className="min-h-[48px] flex-1 items-center justify-center rounded-xl border border-accent/45 bg-accent/[0.12] px-3"
                       >
-                        <Text className="text-[12px] font-bold text-accent">联网提交</Text>
+                        <Text className="text-[12px] font-bold text-accent">
+                          {tr('联网提交', 'Submit Online')}
+                        </Text>
                       </PressableRow>
 
                       <PressableRow
                         onPress={() =>
-                          void copyMarkdownWithFallback(draftMd, '已复制该草稿的 Markdown 内容。')
+                          void copyMarkdownWithFallback(
+                            draftMd,
+                            tr('已复制该草稿的 Markdown 内容。', 'Copied draft Markdown report.'),
+                          )
                         }
                         accessibilityRole="button"
                         className="min-h-[48px] flex-1 items-center justify-center rounded-xl border border-veil/15 bg-veil/[0.04] px-3"
                       >
-                        <Text className="text-[12px] font-semibold text-soft">复制报告</Text>
+                        <Text className="text-[12px] font-semibold text-soft">
+                          {tr('复制报告', 'Copy Report')}
+                        </Text>
                       </PressableRow>
                     </View>
 
@@ -662,7 +743,7 @@ export function FeedbackScreen({
                         accessibilityRole="button"
                         className="min-h-[48px] flex-1 items-center justify-center rounded-xl border border-veil/10 bg-veil/[0.02] px-3"
                       >
-                        <Text className="text-[12px] text-muted">载入编辑</Text>
+                        <Text className="text-[12px] text-muted">{tr('载入编辑', 'Load Draft')}</Text>
                       </PressableRow>
 
                       <PressableRow
@@ -670,7 +751,7 @@ export function FeedbackScreen({
                         accessibilityRole="button"
                         className="min-h-[48px] flex-1 items-center justify-center rounded-xl border border-too-sour/35 bg-too-sour/[0.06] px-3"
                       >
-                        <Text className="text-[12px] text-too-sour">删除草稿</Text>
+                        <Text className="text-[12px] text-too-sour">{tr('删除草稿', 'Delete')}</Text>
                       </PressableRow>
                     </View>
                   </View>
@@ -686,7 +767,10 @@ export function FeedbackScreen({
         {!isOnline && !checkingNetwork ? (
           <View className="rounded-xl border border-too-sweet/40 bg-too-sweet/[0.10] px-3 py-2">
             <Text className="text-[11px] font-semibold leading-4 text-too-sweet">
-              当前处于离线模式：无法直接跳转 GitHub，建议存为本地草稿或复制报告内容。
+              {tr(
+                '当前处于离线模式：无法直接跳转 GitHub，建议存为本地草稿或复制报告内容。',
+                'Offline mode: cannot open GitHub directly. Save as local draft or copy the report.',
+              )}
             </Text>
           </View>
         ) : null}
@@ -706,7 +790,7 @@ export function FeedbackScreen({
                 )}
               >
                 <Text className="text-[15px] font-bold text-on-accent">
-                  {submitting ? '正在处理…' : primaryOnlineLabel}
+                  {submitting ? tr('正在处理…', 'Submitting…') : primaryOnlineLabel}
                 </Text>
               </PressableRow>
             </View>
@@ -719,7 +803,9 @@ export function FeedbackScreen({
                 accessibilityRole="button"
                 className="h-12 flex-1 items-center justify-center rounded-xl border border-veil/15 bg-veil/[0.04]"
               >
-                <Text className="text-[12px] font-semibold text-soft">存为本地草稿</Text>
+                <Text className="text-[12px] font-semibold text-soft">
+                  {tr('存为本地草稿', 'Save Draft')}
+                </Text>
               </PressableRow>
 
               <PressableRow
@@ -729,7 +815,9 @@ export function FeedbackScreen({
                 accessibilityRole="button"
                 className="h-12 flex-1 items-center justify-center rounded-xl border border-veil/15 bg-veil/[0.04]"
               >
-                <Text className="text-[12px] font-semibold text-soft">复制报告内容</Text>
+                <Text className="text-[12px] font-semibold text-soft">
+                  {tr('复制报告内容', 'Copy Report')}
+                </Text>
               </PressableRow>
             </View>
           </>
@@ -743,7 +831,9 @@ export function FeedbackScreen({
                 accessibilityRole="button"
                 className="h-[52px] items-center justify-center rounded-2xl bg-accent"
               >
-                <Text className="text-[14px] font-bold text-on-accent">存为本地草稿</Text>
+                <Text className="text-[14px] font-bold text-on-accent">
+                  {tr('存为本地草稿', 'Save Draft')}
+                </Text>
               </PressableRow>
             </View>
 
@@ -754,7 +844,9 @@ export function FeedbackScreen({
               accessibilityRole="button"
               className="h-[52px] flex-1 items-center justify-center rounded-2xl border border-accent/55 bg-accent/[0.10]"
             >
-              <Text className="text-[14px] font-bold text-accent">复制报告内容</Text>
+              <Text className="text-[14px] font-bold text-accent">
+                {tr('复制报告内容', 'Copy Report')}
+              </Text>
             </PressableRow>
           </View>
         )}

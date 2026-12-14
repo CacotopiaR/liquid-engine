@@ -28,13 +28,8 @@ import type {
 import {
   BALANCE_VERDICT_LABELS_EN,
   BALANCE_VERDICT_LABELS_ZH,
-  CATEGORY_LABELS_ZH,
-  MODERN_TECHNIQUE_LABELS_ZH,
-  RECIPE_VARIANT_LABELS_ZH,
   RECIPE_VARIANT_TYPES,
   TECHNIQUES,
-  TECHNIQUE_DILUTION_ZH,
-  TECHNIQUE_LABELS_ZH,
 } from '@liquid/types';
 import {
   MAX_DILUTION,
@@ -68,6 +63,17 @@ import {
   useVerdictColors,
 } from '../ui/liquid';
 import { useThemeColors } from '../theme/ThemeProvider';
+import {
+  getCategoryLabel,
+  getIngredientName,
+  getLineNoteDisplay,
+  getModernTechniqueLabel,
+  getTechniqueDilutionLabel,
+  getTechniqueLabel,
+  getVariantTypeLabel,
+  useI18n,
+} from '../i18n';
+import { splitBilingualRecipeName } from '../utils/recipeDisplay';
 
 /**
  * 每类原料的步进值与点按速选预设（纯点击，无滑动手势，彻底杜绝滚动与侧滑返回误触）。
@@ -97,11 +103,6 @@ function dosingConfig(category: ComponentCategory): {
   }
 }
 
-const TECHNIQUE_OPTIONS: readonly { value: Technique; label: string }[] = TECHNIQUES.map((t) => ({
-  value: t,
-  label: TECHNIQUE_LABELS_ZH[t],
-}));
-
 function fmt(value: number, digits = 1): string {
   return Number.isFinite(value) ? value.toFixed(digits) : '—';
 }
@@ -123,6 +124,7 @@ export function RecipeEditor({
   onCreated?: () => void;
 } = {}): React.JSX.Element {
   const c = useThemeColors();
+  const { locale, isEn, tr } = useI18n();
   const glow = useGlow();
   const familyColor = useFamilyColor();
   const draft = useLiquidStore((s) => s.draft);
@@ -140,7 +142,7 @@ export function RecipeEditor({
   const setDraftCustomDilution = useLiquidStore((s) => s.setDraftCustomDilution);
   const registry = useLiquidStore(selectTagRegistry);
 
-  const { liquid, balance, error } = useLiveMetrics();
+  const { liquid, balance, error } = useLiveMetrics(locale);
 
   const [unit, setUnit] = useState<'ml' | 'g'>('ml');
   const [showAdd, setShowAdd] = useState(false);
@@ -191,34 +193,41 @@ export function RecipeEditor({
         leaveAction?.();
         return false;
       }
-      Alert.alert('未保存的修改', '当前配方有尚未保存的修改，离开前是否保存？', [
-        { text: '继续编辑', style: 'cancel' },
-        {
-          text: '放弃修改',
-          style: 'destructive',
-          onPress: () => {
-            revertDraft();
-            leaveAction?.();
-          },
-        },
-        {
-          text: '保存并返回',
-          onPress: () => {
-            void (async () => {
-              setSaving(true);
-              try {
-                await saveDraft();
-              } finally {
-                setSaving(false);
-              }
+      Alert.alert(
+        tr('未保存的修改', 'Unsaved changes'),
+        tr(
+          '当前配方有尚未保存的修改，离开前是否保存？',
+          'This recipe has unsaved changes. Save before leaving?',
+        ),
+        [
+          { text: tr('继续编辑', 'Keep editing'), style: 'cancel' },
+          {
+            text: tr('放弃修改', 'Discard'),
+            style: 'destructive',
+            onPress: () => {
+              revertDraft();
               leaveAction?.();
-            })();
+            },
           },
-        },
-      ]);
+          {
+            text: tr('保存并返回', 'Save & leave'),
+            onPress: () => {
+              void (async () => {
+                setSaving(true);
+                try {
+                  await saveDraft();
+                } finally {
+                  setSaving(false);
+                }
+                leaveAction?.();
+              })();
+            },
+          },
+        ],
+      );
       return true;
     },
-    [saving, isDirty, revertDraft, saveDraft],
+    [saving, isDirty, revertDraft, saveDraft, tr],
   );
 
   useEffect(() => {
@@ -264,9 +273,10 @@ export function RecipeEditor({
 
   // 返回上级：只有从列表点进来时（backLabel 有值）才显示。
   // 直接点底部「编辑」Tab 进来时不该有返回键 —— 没有上级可回。
+  const draftDisplayName = draft ? splitBilingualRecipeName(draft.name, locale).primary : undefined;
   const backBar =
     backLabel !== undefined && onBack !== undefined ? (
-      <BackBar label={backLabel} title={draft?.name} onBack={() => void confirmOrLeave(onBack)} />
+      <BackBar label={backLabel} title={draftDisplayName} onBack={() => void confirmOrLeave(onBack)} />
     ) : null;
 
   if (!draft) {
@@ -274,8 +284,8 @@ export function RecipeEditor({
       <View className="flex-1 gap-4 bg-bg px-5 pt-5">
         {backBar}
         <ScreenEmpty
-          title="没有选中配方"
-          hint="从配方列表里选一个。"
+          title={tr('没有选中配方', 'No recipe selected')}
+          hint={tr('从配方列表里选一个。', 'Select a recipe from the list.')}
           icon="◐"
         />
       </View>
@@ -386,7 +396,9 @@ export function RecipeEditor({
           accessibilityRole="button"
           className="h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-accent/45 bg-accent/[0.08]"
         >
-          <Text className="text-[13px] font-bold text-accent">＋ 新建配方</Text>
+          <Text className="text-[13px] font-bold text-accent">
+            {tr('＋ 新建配方', '+ New Recipe')}
+          </Text>
         </PressableRow>
         <PressableRow
           onPress={createComponent}
@@ -394,39 +406,57 @@ export function RecipeEditor({
           accessibilityRole="button"
           className="h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-spirit-forward/45 bg-spirit-forward/[0.10]"
         >
-          <Text className="text-[13px] font-bold text-spirit-forward">＋ 新建自制原料</Text>
+          <Text className="text-[13px] font-bold text-spirit-forward">
+            {tr('＋ 新建自制原料', '+ New Prep SOP')}
+          </Text>
         </PressableRow>
       </View>
 
       {/* 标题 */}
       <View className="gap-1.5">
         <Eyebrow>Liquid Engine · Recipe Lab</Eyebrow>
-        <Text className="text-[28px] font-bold tracking-tight text-ink">{draft.name}</Text>
+        <Text className="text-[28px] font-bold tracking-tight text-ink">
+          {draftDisplayName ?? draft.name}
+        </Text>
         <View className="mt-1 flex-row flex-wrap items-center gap-2">
           <MetaChip>
-            {resolveVersionLabel(draft)} · {RECIPE_VARIANT_LABELS_ZH[resolveVariantType(draft)].split(' ')[0]}
+            {resolveVersionLabel(draft, locale)} · {getVariantTypeLabel(resolveVariantType(draft), locale, true)}
           </MetaChip>
-          <MetaChip>{TECHNIQUE_LABELS_ZH[draft.technique]}</MetaChip>
-          <MetaChip>融水 {(dilution * 100).toFixed(1)}%</MetaChip>
-          <MetaChip>{liquid ? `成品 ${Math.round(liquid.finalVolumeMl)} ml` : '待计算'}</MetaChip>
+          <MetaChip>{getTechniqueLabel(draft.technique, locale)}</MetaChip>
+          <MetaChip>
+            {isEn
+              ? `Dilution ${(dilution * 100).toFixed(1)}%`
+              : `融水 ${(dilution * 100).toFixed(1)}%`}
+          </MetaChip>
+          <MetaChip>
+            {liquid
+              ? isEn
+                ? `Final ${Math.round(liquid.finalVolumeMl)} ml`
+                : `成品 ${Math.round(liquid.finalVolumeMl)} ml`
+              : tr('待计算', 'Pending')}
+          </MetaChip>
           {liquid?.volumeContractionFactor !== undefined && liquid.volumeContractionFactor < 0.999 ? (
-            <MetaChip>收缩修正 ×{liquid.volumeContractionFactor.toFixed(4)}</MetaChip>
+            <MetaChip>
+              {isEn
+                ? `Contraction ×${liquid.volumeContractionFactor.toFixed(4)}`
+                : `收缩修正 ×${liquid.volumeContractionFactor.toFixed(4)}`}
+            </MetaChip>
           ) : null}
           {draft.clarificationMethod ? (
-            <MetaChip>{MODERN_TECHNIQUE_LABELS_ZH[draft.clarificationMethod]}</MetaChip>
+            <MetaChip>{getModernTechniqueLabel(draft.clarificationMethod, locale)}</MetaChip>
           ) : null}
         </View>
       </View>
 
       {/* 版本与命名 */}
       <GlassCard className="gap-3">
-        <Eyebrow>Recipe Identity · 酒款与版本信息</Eyebrow>
+        <Eyebrow>{tr('Recipe Identity · 酒款与版本信息', 'Recipe Identity & Version')}</Eyebrow>
         <View className="gap-2">
-          <Text className="text-[11px] font-semibold text-dim">酒款名称</Text>
+          <Text className="text-[11px] font-semibold text-dim">{tr('酒款名称', 'Recipe name')}</Text>
           <TextInput
             value={draft.name}
             onChangeText={(text) => setDraft({ ...draft, name: text })}
-            placeholder="配方名称"
+            placeholder={tr('配方名称', 'Recipe name')}
             placeholderTextColor={c.faint}
             selectionColor={c.accent}
             testID="editor-recipe-name"
@@ -434,11 +464,13 @@ export function RecipeEditor({
           />
         </View>
         <View className="gap-2">
-          <Text className="text-[11px] font-semibold text-dim">版本标签（versionLabel）</Text>
+          <Text className="text-[11px] font-semibold text-dim">
+            {tr('版本标签（versionLabel）', 'Version label')}
+          </Text>
           <TextInput
             value={draft.versionLabel ?? ''}
             onChangeText={(text) => setDraft({ ...draft, versionLabel: text })}
-            placeholder={resolveVersionLabel(draft)}
+            placeholder={resolveVersionLabel(draft, locale)}
             placeholderTextColor={c.faint}
             selectionColor={c.accent}
             testID="editor-version-label"
@@ -446,12 +478,14 @@ export function RecipeEditor({
           />
         </View>
         <View className="gap-2">
-          <Text className="text-[11px] font-semibold text-dim">版本定位（variantType）</Text>
+          <Text className="text-[11px] font-semibold text-dim">
+            {tr('版本定位（variantType）', 'Variant type')}
+          </Text>
           <View className="flex-row flex-wrap gap-2">
             {RECIPE_VARIANT_TYPES.map((vt) => (
               <Pill
                 key={vt}
-                label={RECIPE_VARIANT_LABELS_ZH[vt]}
+                label={getVariantTypeLabel(vt, locale)}
                 active={resolveVariantType(draft) === vt}
                 onPress={() => setDraft({ ...draft, variantType: vt })}
                 testID={`editor-variant-type-${vt}`}
@@ -493,14 +527,20 @@ export function RecipeEditor({
         <View className="gap-2">
           <BalanceGauge verdict={verdict} score={balance?.balanceScore ?? 50} />
           <View className="flex-row justify-between">
-            <Text className="text-[10px] uppercase tracking-[1px] text-dim">偏酸 Too Sour</Text>
-            <Text className="text-[10px] uppercase tracking-[1px] text-balanced/80">平衡</Text>
-            <Text className="text-[10px] uppercase tracking-[1px] text-dim">偏甜 Too Sweet</Text>
+            <Text className="text-[10px] uppercase tracking-[1px] text-dim">
+              {tr('偏酸 Too Sour', 'Too Sour')}
+            </Text>
+            <Text className="text-[10px] uppercase tracking-[1px] text-balanced/80">
+              {tr('平衡', 'Balanced')}
+            </Text>
+            <Text className="text-[10px] uppercase tracking-[1px] text-dim">
+              {tr('偏甜 Too Sweet', 'Too Sweet')}
+            </Text>
           </View>
         </View>
 
         <View className="flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.03] px-3 py-2">
-          <Text className="text-[10px] text-muted">糖酸比 Brix / TA</Text>
+          <Text className="text-[10px] text-muted">{tr('糖酸比 Brix / TA', 'Sugar/Acid Ratio (Brix/TA)')}</Text>
           <Mono className="text-[12px] font-semibold text-ink">
             {sugarAcidRatio === null ? '—' : fmt(sugarAcidRatio, 2)}
           </Mono>
@@ -515,7 +555,9 @@ export function RecipeEditor({
             testID="curdling-risk-alert"
             className="gap-3 rounded-xl border border-too-sour/60 bg-too-sour/[0.12] p-3.5"
           >
-            <Text className="text-[12px] font-bold text-too-sour">⚠ 感官絮凝风险警报</Text>
+            <Text className="text-[12px] font-bold text-too-sour">
+              {tr('⚠ 感官絮凝风险警报', '⚠ Curdling Risk Alert')}
+            </Text>
             <Text className="text-[11px] leading-5 text-ink">
               {liquid.curdlingReason}
             </Text>
@@ -528,7 +570,7 @@ export function RecipeEditor({
               className="h-12 items-center justify-center rounded-xl border border-accent/50 bg-accent/15 px-3"
             >
               <Text className="text-[12px] font-bold text-accent">
-                标注为「奶洗澄清 Milk Wash」工艺
+                {tr('标注为「奶洗澄清 Milk Wash」工艺', 'Tag as Milk Wash Clarification')}
               </Text>
             </PressableRow>
           </View>
@@ -540,55 +582,63 @@ export function RecipeEditor({
       {/* 配方名 */}
       <GlassCard className="gap-3">
         <GlassInput
-          label="配方名称"
+          label={tr('配方名称', 'Recipe Name')}
           value={draft.name}
           onChangeText={(name) => setDraft({ ...draft, name })}
-          placeholder="例如：Peninsula"
+          placeholder={tr('例如：Peninsula', 'e.g. Peninsula')}
         />
         <Text className="text-[10px] leading-4 text-dim">
-          改动会实时重算，不用点「计算」。保存前不会写库。
+          {tr(
+            '改动会实时重算，不用点「计算」。保存前不会写库。',
+            'Changes recalculate live. Nothing is written until you save.',
+          )}
         </Text>
       </GlassCard>
 
       {/* 技法切换 */}
       <GlassCard className="gap-4">
         <View className="gap-1">
-          <Eyebrow>出品技法</Eyebrow>
+          <Eyebrow>{tr('出品技法', 'Technique')}</Eyebrow>
           <Text className="text-[11px] leading-5 text-muted">
-            技法直接决定融水稀释率，改这里 ABV 与平衡会跟着变。
+            {tr(
+              '技法直接决定融水稀释率，改这里 ABV 与平衡会跟着变。',
+              'Technique sets dilution rate, updating ABV and balance live.',
+            )}
           </Text>
           <Text className="text-[10px] text-dim">
-            当前：{TECHNIQUE_DILUTION_ZH[draft.technique]}
+            {isEn
+              ? `Current: ${getTechniqueDilutionLabel(draft.technique, locale)}`
+              : `当前：${getTechniqueDilutionLabel(draft.technique, locale)}`}
           </Text>
         </View>
 
         <View className="flex-row flex-wrap gap-2">
-          {TECHNIQUE_OPTIONS.map((opt) => (
+          {TECHNIQUES.map((tech: Technique) => (
             <Pill
-              key={opt.value}
-              label={opt.label}
-              active={draft.technique === opt.value}
-              onPress={() => setDraftTechnique(opt.value)}
-              testID={`chip-${opt.value}`}
+              key={tech}
+              label={getTechniqueLabel(tech, locale)}
+              active={draft.technique === tech}
+              onPress={() => setDraftTechnique(tech)}
+              testID={`chip-${tech}`}
             />
           ))}
         </View>
 
         <View className="gap-2 pt-1">
           <Text className="text-[10px] font-semibold uppercase tracking-[1.6px] text-dim">
-            现代澄清 / 工艺标注（可选）
+            {tr('现代澄清 / 工艺标注（可选）', 'Clarification / Modern Process (Optional)')}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             {(
               [
-                { value: undefined, label: '无澄清' },
-                { value: 'clarification_milk', label: '奶洗澄清' },
-                { value: 'clarification_agar', label: '琼脂澄清' },
-                { value: 'centrifuge', label: '离心澄清' },
+                { value: undefined, label: tr('无澄清', 'None') },
+                { value: 'clarification_milk', label: getModernTechniqueLabel('clarification_milk', locale) },
+                { value: 'clarification_agar', label: getModernTechniqueLabel('clarification_agar', locale) },
+                { value: 'centrifuge', label: getModernTechniqueLabel('centrifuge', locale) },
               ] as readonly { value: ModernTechniqueType | undefined; label: string }[]
             ).map((opt) => (
               <Pill
-                key={opt.label}
+                key={opt.value ?? 'none'}
                 label={opt.label}
                 active={draft.clarificationMethod === opt.value}
                 onPress={() => {
@@ -609,44 +659,49 @@ export function RecipeEditor({
         {draft.technique === 'custom' ? (
           <View className="gap-4 rounded-xl border border-accent/25 bg-accent/[0.04] p-4">
             <View className="gap-1">
-              <Text className="text-[13px] font-semibold text-accent">自定义融水率</Text>
+              <Text className="text-[13px] font-semibold text-accent">
+                {tr('自定义融水率', 'Custom Dilution Rate')}
+              </Text>
               <Text className="text-[10px] leading-4 text-muted">
-                指的是「摇 / 搅之后冰化成水加进来的比例」。D = 0 表示不加水；D = 0.28
-                约等于标准摇酒。有效范围 {MIN_DILUTION}–{MAX_DILUTION}，超出会被夹住。
+                {isEn
+                  ? `Fraction of meltwater added during chilling/mixing. D = 0 means no dilution; D = 0.28 matches a standard shake. Valid range ${MIN_DILUTION}–${MAX_DILUTION}.`
+                  : `指的是「摇 / 搅之后冰化成水加进来的比例」。D = 0 表示不加水；D = 0.28 约等于标准摇酒。有效范围 ${MIN_DILUTION}–${MAX_DILUTION}，超出会被夹住。`}
               </Text>
             </View>
 
             <NumericField
-              label="融水率 D（%）"
+              label={tr('融水率 D（%）', 'Dilution D (%)')}
               value={Number.parseFloat((dilution * 100).toFixed(2))}
               onChange={(percent) => setDraftCustomDilution(percent / 100)}
               min={MIN_DILUTION * 100}
               max={MAX_DILUTION * 100}
               step={1}
               unit="%"
-              hint="例如填 28，等于 D = 0.28"
+              hint={tr('例如填 28，等于 D = 0.28', 'e.g. 28 equals D = 0.28')}
               testID="custom-dilution-percent"
             />
 
             <NumericField
-              label="或按小数填"
+              label={tr('或按小数填', 'Or enter as decimal')}
               value={Number.parseFloat(dilution.toFixed(4))}
               onChange={(rate) => setDraftCustomDilution(rate)}
               min={MIN_DILUTION}
               max={MAX_DILUTION}
               step={0.01}
-              hint="例如 0.28"
+              hint={tr('例如 0.28', 'e.g. 0.28')}
               testID="custom-dilution-decimal"
             />
 
             {/* 常用值速选，省得每次手打 */}
             <View className="gap-2">
-              <Text className="text-[10px] uppercase tracking-[1.6px] text-dim">常用值</Text>
+              <Text className="text-[10px] uppercase tracking-[1.6px] text-dim">
+                {tr('常用值', 'Presets')}
+              </Text>
               <View className="flex-row flex-wrap gap-2">
                 {CUSTOM_PRESETS.map((p) => (
                   <Pill
-                    key={p.label}
-                    label={p.label}
+                    key={p.value}
+                    label={isEn ? p.labelEn : p.labelZh}
                     active={Math.abs(dilution - p.value) < 0.005}
                     onPress={() => setDraftCustomDilution(p.value)}
                   />
@@ -655,12 +710,14 @@ export function RecipeEditor({
             </View>
 
             <View className="gap-1 rounded-xl border border-veil/10 bg-bg p-3">
-              <Text className="text-[10px] uppercase tracking-[1.4px] text-dim">当前生效</Text>
+              <Text className="text-[10px] uppercase tracking-[1.4px] text-dim">
+                {tr('当前生效', 'Active Rate')}
+              </Text>
               <Mono className="text-[22px] font-semibold text-balanced">D = {dilution.toFixed(4)}</Mono>
               <Text className="text-[10px] leading-4 text-muted">
-                单杯原液 {liquid ? liquid.rawVolumeMl.toFixed(1) : '—'} ml → 融水{' '}
-                {liquid ? liquid.dilutionWaterMl.toFixed(1) : '—'} ml → 成品{' '}
-                {liquid ? liquid.finalVolumeMl.toFixed(1) : '—'} ml
+                {isEn
+                  ? `Raw ${liquid ? liquid.rawVolumeMl.toFixed(1) : '—'} ml → Water ${liquid ? liquid.dilutionWaterMl.toFixed(1) : '—'} ml → Final ${liquid ? liquid.finalVolumeMl.toFixed(1) : '—'} ml`
+                  : `单杯原液 ${liquid ? liquid.rawVolumeMl.toFixed(1) : '—'} ml → 融水 ${liquid ? liquid.dilutionWaterMl.toFixed(1) : '—'} ml → 成品 ${liquid ? liquid.finalVolumeMl.toFixed(1) : '—'} ml`}
               </Text>
             </View>
           </View>
@@ -670,18 +727,22 @@ export function RecipeEditor({
       {/* 原料投料（数字输入 + 步进 + 速选胶囊） */}
       <GlassCard className="gap-4">
         <View className="flex-row items-center justify-between">
-          <Eyebrow>投料 · {totalLines} 行</Eyebrow>
+          <Eyebrow>{isEn ? `Build · ${totalLines} lines` : `投料 · ${totalLines} 行`}</Eyebrow>
           <UnitToggle unit={unit} onChange={setUnit} />
         </View>
 
         <Text className="text-[10px] leading-4 text-dim">
-          点按常用量或直接键入 {unit}；每行同时显示原液 ml 与折算克重。
+          {isEn
+            ? `Tap a preset or type ${unit}. Each row displays both raw ml and weight in grams.`
+            : `点按常用量或直接键入 ${unit}；每行同时显示原液 ml 与折算克重。`}
         </Text>
 
         <DashedLine />
 
         {totalLines === 0 ? (
-          <Text className="text-[11px] text-dim">还没有原料，从下方添加。</Text>
+          <Text className="text-[11px] text-dim">
+            {tr('还没有原料，从下方添加。', 'No ingredients yet. Add one below.')}
+          </Text>
         ) : (
           draft.lines.map((line) => {
             const ing = index.get(line.ingredientId);
@@ -692,17 +753,20 @@ export function RecipeEditor({
                   className="flex-row items-center justify-between gap-3 border-b border-veil/5 pb-4"
                 >
                   <Text className="flex-1 text-[11px] text-too-sour/90">
-                    原料缺失：{line.ingredientId}（可能已被删除）
+                    {isEn
+                      ? `Missing ingredient: ${line.ingredientId} (may have been deleted)`
+                      : `原料缺失：${line.ingredientId}（可能已被删除）`}
                   </Text>
                   <PressableRow
                     onPress={() => removeDraftLine(line.ingredientId)}
                     className="rounded-lg px-2 py-1"
                   >
-                    <Text className="text-[10px] text-too-sour/80">移除</Text>
+                    <Text className="text-[10px] text-too-sour/80">{tr('移除', 'Remove')}</Text>
                   </PressableRow>
                 </View>
               );
             }
+            const ingName = getIngredientName(ing, locale);
             const config = dosingConfig(ing.category);
             const grams = line.volumeMl * ing.density;
             const displayValue = Number.parseFloat(
@@ -715,6 +779,7 @@ export function RecipeEditor({
                 Number.parseFloat(Math.max(0, nextMl).toFixed(4)),
               );
             };
+            const lineNote = getLineNoteDisplay(line.note, locale);
             return (
               <View
                 key={line.ingredientId}
@@ -722,9 +787,9 @@ export function RecipeEditor({
               >
                 <View className="flex-row items-start justify-between gap-3">
                   <View className="flex-1 gap-1">
-                    <Text className="text-[16px] font-semibold text-ink">{ing.name}</Text>
+                    <Text className="text-[16px] font-semibold text-ink">{ingName}</Text>
                     <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">
-                      {CATEGORY_LABELS_ZH[ing.category]} · {ing.abv}% ABV · ρ {ing.density}
+                      {getCategoryLabel(ing.category, locale)} · {ing.abv}% ABV · ρ {ing.density}
                     </Text>
                   </View>
                   <Mono className="text-[16px] font-semibold text-accent">
@@ -733,7 +798,7 @@ export function RecipeEditor({
                 </View>
 
                 <NumericField
-                  accessibilityLabel={`${ing.name} 用量`}
+                  accessibilityLabel={isEn ? `${ingName} amount` : `${ingName} 用量`}
                   value={displayValue}
                   min={0}
                   max={config.max}
@@ -753,7 +818,9 @@ export function RecipeEditor({
                         testID={`preset-${line.ingredientId}-${preset}`}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
-                        accessibilityLabel={`${ing.name} 设为 ${preset} ${unit}`}
+                        accessibilityLabel={
+                          isEn ? `Set ${ingName} to ${preset} ${unit}` : `${ingName} 设为 ${preset} ${unit}`
+                        }
                         className={cx(
                           'min-h-[36px] min-w-[52px] flex-1 items-center justify-center rounded-xl border px-2.5 py-1.5',
                           active
@@ -782,23 +849,23 @@ export function RecipeEditor({
                 <View className="flex-row items-center justify-between">
                   <View className="flex-row items-center gap-2">
                     <Mono className="text-[11px] text-muted">
-                      原液 {line.volumeMl.toFixed(1)} ml
+                      {isEn ? `Raw ${line.volumeMl.toFixed(1)} ml` : `原液 ${line.volumeMl.toFixed(1)} ml`}
                     </Mono>
                     <Text className="text-[10px] text-faint">→</Text>
                     <Mono className="text-[11px] font-semibold text-ink">
-                      折重 {grams.toFixed(1)} g
+                      {isEn ? `Weight ${grams.toFixed(1)} g` : `折重 ${grams.toFixed(1)} g`}
                     </Mono>
                   </View>
                   <PressableRow
                     onPress={() => removeDraftLine(line.ingredientId)}
                     testID={`remove-${line.ingredientId}`}
-                    accessibilityLabel={`移除 ${ing.name}`}
+                    accessibilityLabel={isEn ? `Remove ${ingName}` : `移除 ${ingName}`}
                     className="rounded-lg px-2 py-1"
                   >
-                    <Text className="text-[10px] text-too-sour/80">移除</Text>
+                    <Text className="text-[10px] text-too-sour/80">{tr('移除', 'Remove')}</Text>
                   </PressableRow>
                 </View>
-                {line.note ? <Text className="text-[10px] text-dim">{line.note}</Text> : null}
+                {lineNote ? <Text className="text-[10px] text-dim">{lineNote}</Text> : null}
               </View>
             );
           })
@@ -811,7 +878,9 @@ export function RecipeEditor({
           className="h-11 items-center justify-center rounded-xl border border-dashed border-veil/15 bg-veil/[0.02]"
         >
           <Text className="text-[12px] font-semibold text-muted">
-            {showAdd ? '收起原料列表' : '＋ 添加原料'}
+            {showAdd
+              ? tr('收起原料列表', 'Hide ingredient picker')
+              : tr('＋ 添加原料', '+ Add Ingredient')}
           </Text>
         </PressableRow>
 
@@ -819,13 +888,13 @@ export function RecipeEditor({
           <View className="gap-3">
             <View className="flex-row gap-2">
               <Pill
-                label={`我的酒架 (${shelfIngredients.length})`}
+                label={isEn ? `My Shelf (${shelfIngredients.length})` : `我的酒架 (${shelfIngredients.length})`}
                 active={addSource === 'shelf'}
                 onPress={() => setAddSource('shelf')}
                 className="flex-1 px-2"
               />
               <Pill
-                label={`全部原料库 (${ingredients.length})`}
+                label={isEn ? `Full Library (${ingredients.length})` : `全部原料库 (${ingredients.length})`}
                 active={addSource === 'global'}
                 onPress={() => setAddSource('global')}
                 className="flex-1 px-2"
@@ -834,13 +903,16 @@ export function RecipeEditor({
             <SearchInput
               value={addQuery}
               onChangeText={setAddQuery}
-              placeholder="搜名称或英文名"
+              placeholder={tr('搜名称或英文名', 'Search by name')}
             />
             {availableToAdd.length === 0 ? (
               <Text className="text-[10px] leading-4 text-dim">
                 {addSource === 'shelf' && shelfIngredients.length === 0
-                  ? '我的酒架还是空的 —— 点上方「全部原料库」可直接搜并自动上架。'
-                  : '没有更多匹配的未添加原料。'}
+                  ? tr(
+                      '我的酒架还是空的 —— 点上方「全部原料库」可直接搜并自动上架。',
+                      'Your shelf is empty — switch to Full Library above to search and auto-stock.',
+                    )
+                  : tr('没有更多匹配的未添加原料。', 'No matching unadded ingredients.')}
               </Text>
             ) : (
               availableToAdd.map((ing) => {
@@ -851,10 +923,12 @@ export function RecipeEditor({
                     className="flex-row items-center justify-between gap-3 border-b border-veil/5 py-2"
                   >
                     <View className="flex-1 gap-0.5">
-                      <Text className="text-[13px] font-semibold text-ink">{ing.name}</Text>
+                      <Text className="text-[13px] font-semibold text-ink">
+                        {getIngredientName(ing, locale)}
+                      </Text>
                       <Text className="text-[10px] text-dim">
-                        {CATEGORY_LABELS_ZH[ing.category]} · {ing.abv}% ABV
-                        {!onShelf ? ' · 未在酒架' : ''}
+                        {getCategoryLabel(ing.category, locale)} · {ing.abv}% ABV
+                        {!onShelf ? tr(' · 未在酒架', ' · Off shelf') : ''}
                       </Text>
                     </View>
                     <PressableRow
@@ -866,7 +940,7 @@ export function RecipeEditor({
                       className="rounded-lg border border-accent/40 px-3 py-1.5"
                     >
                       <Text className="text-[11px] font-semibold text-accent">
-                        {onShelf ? '添加' : '添加并上架'}
+                        {onShelf ? tr('添加', 'Add') : tr('添加并上架', 'Add & Stock')}
                       </Text>
                     </PressableRow>
                   </View>
@@ -880,12 +954,12 @@ export function RecipeEditor({
       {/* 详情：原液 → 折重，两栏对照 */}
       {liquid ? (
         <GlassCard className="gap-4">
-          <Eyebrow>换算明细</Eyebrow>
+          <Eyebrow>{tr('换算明细', 'Breakdown')}</Eyebrow>
           <View className="flex-row items-center gap-2">
-            <RawScaled caption="原液 RAW" value={`${liquid.rawVolumeMl.toFixed(1)} ml`} />
+            <RawScaled caption={tr('原液 RAW', 'RAW')} value={`${liquid.rawVolumeMl.toFixed(1)} ml`} />
             <Text className="text-[13px] text-faint">→</Text>
             <RawScaled
-              caption="成品 SCALED"
+              caption={tr('成品 SCALED', 'SCALED')}
               value={`${liquid.finalWeightG.toFixed(1)} g`}
               sub={`${liquid.finalVolumeMl.toFixed(1)} ml`}
               accent
@@ -893,22 +967,28 @@ export function RecipeEditor({
           </View>
 
           <DashedLine />
-          <DetailRow label="原液总量" value={`${liquid.rawVolumeMl.toFixed(1)} ml`} />
-          <DetailRow label="融水加入" value={`${liquid.dilutionWaterMl.toFixed(1)} ml`} />
-          <DetailRow label="成品总量" value={`${liquid.finalVolumeMl.toFixed(1)} ml`} />
-          <DetailRow label="成品重量" value={`${liquid.finalWeightG.toFixed(1)} g`} highlight />
-          <DetailRow label="纯酒精" value={`${liquid.totalAlcoholMl.toFixed(1)} ml`} />
-          <DetailRow label="标准杯" value={`${liquid.standardDrinks.toFixed(2)} 杯`} />
-          <DetailRow label="热量" value={`${liquid.calories.toFixed(0)} kcal`} />
+          <DetailRow label={tr('原液总量', 'Raw Volume')} value={`${liquid.rawVolumeMl.toFixed(1)} ml`} />
+          <DetailRow label={tr('融水加入', 'Dilution Water')} value={`${liquid.dilutionWaterMl.toFixed(1)} ml`} />
+          <DetailRow label={tr('成品总量', 'Final Volume')} value={`${liquid.finalVolumeMl.toFixed(1)} ml`} />
+          <DetailRow label={tr('成品重量', 'Final Weight')} value={`${liquid.finalWeightG.toFixed(1)} g`} highlight />
+          <DetailRow label={tr('纯酒精', 'Pure Alcohol')} value={`${liquid.totalAlcoholMl.toFixed(1)} ml`} />
+          <DetailRow
+            label={tr('标准杯', 'Standard Drinks')}
+            value={isEn ? liquid.standardDrinks.toFixed(2) : `${liquid.standardDrinks.toFixed(2)} 杯`}
+          />
+          <DetailRow label={tr('热量', 'Calories')} value={`${liquid.calories.toFixed(0)} kcal`} />
         </GlassCard>
       ) : null}
 
       {/* 风味标签（双语） */}
       {draftTags.length > 0 ? (
         <GlassCard className="gap-3">
-          <Eyebrow>风味图谱</Eyebrow>
+          <Eyebrow>{tr('风味图谱', 'Flavor Profile')}</Eyebrow>
           <Text className="text-[11px] leading-5 text-muted">
-            取自本配方所有原料的香气分子标签。去「图谱」页看能怎么搭。
+            {tr(
+              '取自本配方所有原料的香气分子标签。去「图谱」页看能怎么搭。',
+              'Aggregated aroma tags from all ingredients. Explore pairings in the Graph tab.',
+            )}
           </Text>
           <View className="flex-row flex-wrap gap-2">
             {draftTags.map((tag) => {
@@ -921,9 +1001,9 @@ export function RecipeEditor({
                   style={{ borderColor: `${color}55`, backgroundColor: `${color}14` }}
                 >
                   <Text className="text-[11px] font-semibold" style={{ color }}>
-                    {def?.zh ?? tag}
+                    {isEn ? (def?.en ?? tag) : (def?.zh ?? tag)}
                   </Text>
-                  {def ? <Text className="text-[10px] text-dim">{def.en}</Text> : null}
+                  {!isEn && def ? <Text className="text-[10px] text-dim">{def.en}</Text> : null}
                 </View>
               );
             })}
@@ -945,7 +1025,7 @@ export function RecipeEditor({
             )}
           >
             <Text className="text-[15px] font-bold text-on-accent">
-              {saving ? '保存中…' : '保存配方'}
+              {saving ? tr('保存中…', 'Saving…') : tr('保存配方', 'Save Recipe')}
             </Text>
           </PressableRow>
         </View>
@@ -961,7 +1041,9 @@ export function RecipeEditor({
                 (saving || draft.lines.length === 0) && 'opacity-45',
               )}
             >
-              <Text className="text-[13px] font-bold text-accent">生成备料单 →</Text>
+              <Text className="text-[13px] font-bold text-accent">
+                {tr('生成备料单 →', 'Pre-batch →')}
+              </Text>
             </PressableRow>
           ) : null}
           <PressableRow
@@ -973,7 +1055,9 @@ export function RecipeEditor({
               saving && 'opacity-60',
             )}
           >
-            <Text className="text-[12px] font-semibold text-soft">另存为副本</Text>
+            <Text className="text-[12px] font-semibold text-soft">
+              {tr('另存为副本', 'Duplicate')}
+            </Text>
           </PressableRow>
         </View>
 
@@ -986,7 +1070,9 @@ export function RecipeEditor({
             saving && 'opacity-60',
           )}
         >
-          <Text className="text-[12px] font-semibold text-muted">放弃修改</Text>
+          <Text className="text-[12px] font-semibold text-muted">
+            {tr('放弃修改', 'Discard Changes')}
+          </Text>
         </PressableRow>
       </View>
     </ScrollView>
@@ -1041,6 +1127,7 @@ function VerdictBadge({
   verdict: BalanceVerdict;
   score: number | null;
 }): React.JSX.Element {
+  const { isEn } = useI18n();
   const glow = useGlow();
   const verdictColors = useVerdictColors();
   const color = verdictColors[verdict];
@@ -1061,9 +1148,11 @@ function VerdictBadge({
         <Text className="text-[12px] font-bold" style={{ color }}>
           {en}
         </Text>
-        <Text className="text-[10px]" style={{ color: `${color}AA` }}>
-          {zh}
-        </Text>
+        {!isEn ? (
+          <Text className="text-[10px]" style={{ color: `${color}AA` }}>
+            {zh}
+          </Text>
+        ) : null}
       </View>
       <View className="flex-row items-baseline gap-0.5">
         <Mono className="text-[15px] font-semibold" style={{ color }}>
@@ -1246,11 +1335,11 @@ function GlassInput({
 }
 
 /** 自定义融水率的常用值 —— 前三个对应标准技法，后面是实践中常见的档位 */
-const CUSTOM_PRESETS: readonly { label: string; value: number }[] = [
-  { label: '不加水 0', value: 0 },
-  { label: '0.10', value: 0.1 },
-  { label: '0.15 直调', value: 0.15 },
-  { label: '0.22 搅拌', value: 0.22 },
-  { label: '0.28 摇酒', value: 0.28 },
-  { label: '0.35 电动', value: 0.35 },
+const CUSTOM_PRESETS: readonly { labelZh: string; labelEn: string; value: number }[] = [
+  { labelZh: '不加水 0', labelEn: 'No water 0', value: 0 },
+  { labelZh: '0.10', labelEn: '0.10', value: 0.1 },
+  { labelZh: '0.15 直调', labelEn: '0.15 Build', value: 0.15 },
+  { labelZh: '0.22 搅拌', labelEn: '0.22 Stir', value: 0.22 },
+  { labelZh: '0.28 摇酒', labelEn: '0.28 Shake', value: 0.28 },
+  { labelZh: '0.35 电动', labelEn: '0.35 Blend', value: 0.35 },
 ];

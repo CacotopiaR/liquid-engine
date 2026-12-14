@@ -22,6 +22,7 @@ import { vars } from 'nativewind';
 import type { LibrarySnapshotSummary } from '@liquid/types';
 import {
   DEFAULT_MAX_ROLLING_SNAPSHOTS,
+  evaluateBackupReminder,
   formatSnapshotReasonLabel,
   useLiquidStore,
 } from '@liquid/state';
@@ -29,6 +30,7 @@ import { triggerHaptic } from '../native/barNative';
 import { previewLines, type useLibraryTransfer } from './useLibraryTransfer';
 import { cx, Eyebrow, Mono, PressableRow } from './liquid';
 import { useTheme, useThemeColors } from '../theme/ThemeProvider';
+import { useI18n } from '../i18n';
 
 function formatSnapshotTime(iso: string): string {
   const d = new Date(iso);
@@ -50,11 +52,13 @@ export function LibraryTransferButtons({
   const t = transfer;
   const c = useThemeColors();
   const { theme } = useTheme();
+  const { locale, tr } = useI18n();
   const accentColor = c.accent;
   const busy = t.status === 'exporting' || t.status === 'picking' || t.status === 'importing';
 
   const snapshots = useLiquidStore((s) => s.snapshots);
-  const backupReminder = useLiquidStore((s) => s.backupReminder);
+  const backupReminderMeta = useLiquidStore((s) => s.backupReminderMeta);
+  const backupReminder = evaluateBackupReminder(backupReminderMeta, new Date(), { locale });
   const createSnapshot = useLiquidStore((s) => s.createSnapshot);
   const restoreSnapshot = useLiquidStore((s) => s.restoreSnapshot);
   const deleteSnapshot = useLiquidStore((s) => s.deleteSnapshot);
@@ -69,17 +73,24 @@ export function LibraryTransferButtons({
     setSnapshotBusy(true);
     setSnapshotNotice(null);
     try {
-      const created = await createSnapshot('manual', '手动备份点');
+      const created = await createSnapshot('manual', tr('手动备份点', 'Manual Checkpoint'));
       if (created) {
         triggerHaptic('step_done');
         setSnapshotNotice(
-          `已创建本地快照（${created.recipeCount} 配方 · ${created.ingredientCount} 原料）`,
+          tr(
+            `已创建本地快照（${created.recipeCount} 配方 · ${created.ingredientCount} 原料）`,
+            `Local snapshot created (${created.recipeCount} recipes · ${created.ingredientCount} ingredients)`,
+          ),
         );
       } else {
-        setSnapshotNotice('当前存储驱动不支持本地快照。');
+        setSnapshotNotice(
+          tr('当前存储驱动不支持本地快照。', 'Local snapshots are not supported by this storage driver.'),
+        );
       }
     } catch (err) {
-      setSnapshotNotice(err instanceof Error ? err.message : '创建快照失败，请重试。');
+      setSnapshotNotice(
+        err instanceof Error ? err.message : tr('创建快照失败，请重试。', 'Failed to create snapshot.'),
+      );
     } finally {
       setSnapshotBusy(false);
     }
@@ -88,12 +99,15 @@ export function LibraryTransferButtons({
   const handleConfirmRestore = (snap: LibrarySnapshotSummary): void => {
     if (snapshotBusy || busy) return;
     Alert.alert(
-      '恢复至此本地快照？',
-      `将回滚到 ${formatSnapshotTime(snap.createdAt)} 的「${formatSnapshotReasonLabel(snap.reason)}」（${snap.recipeCount} 配方 · ${snap.ingredientCount} 原料）。恢复前系统会自动保留当前状态的保护快照。`,
+      tr('恢复至此本地快照？', 'Restore this local snapshot?'),
+      tr(
+        `将回滚到 ${formatSnapshotTime(snap.createdAt)} 的「${formatSnapshotReasonLabel(snap.reason, locale)}」（${snap.recipeCount} 配方 · ${snap.ingredientCount} 原料）。恢复前系统会自动保留当前状态的保护快照。`,
+        `Roll back to "${formatSnapshotReasonLabel(snap.reason, locale)}" from ${formatSnapshotTime(snap.createdAt)} (${snap.recipeCount} recipes · ${snap.ingredientCount} ingredients). Your current state will be saved automatically first.`,
+      ),
       [
-        { text: '取消', style: 'cancel' },
+        { text: tr('取消', 'Cancel'), style: 'cancel' },
         {
-          text: '确认恢复',
+          text: tr('确认恢复', 'Restore'),
           style: 'destructive',
           onPress: () => {
             setSnapshotBusy(true);
@@ -102,13 +116,22 @@ export function LibraryTransferButtons({
               .then((ok) => {
                 if (ok) {
                   triggerHaptic('step_done');
-                  setSnapshotNotice('已原子恢复至所选快照，恢复前状态已自动留档。');
+                  setSnapshotNotice(
+                    tr(
+                      '已原子恢复至所选快照，恢复前状态已自动留档。',
+                      'Snapshot restored atomically. Your previous state was saved automatically.',
+                    ),
+                  );
                 } else {
-                  setSnapshotNotice('未找到该快照或已被清理。');
+                  setSnapshotNotice(
+                    tr('未找到该快照或已被清理。', 'Snapshot not found or already pruned.'),
+                  );
                 }
               })
               .catch((err: unknown) => {
-                setSnapshotNotice(err instanceof Error ? err.message : '恢复快照失败，请重试。');
+                setSnapshotNotice(
+                  err instanceof Error ? err.message : tr('恢复快照失败，请重试。', 'Restore failed. Please retry.'),
+                );
               })
               .finally(() => {
                 setSnapshotBusy(false);
@@ -125,10 +148,12 @@ export function LibraryTransferButtons({
     setSnapshotNotice(null);
     void deleteSnapshot(snap.id)
       .then(() => {
-        setSnapshotNotice('已删除该条本地快照。');
+        setSnapshotNotice(tr('已删除该条本地快照。', 'Local snapshot deleted.'));
       })
       .catch((err: unknown) => {
-        setSnapshotNotice(err instanceof Error ? err.message : '删除快照失败。');
+        setSnapshotNotice(
+          err instanceof Error ? err.message : tr('删除快照失败。', 'Failed to delete snapshot.'),
+        );
       })
       .finally(() => {
         setSnapshotBusy(false);
@@ -158,10 +183,15 @@ export function LibraryTransferButtons({
                   urgentReminder ? 'text-too-sour' : 'text-too-sweet',
                 )}
               >
-                {urgentReminder ? '⚠ 长期未外部备份提醒' : '◈ 建议导出一份外部备份'}
+                {urgentReminder
+                  ? tr('⚠ 长期未外部备份提醒', '⚠ Backup Overdue')
+                  : tr('◈ 建议导出一份外部备份', '◈ Export a Backup')}
               </Text>
               <Mono className="text-[10px] text-muted">
-                {backupReminder.changesSinceBackup} 次未备份改动
+                {tr(
+                  `${backupReminder.changesSinceBackup} 次未备份改动`,
+                  `${backupReminder.changesSinceBackup} unsaved change${backupReminder.changesSinceBackup === 1 ? '' : 's'}`,
+                )}
               </Mono>
             </View>
             <Text className="text-[11px] leading-4 text-soft">{backupReminder.reason}</Text>
@@ -180,7 +210,7 @@ export function LibraryTransferButtons({
               )}
             >
               <Text className="text-[12px] font-bold text-on-accent" numberOfLines={1}>
-                ↓ 立即备份
+                {tr('↓ 立即备份', '↓ Back Up Now')}
               </Text>
             </PressableRow>
 
@@ -192,7 +222,7 @@ export function LibraryTransferButtons({
               className="h-12 shrink-0 items-center justify-center rounded-xl border border-veil/15 bg-surface px-3.5"
             >
               <Text className="text-[12px] font-semibold text-muted" numberOfLines={1}>
-                3 天后提醒
+                {tr('3 天后提醒', 'Snooze 3d')}
               </Text>
             </PressableRow>
           </View>
@@ -204,11 +234,11 @@ export function LibraryTransferButtons({
           onPress={() => void t.shareLibrary()}
           disabled={busy}
           accessibilityRole="button"
-          accessibilityLabel="分享我的配方库"
+          accessibilityLabel={tr('分享我的配方库', 'Share my library')}
           className="h-12 min-w-0 flex-1 items-center justify-center rounded-xl border border-accent/45 bg-accent/10 px-2.5"
         >
           <Text className="text-[12px] font-bold text-accent" numberOfLines={1}>
-            ↗ 分享我的库
+            {tr('↗ 分享我的库', '↗ Share Library')}
           </Text>
         </PressableRow>
 
@@ -216,11 +246,11 @@ export function LibraryTransferButtons({
           onPress={() => void t.pickAndPreview()}
           disabled={busy}
           accessibilityRole="button"
-          accessibilityLabel="导入别人的配方库"
+          accessibilityLabel={tr('导入别人的配方库', 'Import library')}
           className="h-12 min-w-0 flex-1 items-center justify-center rounded-xl border border-line bg-surface px-2.5"
         >
           <Text className="text-[12px] font-bold text-soft" numberOfLines={1}>
-            ↙ 导入别人的库
+            {tr('↙ 导入别人的库', '↙ Import Library')}
           </Text>
         </PressableRow>
       </View>
@@ -230,11 +260,11 @@ export function LibraryTransferButtons({
           onPress={() => void t.backupToDownloads()}
           disabled={busy}
           accessibilityRole="button"
-          accessibilityLabel="备份 JSON 和 CSV 到本地下载目录"
+          accessibilityLabel={tr('备份 JSON 和 CSV 到本地下载目录', 'Back up JSON & CSV to Downloads')}
           className="h-12 min-w-0 flex-1 items-center justify-center rounded-xl border border-balanced/35 bg-balanced/[0.08] px-3"
         >
           <Text className="text-[12px] font-semibold text-balanced" numberOfLines={1}>
-            ↓ 备份 Downloads (JSON/CSV)
+            {tr('↓ 备份 Downloads (JSON/CSV)', '↓ Backup (JSON/CSV)')}
           </Text>
         </PressableRow>
 
@@ -246,11 +276,11 @@ export function LibraryTransferButtons({
           disabled={busy}
           testID="open-snapshots-modal"
           accessibilityRole="button"
-          accessibilityLabel="管理本地滚动快照与回滚"
+          accessibilityLabel={tr('管理本地滚动快照与回滚', 'Manage local snapshots and rollback')}
           className="h-12 shrink-0 items-center justify-center rounded-xl border border-veil/15 bg-surface px-3"
         >
           <Text className="text-[12px] font-semibold text-soft" numberOfLines={1}>
-            ↺ 快照 ({snapshots.length})
+            {tr(`↺ 快照 (${snapshots.length})`, `↺ Snapshots (${snapshots.length})`)}
           </Text>
         </PressableRow>
       </View>
@@ -261,10 +291,10 @@ export function LibraryTransferButtons({
           <ActivityIndicator size="small" color={accentColor} />
           <Text className="text-[11px] text-muted">
             {t.status === 'exporting'
-              ? '正在打包…'
+              ? tr('正在打包…', 'Packaging…')
               : t.status === 'importing'
-                ? '正在写入…'
-                : '请选择文件…'}
+                ? tr('正在写入…', 'Writing…')
+                : tr('请选择文件…', 'Choose a file…')}
           </Text>
         </View>
       ) : null}
@@ -306,8 +336,10 @@ export function LibraryTransferButtons({
             <View className="max-h-full w-full gap-3.5 rounded-t-3xl border-t border-veil/15 bg-bg px-5 pt-4 pb-6">
               <View className="flex-row items-center justify-between gap-3">
                 <View className="min-w-0 flex-1 gap-0.5">
-                  <Eyebrow>Rolling Snapshots · 本地滚动快照</Eyebrow>
-                  <Text className="text-[18px] font-bold text-ink">时光机与一键回滚</Text>
+                  <Eyebrow>{tr('Rolling Snapshots · 本地滚动快照', 'Rolling Snapshots')}</Eyebrow>
+                  <Text className="text-[18px] font-bold text-ink">
+                    {tr('时光机与一键回滚', 'Time Machine & Rollback')}
+                  </Text>
                 </View>
                 <PressableRow
                   onPress={() => {
@@ -317,13 +349,15 @@ export function LibraryTransferButtons({
                   accessibilityRole="button"
                   className="h-12 min-w-[48px] items-center justify-center rounded-xl border border-veil/10 bg-surface px-3.5"
                 >
-                  <Text className="text-[12px] font-semibold text-muted">关闭</Text>
+                  <Text className="text-[12px] font-semibold text-muted">{tr('关闭', 'Close')}</Text>
                 </PressableRow>
               </View>
 
               <Text className="text-[11px] leading-4 text-muted">
-                系统在导入前、回滚前及日常累计编辑后自动滚存本地快照（最多保留最近{' '}
-                {DEFAULT_MAX_ROLLING_SNAPSHOTS} 份，绝不含 API Key）。卸载应用会清空本地快照，重要配方仍请定期备份至 Downloads。
+                {tr(
+                  `系统在导入前、回滚前及日常累计编辑后自动滚存本地快照（最多保留最近 ${DEFAULT_MAX_ROLLING_SNAPSHOTS} 份，绝不含 API Key）。卸载应用会清空本地快照，重要配方仍请定期备份至 Downloads。`,
+                  `Snapshots are saved automatically before imports, restores, and routine edits (up to ${DEFAULT_MAX_ROLLING_SNAPSHOTS} rolling copies, never including API keys). Uninstalling clears local snapshots — export external backups regularly.`,
+                )}
               </Text>
 
               <PressableRow
@@ -337,7 +371,9 @@ export function LibraryTransferButtons({
                 )}
               >
                 <Text className="text-[13px] font-bold text-on-accent">
-                  {snapshotBusy ? '处理中…' : '＋ 立即拍一份手动快照'}
+                  {snapshotBusy
+                    ? tr('处理中…', 'Working…')
+                    : tr('＋ 立即拍一份手动快照', '＋ Create Manual Snapshot')}
                 </Text>
               </PressableRow>
 
@@ -353,9 +389,14 @@ export function LibraryTransferButtons({
               >
                 {snapshots.length === 0 ? (
                   <View className="items-center rounded-2xl border border-veil/10 bg-surface px-4 py-8">
-                    <Text className="text-[13px] font-semibold text-muted">暂无本地快照</Text>
+                    <Text className="text-[13px] font-semibold text-muted">
+                      {tr('暂无本地快照', 'No Local Snapshots Yet')}
+                    </Text>
                     <Text className="mt-1 text-center text-[11px] text-dim">
-                      点上方按钮手动留档，或在导入/连续编辑后系统将自动生成。
+                      {tr(
+                        '点上方按钮手动留档，或在导入/连续编辑后系统将自动生成。',
+                        'Tap above to create a checkpoint, or let the app create them automatically.',
+                      )}
                     </Text>
                   </View>
                 ) : (
@@ -366,14 +407,17 @@ export function LibraryTransferButtons({
                     >
                       <View className="flex-row items-center justify-between gap-2">
                         <Text className="min-w-0 flex-1 text-[13px] font-bold text-ink" numberOfLines={1}>
-                          {formatSnapshotReasonLabel(snap.reason)}
+                          {formatSnapshotReasonLabel(snap.reason, locale)}
                         </Text>
                         <Mono className="shrink-0 text-[10px] text-dim">
                           {formatSnapshotTime(snap.createdAt)}
                         </Mono>
                       </View>
                       <Mono className="text-[11px] text-muted">
-                        {snap.recipeCount} 配方 · {snap.ingredientCount} 原料 · {snap.categoryCount} 分类
+                        {tr(
+                          `${snap.recipeCount} 配方 · ${snap.ingredientCount} 原料 · ${snap.categoryCount} 分类`,
+                          `${snap.recipeCount} recipes · ${snap.ingredientCount} ingredients · ${snap.categoryCount} categories`,
+                        )}
                       </Mono>
                       <View className="flex-row gap-2">
                         <PressableRow
@@ -382,7 +426,9 @@ export function LibraryTransferButtons({
                           accessibilityRole="button"
                           className="h-12 min-w-0 flex-1 items-center justify-center rounded-xl border border-accent/45 bg-accent/10 px-3"
                         >
-                          <Text className="text-[12px] font-bold text-accent">↺ 恢复至此版本</Text>
+                          <Text className="text-[12px] font-bold text-accent">
+                            {tr('↺ 恢复至此版本', '↺ Restore Snapshot')}
+                          </Text>
                         </PressableRow>
                         <PressableRow
                           onPress={() => handleDeleteSnapshot(snap)}
@@ -390,7 +436,7 @@ export function LibraryTransferButtons({
                           accessibilityRole="button"
                           className="h-12 min-w-[52px] items-center justify-center rounded-xl border border-veil/10 bg-veil/[0.03] px-3"
                         >
-                          <Text className="text-[12px] text-muted">删除</Text>
+                          <Text className="text-[12px] text-muted">{tr('删除', 'Delete')}</Text>
                         </PressableRow>
                       </View>
                     </View>
@@ -414,16 +460,21 @@ export function LibraryTransferButtons({
         <View className="flex-1 items-center justify-center bg-black/70 px-6">
           <View style={vars(theme.vars)} className="w-full items-center justify-center">
             <View className="w-full max-w-[420px] gap-4 rounded-2xl border border-veil/10 bg-surface p-5">
-              <Text className="text-[17px] font-bold text-ink">导入这份库？</Text>
+              <Text className="text-[17px] font-bold text-ink">
+                {tr('导入这份库？', 'Import this library?')}
+              </Text>
 
               <Text className="text-[11px] leading-4 text-muted">
-                文件里有这些内容。导入只会新增，不会改动你现有的配方和原料；导入前系统会自动留存一份本地保护快照。
+                {tr(
+                  '文件里有这些内容。导入只会新增，不会改动你现有的配方和原料；导入前系统会自动留存一份本地保护快照。',
+                  'Preview of items in this file. Import only adds new entries without altering existing recipes or ingredients, and takes a local safety snapshot first.',
+                )}
               </Text>
 
               <View className="gap-2 rounded-xl border border-veil/10 bg-veil/[0.02] p-3">
                 {t.pending === null
                   ? null
-                  : previewLines(t.pending).map((row) => (
+                  : previewLines(t.pending, locale).map((row) => (
                       <View key={row.label} className="flex-row justify-between">
                         <Text className="text-[11px] text-dim">{row.label}</Text>
                         <Text className="text-[11px] font-semibold text-ink">{row.value}</Text>
@@ -434,7 +485,10 @@ export function LibraryTransferButtons({
               {t.pending !== null && t.pending.summary.danglingRefs.length > 0 ? (
                 <ScrollView className="max-h-24 rounded-xl border border-too-sweet/30 bg-too-sweet/[0.06] p-3">
                   <Text className="text-[10px] leading-4 text-too-sweet">
-                    这些引用对方没有一起发来，导入后会显示为缺失：
+                    {tr(
+                      '这些引用对方没有一起发来，导入后会显示为缺失：',
+                      'These referenced items were not included and will appear as missing:',
+                    )}
                   </Text>
                   {t.pending.summary.danglingRefs.slice(0, 8).map((d) => (
                     <Text key={d} className="mt-1 text-[10px] leading-4 text-too-sweet/80">
@@ -443,7 +497,10 @@ export function LibraryTransferButtons({
                   ))}
                   {t.pending.summary.danglingRefs.length > 8 ? (
                     <Text className="mt-1 text-[10px] text-too-sweet/60">
-                      还有 {t.pending.summary.danglingRefs.length - 8} 条…
+                      {tr(
+                        `还有 ${t.pending.summary.danglingRefs.length - 8} 条…`,
+                        `and ${t.pending.summary.danglingRefs.length - 8} more…`,
+                      )}
                     </Text>
                   ) : null}
                 </ScrollView>
@@ -460,7 +517,7 @@ export function LibraryTransferButtons({
                     busy && 'opacity-40',
                   )}
                 >
-                  <Text className="text-[12px] font-semibold text-muted">取消</Text>
+                  <Text className="text-[12px] font-semibold text-muted">{tr('取消', 'Cancel')}</Text>
                 </PressableRow>
                 <PressableRow
                   onPress={() => void t.confirmImport()}
@@ -473,7 +530,7 @@ export function LibraryTransferButtons({
                   )}
                 >
                   <Text className="text-[12px] font-bold text-on-accent">
-                    {busy ? '写入中…' : '确认导入'}
+                    {busy ? tr('写入中…', 'Importing…') : tr('确认导入', 'Confirm Import')}
                   </Text>
                 </PressableRow>
               </View>

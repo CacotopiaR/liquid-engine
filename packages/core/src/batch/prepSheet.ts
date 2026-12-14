@@ -16,9 +16,10 @@ import type {
   PrepLine,
   PrepSheet,
   Recipe,
+  ResolvedLocale,
   WaterHandling,
 } from '@liquid/types';
-import { TECHNIQUE_LABELS_ZH } from '@liquid/types';
+import { TECHNIQUE_LABELS_EN, TECHNIQUE_LABELS_ZH } from '@liquid/types';
 import { round } from '../utils/numeric';
 import { calculateRecipe } from '../physics/calculate';
 import { scaleRecipe, scaleToBottles, scaleToVolume, batchConcentration } from './scale';
@@ -32,6 +33,8 @@ export interface GenerateOptions {
   waterHandling?: WaterHandling;
   /** 覆盖稀释率（例如改用小冰块摇） */
   overrideDilution?: number;
+  /** 输出语言，默认 'zh' */
+  locale?: ResolvedLocale;
 }
 
 /** 工艺损耗经验值，供 UI 预设 */
@@ -56,7 +59,10 @@ export function generatePrepSheet(
     yieldLossRate = 0,
     waterHandling = 'premixed',
     overrideDilution,
+    locale = 'zh',
   } = options;
+  const isEn = locale === 'en';
+  const techniqueLabels = isEn ? TECHNIQUE_LABELS_EN : TECHNIQUE_LABELS_ZH;
 
   const scaled =
     target.kind === 'servings'
@@ -65,12 +71,14 @@ export function generatePrepSheet(
           yieldLossRate,
           waterHandling,
           overrideDilution,
+          locale,
         })
       : target.kind === 'volume'
         ? scaleToVolume(recipe, index, target.totalVolumeMl, {
             yieldLossRate,
             waterHandling,
             overrideDilution,
+            locale,
           })
         : scaleToBottles(
             recipe,
@@ -84,6 +92,7 @@ export function generatePrepSheet(
               yieldLossRate,
               waterHandling,
               overrideDilution,
+              locale,
             },
           );
 
@@ -104,14 +113,26 @@ export function generatePrepSheet(
   // 按当前批次实际水份模式（concentrate 时稀释率 = 0）评估非理想溶液边界
   const batchLiquid = calculateRecipe(recipe, index, {
     overrideRate: waterHandling === 'concentrate' ? 0 : overrideDilution,
+    locale,
   }).liquid;
+
+  const targetIng = target.kind === 'bottle' ? index.get(target.ingredientId) : undefined;
+  const targetIngName = isEn
+    ? (targetIng?.nameEn?.trim() || targetIng?.name || (target.kind === 'bottle' ? target.ingredientId : ''))
+    : (targetIng?.name ?? (target.kind === 'bottle' ? target.ingredientId : ''));
 
   const targetDescription =
     target.kind === 'servings'
-      ? `${target.servings} 杯 × ${round(scaled.servingVolumeMl, 0)} ml`
+      ? isEn
+        ? `${target.servings} drinks × ${round(scaled.servingVolumeMl, 0)} ml`
+        : `${target.servings} 杯 × ${round(scaled.servingVolumeMl, 0)} ml`
       : target.kind === 'volume'
-        ? `${round(target.totalVolumeMl / 1000, 2)} L 成品`
-        : `${target.bottleCount} 瓶 × ${target.bottleSizeMl} ml ${index.get(target.ingredientId)?.name ?? target.ingredientId}`;
+        ? isEn
+          ? `${round(target.totalVolumeMl / 1000, 2)} L finished`
+          : `${round(target.totalVolumeMl / 1000, 2)} L 成品`
+        : isEn
+          ? `${target.bottleCount} × ${target.bottleSizeMl} ml ${targetIngName}`
+          : `${target.bottleCount} 瓶 × ${target.bottleSizeMl} ml ${targetIngName}`;
 
   return {
     meta: {
@@ -125,7 +146,7 @@ export function generatePrepSheet(
       yieldLossRate,
       scaleFactor: scaled.scaleFactor,
       volumeContractionFactor: scaled.volumeContractionFactor,
-      technique: TECHNIQUE_LABELS_ZH[recipe.technique] ?? recipe.technique,
+      technique: techniqueLabels[recipe.technique] ?? recipe.technique,
       generatedAt: new Date().toISOString(),
     },
     lines,
@@ -139,7 +160,7 @@ export function generatePrepSheet(
     ...(batchLiquid.physicsAccuracy !== undefined
       ? { physicsAccuracy: batchLiquid.physicsAccuracy }
       : {}),
-    instructions: buildInstructions(recipe, scaled, waterHandling),
+    instructions: buildInstructions(recipe, scaled, waterHandling, locale),
   };
 }
 
@@ -147,9 +168,34 @@ function buildInstructions(
   recipe: Recipe,
   scaled: ReturnType<typeof scaleRecipe>,
   waterHandling: WaterHandling,
+  locale: ResolvedLocale = 'zh',
 ): string[] {
   const steps: string[] = [];
-  const technique = TECHNIQUE_LABELS_ZH[recipe.technique] ?? recipe.technique;
+  const isEn = locale === 'en';
+  const technique = (isEn ? TECHNIQUE_LABELS_EN : TECHNIQUE_LABELS_ZH)[recipe.technique] ?? recipe.technique;
+
+  if (isEn) {
+    steps.push(
+      `1. Tare the container to 0 g and weigh each ingredient in order (total net weight ${round(scaled.totalBatchWeightG, 0)} g).`,
+    );
+
+    if (waterHandling === 'premixed') {
+      steps.push(
+        `2. Add ${scaled.dilutionWaterG} g dilution water (${round(scaled.perServingWaterMl, 1)} ml × ${round(scaled.servings, 1)} drinks + loss), stir until homogeneous, and seal.`,
+      );
+      steps.push('3. Chill at 4 °C for at least 2 hours. Pour straight to serve — no extra ice dilution needed.');
+    } else {
+      steps.push('2. Concentrate batch — do not add water. Seal and store chilled.');
+      steps.push(
+        `3. To serve, pour ${round(scaled.servingVolumeMl, 0)} ml concentrate per drink and finish "${technique}" with ice (~${round(scaled.perServingWaterMl, 1)} ml melt/drink).`,
+      );
+    }
+
+    steps.push(
+      `4. Label: ${recipe.name} · ${new Date().toISOString().slice(0, 10)} · ${technique} · Loss ${round(scaled.yieldLossRate * 100, 1)}%.`,
+    );
+    return steps;
+  }
 
   steps.push(`1. 容器去皮归零，按清单从上到下依次称重（总净重 ${round(scaled.totalBatchWeightG, 0)} g）。`);
 

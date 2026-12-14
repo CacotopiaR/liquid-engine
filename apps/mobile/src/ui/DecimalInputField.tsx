@@ -12,7 +12,9 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, TextInput, View, type TextStyle } from 'react-native';
+import type { ResolvedLocale } from '@liquid/types';
 import { useThemeColors } from '../theme/ThemeProvider';
+import { useI18n } from '../i18n';
 import { cx, MONO_FONT } from './liquid';
 
 const INPUT_MONO_STYLE: TextStyle = {
@@ -64,6 +66,7 @@ export function commitDecimalText(
     maxDecimals?: number;
     optional?: boolean;
     emptyFallback?: number;
+    locale?: ResolvedLocale;
   },
 ): DecimalCommitResult {
   const {
@@ -73,7 +76,9 @@ export function commitDecimalText(
     maxDecimals = 4,
     optional = false,
     emptyFallback,
+    locale = 'zh',
   } = options;
+  const isEn = locale === 'en';
   const trimmed = rawText.trim();
 
   if (trimmed === '' || trimmed === '.' || trimmed === '-' || trimmed === '-.') {
@@ -93,7 +98,7 @@ export function commitDecimalText(
     return {
       value: currentValue,
       displayText: formatDecimalValue(currentValue, maxDecimals),
-      rangeHint: '请输入有效数字',
+      rangeHint: isEn ? 'Please enter a valid number' : '请输入有效数字',
     };
   }
 
@@ -101,10 +106,10 @@ export function commitDecimalText(
   let rangeHint: string | null = null;
   if (min !== undefined && next < min) {
     next = min;
-    rangeHint = `已自动修正至下限 ${min}`;
+    rangeHint = isEn ? `Clamped to min ${min}` : `已自动修正至下限 ${min}`;
   } else if (max !== undefined && next > max) {
     next = max;
-    rangeHint = `已自动修正至上限 ${max}`;
+    rangeHint = isEn ? `Clamped to max ${max}` : `已自动修正至上限 ${max}`;
   }
 
   next = Number.parseFloat(next.toFixed(maxDecimals));
@@ -162,6 +167,7 @@ export function DecimalInputField({
   className,
 }: DecimalInputFieldProps): React.JSX.Element {
   const c = useThemeColors();
+  const { locale, tr } = useI18n();
   const allowNegative = min !== undefined && min < 0;
   const [text, setText] = useState<string>(() => formatDecimalValue(value, maxDecimals));
   const [focused, setFocused] = useState(false);
@@ -226,6 +232,7 @@ export function DecimalInputField({
       maxDecimals,
       optional,
       ...(emptyFallback !== undefined ? { emptyFallback } : {}),
+      locale,
     });
     setText(result.displayText);
     setRangeHint(result.rangeHint);
@@ -233,9 +240,9 @@ export function DecimalInputField({
     if (result.value !== value) {
       onChange(result.value);
     }
-  }, [text, value, min, max, maxDecimals, optional, emptyFallback, onChange]);
+  }, [text, value, min, max, maxDecimals, optional, emptyFallback, locale, onChange]);
 
-  const a11yName = accessibilityLabel ?? (unit ? `${label}（${unit}）` : label);
+  const a11yName = accessibilityLabel ?? (unit ? `${label} (${unit})` : label);
 
   return (
     <View className={cx('min-w-0 flex-1 gap-1.5', className)}>
@@ -248,7 +255,7 @@ export function DecimalInputField({
           {label}
         </Text>
         {showOptionalBadge ? (
-          <Text className="shrink-0 text-[10px] text-dim">可选</Text>
+          <Text className="shrink-0 text-[10px] text-dim">{tr('可选', 'Optional')}</Text>
         ) : null}
       </View>
 

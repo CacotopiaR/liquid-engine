@@ -9,15 +9,18 @@
 import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
-import type { AromaFamily } from '@liquid/types';
+import type { AromaFamily, ResolvedLocale } from '@liquid/types';
 import { AROMA_FAMILY_LABELS } from '@liquid/types';
 import { asAromaFamily, FAMILY_RING_RATIO, OUTER_RING_RATIO } from '@liquid/core';
 import type { WebLayout, WebNode } from '@liquid/core';
 import { useThemeColors } from '../theme/ThemeProvider';
+import { useLocale } from '../i18n';
 
-function familyLabel(family: string | null): string {
+function familyLabel(family: string | null, locale: ResolvedLocale): string {
   if (family === null) return '';
-  return AROMA_FAMILY_LABELS[family as AromaFamily]?.zh ?? family;
+  const entry = AROMA_FAMILY_LABELS[family as AromaFamily];
+  if (!entry) return family;
+  return locale === 'en' ? entry.en : entry.zh;
 }
 
 /**
@@ -42,16 +45,16 @@ const DARK_FAMILY_COLORS: Readonly<Record<AromaFamily, string>> = {
 };
 
 const LIGHT_FAMILY_COLORS: Readonly<Record<AromaFamily, string>> = {
-  citrus: '#B86B00',
-  spice: '#B83D14',
-  herbal: '#0D7A4E',
-  floral: '#C2185B',
-  fruity: '#C05600',
-  woody_smoky: '#6534C9',
-  sweet: '#946200',
-  savory: '#1E4FD6',
-  fermented: '#635142',
-  earthy: '#475929',
+  citrus: '#9A5E0A',
+  spice: '#9C3E22',
+  herbal: '#1E6B4B',
+  floral: '#9E325B',
+  fruity: '#A34F14',
+  woody_smoky: '#5D4498',
+  sweet: '#885B14',
+  savory: '#2C5B94',
+  fermented: '#635243',
+  earthy: '#4B5D32',
 };
 
 /** 按比例混合两个 #RRGGBB 颜色（ratioA 为 hexA 的权重，0–1） */
@@ -140,6 +143,7 @@ export function FlavorWeb({
   size?: number;
 }): React.JSX.Element {
   const c = useThemeColors();
+  const locale = useLocale();
   const isLight = c.veil !== '#FFFFFF';
   const familyColor = useFamilyColor();
   const byId = useMemo(() => new Map(layout.nodes.map((n) => [n.id, n])), [layout.nodes]);
@@ -162,9 +166,9 @@ export function FlavorWeb({
       // 保证暗色下接近高亮白字、亮色下接近深墨字，彻底解决小字号彩字辨识度不足的问题。
       const textColor = isFamily ? accentColor : blendHex(c.ink, accentColor, 0.74);
 
-      const raw = isFamily ? familyLabel(n.family) : n.label;
+      const raw = isFamily ? familyLabel(n.family, locale) : n.label;
       const fontSize = isFamily ? 10 : 9.5;
-      const maxUnits = isFamily ? 5.2 : 6.2;
+      const maxUnits = isFamily ? 6.5 : 7.5;
       const label = truncateByVisualUnits(raw, maxUnits);
       const textW = estimateVisualUnits(label) * fontSize;
       const pillW = Math.ceil(textW + (isFamily ? 10 : 8));
@@ -240,7 +244,7 @@ export function FlavorWeb({
     }
 
     return results;
-  }, [layout.nodes, viewW, viewH, centerY, familyColor, c.ink]);
+  }, [layout.nodes, viewW, viewH, centerY, familyColor, c.ink, locale]);
 
   return (
     <View className="items-center">
@@ -390,6 +394,7 @@ export function FlavorLegend({
   // familyColor 已改成 hook（支持主题切换），每个组件都要自己拿一份。
   // 之前这里直接调是漏了 —— FlavorLegend 是独立组件，拿不到 FlavorWeb 里的那份。
   const familyColor = useFamilyColor();
+  const locale = useLocale();
   return (
     <View className="flex-row flex-wrap gap-x-3 gap-y-1.5">
       {families.map((f) => (
@@ -399,7 +404,7 @@ export function FlavorLegend({
             style={{ backgroundColor: familyColor(f) }}
           />
           <Text className="text-[10px] font-semibold" style={{ color: familyColor(f) }}>
-            {familyLabel(f)}
+            {familyLabel(f, locale)}
           </Text>
         </View>
       ))}

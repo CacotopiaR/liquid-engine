@@ -21,20 +21,16 @@ import {
   type ViewStyle,
 } from 'react-native';
 import type { AromaFamily, AromaTagDefinition } from '@liquid/types';
-import { AROMA_FAMILY_LABELS } from '@liquid/types';
 import { AROMA_FAMILY_ORDER, createCustomTag, tagsByFamily, validateCustomTag } from '@liquid/core';
 import { makePalette, radius, spacing, typography } from '../theme/tokens';
 import { usePalette } from '../theme/ThemeProvider';
+import { getAromaFamilyLabel, getAromaTagNote, useI18n } from '../i18n';
+import { useFamilyColor } from './FlavorWeb';
 
 interface ChipOption<T extends string> {
   value: T;
   label: string;
 }
-
-const FAMILY_OPTIONS: readonly ChipOption<AromaFamily>[] = AROMA_FAMILY_ORDER.map((f) => ({
-  value: f,
-  label: AROMA_FAMILY_LABELS[f].zh,
-}));
 
 export function TagPicker({
   /** 已选中的标签 id */
@@ -64,6 +60,8 @@ export function TagPicker({
 }): React.JSX.Element {
   const styles = useStyles();
   const palette = usePalette();
+  const familyColor = useFamilyColor();
+  const { locale, tr } = useI18n();
   const [expandedFamily, setExpandedFamily] = useState<AromaFamily | null>(
     compact ? null : 'citrus',
   );
@@ -94,10 +92,12 @@ export function TagPicker({
       {/* —— 已选 —— */}
       <View style={styles.section}>
         <Text style={[styles.caption, styles.sectionLabel]}>
-          已选 {selected.length > 0 ? `(${selected.length})` : ''}
+          {tr('已选', 'Selected')} {selected.length > 0 ? `(${selected.length})` : ''}
         </Text>
         {selectedDefs.length === 0 ? (
-          <Text style={[styles.caption, styles.emptyHint]}>还没有选择任何风味标签</Text>
+          <Text style={[styles.caption, styles.emptyHint]}>
+            {tr('还没有选择任何风味标签', 'No aroma tags selected yet')}
+          </Text>
         ) : (
           <View style={styles.wrap}>
             {selectedDefs.map((tag) => (
@@ -110,7 +110,9 @@ export function TagPicker({
       {/* —— 我的标签 —— */}
       {customTags.length > 0 ? (
         <View style={styles.section}>
-          <Text style={[styles.caption, styles.sectionLabel]}>我的标签 ({customTags.length})</Text>
+          <Text style={[styles.caption, styles.sectionLabel]}>
+            {tr(`我的标签 (${customTags.length})`, `My Tags (${customTags.length})`)}
+          </Text>
           <View style={styles.wrap}>
             {customTags.map((tag) => (
               <TagChip
@@ -124,7 +126,12 @@ export function TagPicker({
             ))}
           </View>
           {onDeleteCustomTag ? (
-            <Text style={[styles.caption, styles.hint]}>长按自定义标签可删除（会同时从所有原料上摘掉）</Text>
+            <Text style={[styles.caption, styles.hint]}>
+              {tr(
+                '长按自定义标签可删除（会同时从所有原料上摘掉）',
+                'Long-press a custom tag to delete it (also removes it from ingredients)',
+              )}
+            </Text>
           ) : null}
         </View>
       ) : null}
@@ -133,10 +140,12 @@ export function TagPicker({
 
       {/* —— 内置标签，按家族折叠 —— */}
       <View style={styles.section}>
-        <Text style={[styles.caption, styles.sectionLabel]}>风味分子库 · 按家族浏览</Text>
+        <Text style={[styles.caption, styles.sectionLabel]}>
+          {tr('风味分子库 · 按家族浏览', 'Aroma Lexicon · Browse by Family')}
+        </Text>
         <View style={styles.familyTabs}>
           {AROMA_FAMILY_ORDER.map((family) => {
-            const label = AROMA_FAMILY_LABELS[family];
+            const color = familyColor(family);
             const active = expandedFamily === family;
             const count = grouped.get(family)?.length ?? 0;
             return (
@@ -147,12 +156,14 @@ export function TagPicker({
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [
                   styles.familyTab,
-                  active && { borderColor: label.color, backgroundColor: palette.surfaceRaised },
+                  active && { borderColor: color, backgroundColor: palette.surfaceRaised },
                   pressed && styles.pressed,
                 ]}
               >
-                <View style={[styles.familyDot, { backgroundColor: label.color }]} />
-                <Text style={[styles.familyLabel, active && { color: label.color }]}>{label.zh}</Text>
+                <View style={[styles.familyDot, { backgroundColor: color }]} />
+                <Text style={[styles.familyLabel, active && { color }]}>
+                  {getAromaFamilyLabel(family, locale)}
+                </Text>
                 <Text style={styles.familyCount}>{count}</Text>
               </Pressable>
             );
@@ -172,7 +183,9 @@ export function TagPicker({
             ))}
           </View>
         ) : (
-          <Text style={[styles.caption, styles.emptyHint]}>点上面的家族展开</Text>
+          <Text style={[styles.caption, styles.emptyHint]}>
+            {tr('点上面的家族展开', 'Tap a family above to expand')}
+          </Text>
         )}
       </View>
 
@@ -190,7 +203,11 @@ export function TagPicker({
           }}
         />
       ) : (
-        <LocalButton label="＋ 新建风味标签" variant="secondary" onPress={() => setCreating(true)} />
+        <LocalButton
+          label={tr('＋ 新建风味标签', '＋ New Aroma Tag')}
+          variant="secondary"
+          onPress={() => setCreating(true)}
+        />
       )}
     </View>
   );
@@ -215,7 +232,10 @@ function TagChip({
 }): React.JSX.Element {
   const styles = useStyles();
   const palette = usePalette();
-  const familyColor = AROMA_FAMILY_LABELS[tag.family]?.color ?? palette.textMuted;
+  const resolveFamilyColor = useFamilyColor();
+  const { locale, tr } = useI18n();
+  const familyColor = resolveFamilyColor(tag.family);
+  const note = getAromaTagNote(tag, locale);
   return (
     <Pressable
       onPress={onPress}
@@ -223,7 +243,7 @@ function TagChip({
       delayLongPress={600}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: active }}
-      accessibilityLabel={`${tag.zh} ${tag.en}`}
+      accessibilityLabel={locale === 'en' ? tag.en : `${tag.zh} ${tag.en}`}
       style={({ pressed }) => [
         styles.tag,
         showNote ? styles.tagWide : null,
@@ -234,16 +254,18 @@ function TagChip({
       <View style={styles.tagHead}>
         <View style={[styles.tagDot, { backgroundColor: familyColor }]} />
         <Text style={[styles.tagZh, active && { color: palette.text }]} numberOfLines={1}>
-          {tag.zh}
+          {locale === 'en' ? tag.en : tag.zh}
         </Text>
-        <Text style={styles.tagEn} numberOfLines={1}>
-          {tag.en}
-        </Text>
-        {custom ? <Text style={styles.customMark}>自建</Text> : null}
+        {locale !== 'en' ? (
+          <Text style={styles.tagEn} numberOfLines={1}>
+            {tag.en}
+          </Text>
+        ) : null}
+        {custom ? <Text style={styles.customMark}>{tr('自建', 'Custom')}</Text> : null}
       </View>
-      {showNote && tag.noteZh ? (
+      {showNote && note ? (
         <Text style={styles.tagNote} numberOfLines={2}>
-          {tag.noteZh}
+          {note}
         </Text>
       ) : null}
     </Pressable>
@@ -262,15 +284,28 @@ function NewTagForm({
   onCancel: () => void;
 }): React.JSX.Element {
   const styles = useStyles();
+  const { locale, tr } = useI18n();
   const [zh, setZh] = useState('');
   const [en, setEn] = useState('');
   const [family, setFamily] = useState<AromaFamily>('citrus');
-  const [noteZh, setNoteZh] = useState('');
+  const [note, setNote] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
 
+  const familyOptions = useMemo<readonly ChipOption<AromaFamily>[]>(
+    () =>
+      AROMA_FAMILY_ORDER.map((f) => ({
+        value: f,
+        label: getAromaFamilyLabel(f, locale),
+      })),
+    [locale],
+  );
+
   const submit = (): void => {
-    const input = { zh, en, family, noteZh };
-    const problems = validateCustomTag(input, existingCustom);
+    const input =
+      locale === 'en'
+        ? { zh: zh.trim() || en.trim(), en, family, noteEn: note, noteZh: note }
+        : { zh, en, family, noteZh: note };
+    const problems = validateCustomTag(input, existingCustom, locale);
     if (problems.length > 0) {
       setErrors(problems);
       return;
@@ -281,28 +316,53 @@ function NewTagForm({
 
   return (
     <View style={styles.form}>
-      <Text style={styles.formTitle}>新建风味标签</Text>
-      <LocalTextField
-        label="中文名 *"
-        value={zh}
-        onChangeText={setZh}
-        placeholder="例如：柚子皮"
-        error={errors.find((e) => e.includes('中文名'))}
+      <Text style={styles.formTitle}>{tr('新建风味标签', 'New Aroma Tag')}</Text>
+      {locale === 'en' ? (
+        <>
+          <LocalTextField
+            label="English Name *"
+            value={en}
+            onChangeText={setEn}
+            placeholder="e.g. Yuzu Peel"
+            hint="Automatically slugified into the tag ID for flavor graph links"
+          />
+          <LocalTextField
+            label="Chinese Name (optional)"
+            value={zh}
+            onChangeText={setZh}
+            placeholder="e.g. 柚子皮"
+          />
+        </>
+      ) : (
+        <>
+          <LocalTextField
+            label="中文名 *"
+            value={zh}
+            onChangeText={setZh}
+            placeholder="例如：柚子皮"
+            error={errors.find((e) => e.includes('中文名'))}
+          />
+          <LocalTextField
+            label="英文名 *"
+            value={en}
+            onChangeText={setEn}
+            placeholder="例如：Yuzu Peel"
+            hint="英文名会自动转成标签 ID，用于图谱连线"
+            error={errors.find((e) => e.includes('英文名'))}
+          />
+        </>
+      )}
+      <LocalChipGroup
+        label={tr('风味家族 *', 'Aroma Family *')}
+        options={familyOptions}
+        value={family}
+        onChange={setFamily}
       />
       <LocalTextField
-        label="英文名 *"
-        value={en}
-        onChangeText={setEn}
-        placeholder="例如：Yuzu Peel"
-        hint="英文名会自动转成标签 ID，用于图谱连线"
-        error={errors.find((e) => e.includes('英文名'))}
-      />
-      <LocalChipGroup label="风味家族 *" options={FAMILY_OPTIONS} value={family} onChange={setFamily} />
-      <LocalTextField
-        label="闻起来像什么（可选）"
-        value={noteZh}
-        onChangeText={setNoteZh}
-        placeholder="例如：清苦的柑橘皮、微带花香"
+        label={tr('闻起来像什么（可选）', 'Tasting / Aroma Note (optional)')}
+        value={note}
+        onChangeText={setNote}
+        placeholder={tr('例如：清苦的柑橘皮、微带花香', 'e.g. Bright bitter citrus zest with floral lift')}
       />
       {errors.length > 0 ? (
         <View style={styles.errorBox}>
@@ -314,8 +374,8 @@ function NewTagForm({
         </View>
       ) : null}
       <View style={styles.formActions}>
-        <LocalButton label="取消" variant="ghost" onPress={onCancel} style={styles.formButton} />
-        <LocalButton label="创建标签" onPress={submit} style={styles.formButton} />
+        <LocalButton label={tr('取消', 'Cancel')} variant="ghost" onPress={onCancel} style={styles.formButton} />
+        <LocalButton label={tr('创建标签', 'Create Tag')} onPress={submit} style={styles.formButton} />
       </View>
     </View>
   );
@@ -549,12 +609,19 @@ function useStyles() {
 /** 供外部渲染标签列表用（只读展示） */
 export function TagPill({ tag }: { tag: AromaTagDefinition }): React.JSX.Element {
   const styles = useStyles();
-  const palette = usePalette();
-  const color = AROMA_FAMILY_LABELS[tag.family]?.color ?? palette.textMuted;
+  const resolveFamilyColor = useFamilyColor();
+  const locale = useI18n().locale;
+  const color = resolveFamilyColor(tag.family);
   return (
     <View style={[styles.tag, { borderColor: color }]}>
       <Text style={[styles.tagZh, { color }]}>
-        {tag.zh} <Text style={styles.tagEn}>{tag.en}</Text>
+        {locale === 'en' ? (
+          tag.en
+        ) : (
+          <>
+            {tag.zh} <Text style={styles.tagEn}>{tag.en}</Text>
+          </>
+        )}
       </Text>
     </View>
   );
@@ -563,7 +630,8 @@ export function TagPill({ tag }: { tag: AromaTagDefinition }): React.JSX.Element
 /** 空状态占位 */
 export function NoTags(): React.JSX.Element {
   const styles = useStyles();
-  return <Text style={[styles.caption, styles.emptyHint]}>暂无风味标签</Text>;
+  const tr = useI18n().tr;
+  return <Text style={[styles.caption, styles.emptyHint]}>{tr('暂无风味标签', 'No aroma tags')}</Text>;
 }
 
 /** 横向滚动容器，用于标签云 */

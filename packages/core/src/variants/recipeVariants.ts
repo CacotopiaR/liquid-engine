@@ -12,6 +12,7 @@ import type {
   Recipe,
   RecipeFamilyGroup,
   RecipeVariantType,
+  ResolvedLocale,
 } from '@liquid/types';
 
 const VARIANT_TYPE_ORDER: Readonly<Record<RecipeVariantType, number>> = {
@@ -34,12 +35,35 @@ export function inferDefaultVariantType(recipe: Pick<Recipe, 'categoryId' | 'isH
   return 'house';
 }
 
+const DEFAULT_VERSION_LABEL_ZH_TO_EN: Readonly<Record<string, string>> = {
+  经典版: 'Classic',
+  实验版: 'Experiment',
+  预调版: 'Batch',
+  主版本: 'Main',
+  招牌主版: 'Signature',
+};
+
 /** 根据版本类型推导默认版本标签 */
 export function inferDefaultVersionLabel(
   recipe: Pick<Recipe, 'categoryId' | 'isHomemadeComponent' | 'variantType'>,
   variantType?: RecipeVariantType,
+  locale: ResolvedLocale = 'zh',
 ): string {
   const vt = variantType ?? recipe.variantType ?? inferDefaultVariantType(recipe);
+  if (locale === 'en') {
+    switch (vt) {
+      case 'classic':
+        return 'Classic';
+      case 'experiment':
+        return 'Experiment';
+      case 'batch':
+        return 'Batch';
+      case 'house':
+      default:
+        if (recipe.isHomemadeComponent === true) return 'Main';
+        return recipe.categoryId === 'cat-signature' ? 'Signature' : 'Main';
+    }
+  }
   switch (vt) {
     case 'classic':
       return '经典版';
@@ -55,10 +79,15 @@ export function inferDefaultVersionLabel(
 }
 
 /** 读取展示用版本标签（兼容未迁移的旧数据） */
-export function resolveVersionLabel(recipe: Recipe): string {
+export function resolveVersionLabel(recipe: Recipe, locale: ResolvedLocale = 'zh'): string {
   const trimmed = recipe.versionLabel?.trim();
-  if (trimmed && trimmed.length > 0) return trimmed;
-  return inferDefaultVersionLabel(recipe);
+  if (trimmed && trimmed.length > 0) {
+    if (locale === 'en' && trimmed in DEFAULT_VERSION_LABEL_ZH_TO_EN) {
+      return DEFAULT_VERSION_LABEL_ZH_TO_EN[trimmed]!;
+    }
+    return trimmed;
+  }
+  return inferDefaultVersionLabel(recipe, undefined, locale);
 }
 
 /** 读取展示用版本类型（兼容未迁移的旧数据） */
@@ -334,14 +363,23 @@ export function buildForkedRecipe(
 export function suggestNextVersionLabel(
   familyVariants: readonly Recipe[],
   variantType: RecipeVariantType,
+  locale: ResolvedLocale = 'zh',
 ): string {
-  const used = new Set(familyVariants.map((r) => resolveVersionLabel(r).toLowerCase()));
-  const baseMap: Record<RecipeVariantType, string> = {
-    classic: '经典改版',
-    house: 'House',
-    experiment: '实验',
-    batch: '预调版',
-  };
+  const used = new Set(familyVariants.map((r) => resolveVersionLabel(r, locale).toLowerCase()));
+  const baseMap: Record<RecipeVariantType, string> =
+    locale === 'en'
+      ? {
+          classic: 'Classic Riff',
+          house: 'House',
+          experiment: 'Experiment',
+          batch: 'Batch',
+        }
+      : {
+          classic: '经典改版',
+          house: 'House',
+          experiment: '实验',
+          batch: '预调版',
+        };
   const prefix = baseMap[variantType];
   const initial = variantType === 'house' ? `${prefix} v2` : `${prefix} v1`;
   if (!used.has(initial.toLowerCase())) return initial;

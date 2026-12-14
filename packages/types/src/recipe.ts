@@ -50,6 +50,15 @@ export const TECHNIQUE_DILUTION_ZH: Readonly<Record<Technique, string>> = {
   custom: '由你指定',
 };
 
+export const TECHNIQUE_DILUTION_EN: Readonly<Record<Technique, string>> = {
+  shaken: '0.28 (Shaken, standard ice)',
+  stirred: '0.22 (Stirred)',
+  built: '0.15 (Built / Carbonated)',
+  carbonated: '0.15 (Built / Carbonated)',
+  blended: '0.35 (Blended, non-standard)',
+  custom: 'Custom',
+};
+
 /** 配方中的一行原料 */
 export interface RecipeLine {
   /** 指向 Ingredient.id */
@@ -118,6 +127,19 @@ export const MODERN_TECHNIQUE_LABELS_ZH: Readonly<Record<ModernTechniqueType, st
   infusion: '浸泡萃取 Infusion',
   syrup: '熬制糖浆 Syrup',
   other: '其他工艺',
+};
+
+export const MODERN_TECHNIQUE_LABELS_EN: Readonly<Record<ModernTechniqueType, string>> = {
+  clarification_agar: 'Agar Clarification',
+  clarification_milk: 'Milk Wash',
+  fat_wash: 'Fat Wash',
+  sous_vide: 'Sous Vide',
+  n2o_rapid_infusion: 'N₂O Rapid Infusion',
+  wood_smoke: 'Wood Smoke',
+  centrifuge: 'Centrifuge Clarification',
+  infusion: 'Infusion',
+  syrup: 'Syrup Prep',
+  other: 'Other Process',
 };
 
 /** 配方版本定位类型（阶段二多版本一等公民契约） */

@@ -9,6 +9,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import type { PhysicsAccuracyProfile } from '@liquid/types';
+import { useTr } from '../i18n';
 import { cx, Mono } from './liquid';
 
 export function PhysicsAccuracyBanner({
@@ -20,6 +21,7 @@ export function PhysicsAccuracyBanner({
   compact?: boolean;
   testID?: string;
 }): React.JSX.Element {
+  const tr = useTr();
   const hasCaution = profile.warnings.some((w) => w.severity === 'caution');
   const hasInfo = profile.warnings.length > 0;
 
@@ -82,10 +84,10 @@ export function PhysicsAccuracyBanner({
               Brix ±{profile.errorBand.brixMarginPct}°Bx
             </Mono>
             <Mono className="text-[10px] text-muted">
-              体积 ±{profile.errorBand.volumeMarginPct}%
+              {tr('体积', 'Vol')} ±{profile.errorBand.volumeMarginPct}%
             </Mono>
             <Mono className="text-[10px] text-muted">
-              质量 ±{profile.errorBand.weightMarginPct}%
+              {tr('质量', 'Mass')} ±{profile.errorBand.weightMarginPct}%
             </Mono>
           </View>
 
@@ -103,7 +105,10 @@ export function PhysicsAccuracyBanner({
                 {w.title}
               </Text>
               <Text className="text-[11px] leading-4 text-soft">{w.message}</Text>
-              <Text className="text-[10px] leading-4 text-muted">建议：{w.advice}</Text>
+              <Text className="text-[10px] leading-4 text-muted">
+                {tr('建议：', 'Tip: ')}
+                {w.advice}
+              </Text>
             </View>
           ))}
         </View>

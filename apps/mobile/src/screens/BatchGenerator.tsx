@@ -23,7 +23,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import type { BatchTarget, PrepSheet, WaterHandling } from '@liquid/types';
+import type { BatchTarget, PrepSheet, ResolvedLocale, WaterHandling } from '@liquid/types';
 import { formatPrepSheetCsv, YIELD_LOSS_PRESETS } from '@liquid/core';
 import { useLiquidStore, usePrepSheet } from '@liquid/state';
 import { saveBackupToDownloads, triggerHaptic, useKeepScreenOn } from '../native/barNative';
@@ -42,6 +42,8 @@ import {
   useGlow,
 } from '../ui/liquid';
 import { useThemeColors } from '../theme/ThemeProvider';
+import { getIngredientName, useI18n } from '../i18n';
+import { splitBilingualRecipeName } from '../utils/recipeDisplay';
 
 type TargetMode = 'servings' | 'volume' | 'bottle';
 
@@ -50,11 +52,11 @@ const VOLUME_PRESETS = [1000, 2500, 5000, 10000] as const;
 const BOTTLE_COUNT_PRESETS = [1, 2, 3, 5] as const;
 const BOTTLE_SIZE_PRESETS = [700, 750, 1000] as const;
 
-const LOSS_PRESETS: { label: string; value: number; hint: string }[] = [
-  { label: '无损耗', value: YIELD_LOSS_PRESETS.none, hint: '直接混合' },
-  { label: '离心 5%', value: YIELD_LOSS_PRESETS.centrifuge, hint: '离心澄清' },
-  { label: '硅藻土 8%', value: YIELD_LOSS_PRESETS.supercel, hint: '过滤澄清' },
-  { label: '奶洗 15%', value: YIELD_LOSS_PRESETS.milkWash, hint: '牛奶澄清' },
+const LOSS_PRESETS: { labelZh: string; labelEn: string; value: number; hintZh: string; hintEn: string }[] = [
+  { labelZh: '无损耗', labelEn: 'No loss', value: YIELD_LOSS_PRESETS.none, hintZh: '直接混合', hintEn: 'Direct mix' },
+  { labelZh: '离心 5%', labelEn: 'Centrifuge 5%', value: YIELD_LOSS_PRESETS.centrifuge, hintZh: '离心澄清', hintEn: 'Centrifugal' },
+  { labelZh: '硅藻土 8%', labelEn: 'Supercel 8%', value: YIELD_LOSS_PRESETS.supercel, hintZh: '过滤澄清', hintEn: 'Filtration' },
+  { labelZh: '奶洗 15%', labelEn: 'Milk Wash 15%', value: YIELD_LOSS_PRESETS.milkWash, hintZh: '牛奶澄清', hintEn: 'Clarified' },
 ];
 
 function formatTime(iso: string): string {
@@ -75,18 +77,32 @@ function batchCode(id: string): string {
 }
 
 /** 把小票内容拼成纯文本，分享出去能直接贴到群里 */
-function buildReceiptText(sheet: PrepSheet): string {
+function buildReceiptText(sheet: PrepSheet, locale: ResolvedLocale = 'zh'): string {
+  const displayName = splitBilingualRecipeName(sheet.meta.recipeName, locale).primary;
+  const isEn = locale === 'en';
   const head = [
-    `${sheet.meta.recipeName} · ${sheet.meta.targetDescription}`,
-    `${sheet.meta.waterHandling === 'premixed' ? '含融水' : '无水浓缩'} · 投料倍率 ×${sheet.meta.scaleFactor.toFixed(3)} · 生成 ${formatTime(sheet.meta.generatedAt)}`,
+    `${displayName} · ${sheet.meta.targetDescription}`,
+    isEn
+      ? `${sheet.meta.waterHandling === 'premixed' ? 'Pre-diluted' : 'Concentrate'} · Scale ×${sheet.meta.scaleFactor.toFixed(3)} · ${formatTime(sheet.meta.generatedAt)}`
+      : `${sheet.meta.waterHandling === 'premixed' ? '含融水' : '无水浓缩'} · 投料倍率 ×${sheet.meta.scaleFactor.toFixed(3)} · 生成 ${formatTime(sheet.meta.generatedAt)}`,
     '————————————————',
   ];
   const body = sheet.lines.map((l) => `☐ ${l.name}   ${l.weighG.toFixed(0)} g`);
   const tail = [
     '————————————————',
-    `原料总重 ${sheet.totalIngredientG.toFixed(0)} g`,
-    ...(sheet.dilutionWaterG > 0 ? [`稀释水 ${sheet.dilutionWaterG.toFixed(0)} g`] : []),
-    `备料总重 ${sheet.totalBatchWeightG.toFixed(0)} g`,
+    isEn
+      ? `Ingredients ${sheet.totalIngredientG.toFixed(0)} g`
+      : `原料总重 ${sheet.totalIngredientG.toFixed(0)} g`,
+    ...(sheet.dilutionWaterG > 0
+      ? [
+          isEn
+            ? `Dilution Water ${sheet.dilutionWaterG.toFixed(0)} g`
+            : `稀释水 ${sheet.dilutionWaterG.toFixed(0)} g`,
+        ]
+      : []),
+    isEn
+      ? `Total Batch Weight ${sheet.totalBatchWeightG.toFixed(0)} g`
+      : `备料总重 ${sheet.totalBatchWeightG.toFixed(0)} g`,
   ];
   return [...head, ...body, ...tail].join('\n');
 }
@@ -101,6 +117,7 @@ export function BatchGenerator({
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 } = {}): React.JSX.Element {
   const c = useThemeColors();
+  const { locale, isEn, tr } = useI18n();
   const glow = useGlow();
   const draft = useLiquidStore((s) => s.draft);
   const ingredients = useLiquidStore((s) => s.ingredients);
@@ -125,14 +142,14 @@ export function BatchGenerator({
       const ing = ingredientMap.get(line.ingredientId);
       list.push({
         ingredientId: line.ingredientId,
-        name: ing?.name ?? line.ingredientId,
+        name: ing ? getIngredientName(ing, locale) : line.ingredientId,
         abv: ing?.abv ?? 0,
         packSizeMl: ing?.packSizeMl ?? 700,
       });
     }
     // 核心基酒（最高酒精度）排在首位
     return list.sort((a, b) => b.abv - a.abv);
-  }, [draft, ingredientMap]);
+  }, [draft, ingredientMap, locale]);
 
   const [mode, setMode] = useState<TargetMode>('servings');
   const [servings, setServings] = useState(25);
@@ -190,6 +207,7 @@ export function BatchGenerator({
     yieldLossRate: lossRate,
     waterHandling,
     ...(isCustomTechnique ? { overrideDilution } : {}),
+    locale,
   });
 
   const checkedCount = sheet ? sheet.lines.filter((l) => checked[l.ingredientId]).length : 0;
@@ -202,12 +220,14 @@ export function BatchGenerator({
         return false;
       }
       Alert.alert(
-        '称重核对进行中',
-        `当前已勾选 ${checkedCount} 项原料，离开将清空本轮称重进度，确定离开吗？`,
+        tr('称重核对进行中', 'Weighing In Progress'),
+        isEn
+          ? `${checkedCount} ingredient(s) checked off. Leaving will clear your current checklist. Leave anyway?`
+          : `当前已勾选 ${checkedCount} 项原料，离开将清空本轮称重进度，确定离开吗？`,
         [
-          { text: '继续称重', style: 'cancel' },
+          { text: tr('继续称重', 'Keep Weighing'), style: 'cancel' },
           {
-            text: '确认离开',
+            text: tr('确认离开', 'Leave'),
             style: 'destructive',
             onPress: () => {
               setChecked({});
@@ -218,7 +238,7 @@ export function BatchGenerator({
       );
       return true;
     },
-    [checkedCount],
+    [checkedCount, isEn, tr],
   );
 
   useEffect(() => {
@@ -238,7 +258,11 @@ export function BatchGenerator({
         {backLabel !== undefined && onBack !== undefined ? (
           <BackBar label={backLabel} onBack={onBack} />
         ) : null}
-        <ScreenEmpty title="先选一个配方" hint="备料单需要一个基础配方才能放大。" icon="⊞" />
+        <ScreenEmpty
+          title={tr('先选一个配方', 'Select a Recipe First')}
+          hint={tr('备料单需要一个基础配方才能放大。', 'A base recipe is required to generate a pre-batch sheet.')}
+          icon="⊞"
+        />
       </View>
     );
   }
@@ -256,22 +280,36 @@ export function BatchGenerator({
     });
   };
 
+  const draftDisplayName = splitBilingualRecipeName(draft.name, locale).primary;
+
   const handleExportCsv = async (): Promise<void> => {
     if (!sheet) return;
-    const csv = formatPrepSheetCsv(sheet);
-    const safeName = sheet.meta.recipeName.replace(/[\\/:*?"<>|\s]+/g, '-');
+    const csv = formatPrepSheetCsv(sheet, locale);
+    const displayName = splitBilingualRecipeName(sheet.meta.recipeName, locale).primary;
+    const safeName = displayName.replace(/[\\/:*?"<>|\s]+/g, '-');
     const filename = `prebatch-${safeName}-${new Date().toISOString().slice(0, 10)}.csv`;
     const res = await saveBackupToDownloads(filename, csv, 'text/csv');
     if (res.savedPath) {
       triggerHaptic('step_done');
-      setShareNote(`已导出 CSV 至 ${res.savedPath}`);
+      setShareNote(
+        isEn ? `Exported CSV to ${res.savedPath}` : `已导出 CSV 至 ${res.savedPath}`,
+      );
       return;
     }
     try {
-      await Share.share({ message: csv, title: `${sheet.meta.recipeName} 备料单 CSV` });
-      setShareNote('已打开系统分享导出 CSV');
+      await Share.share({
+        message: csv,
+        title: isEn ? `${displayName} Prep Sheet CSV` : `${displayName} 备料单 CSV`,
+      });
+      setShareNote(tr('已打开系统分享导出 CSV', 'Opened system share sheet for CSV'));
     } catch {
-      setShareNote(res.error ? `导出失败：${res.error}` : '当前环境不支持 CSV 导出');
+      setShareNote(
+        res.error
+          ? isEn
+            ? `Export failed: ${res.error}`
+            : `导出失败：${res.error}`
+          : tr('当前环境不支持 CSV 导出', 'CSV export is unavailable in this environment'),
+      );
     }
   };
 
@@ -289,27 +327,31 @@ export function BatchGenerator({
       sheet,
       createdAt: new Date().toISOString(),
     });
-    setShareNote('已存入历史记录');
+    setShareNote(tr('已存入历史记录', 'Saved to batch history'));
   };
 
   const handleShare = async (): Promise<void> => {
     if (!sheet) return;
-    const message = buildReceiptText(sheet);
+    const displayName = splitBilingualRecipeName(sheet.meta.recipeName, locale).primary;
+    const message = buildReceiptText(sheet, locale);
     try {
-      await Share.share({ message, title: `${sheet.meta.recipeName} 备料单` });
-      setShareNote('已打开系统分享');
+      await Share.share({
+        message,
+        title: isEn ? `${displayName} Prep Sheet` : `${displayName} 备料单`,
+      });
+      setShareNote(tr('已打开系统分享', 'Opened system share sheet'));
     } catch {
       // Web / 部分模拟器没有系统分享，退回剪贴板
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         try {
           await navigator.clipboard.writeText(message);
-          setShareNote('已复制备料单到剪贴板');
+          setShareNote(tr('已复制备料单到剪贴板', 'Copied prep sheet to clipboard'));
           return;
         } catch {
           // fallthrough
         }
       }
-      setShareNote('当前环境不支持分享');
+      setShareNote(tr('当前环境不支持分享', 'Sharing is not supported in this environment'));
     }
   };
 
@@ -330,44 +372,59 @@ export function BatchGenerator({
       {backLabel !== undefined && onBack !== undefined ? (
         <BackBar
           label={backLabel}
-          title={draft.name}
+          title={draftDisplayName}
           onBack={() => void confirmLeaveIfWeighing(onBack)}
         />
       ) : null}
 
       {/* 标题 */}
       <View className="gap-1.5">
-        <Eyebrow>Pre-batch Station · 屏幕常亮已启用</Eyebrow>
-        <Text className="text-[28px] font-bold tracking-tight text-ink">称重备料单</Text>
+        <Eyebrow>{tr('Pre-batch Station · 屏幕常亮已启用', 'Pre-batch Station · Keep Awake On')}</Eyebrow>
+        <Text className="text-[28px] font-bold tracking-tight text-ink">
+          {tr('称重备料单', 'Pre-batch Sheet')}
+        </Text>
         <View className="mt-1 flex-row flex-wrap items-center gap-2">
-          <MetaChip>{draft.name}</MetaChip>
-          <MetaChip>{waterHandling === 'premixed' ? 'A · 含融水' : 'B · 无水浓缩'}</MetaChip>
-          {sheet ? <MetaChip>倍率 ×{sheet.meta.scaleFactor.toFixed(3)}</MetaChip> : null}
+          <MetaChip>{draftDisplayName}</MetaChip>
+          <MetaChip>
+            {waterHandling === 'premixed'
+              ? tr('A · 含融水', 'A · Pre-diluted')
+              : tr('B · 无水浓缩', 'B · Concentrate')}
+          </MetaChip>
+          {sheet ? (
+            <MetaChip>
+              {isEn
+                ? `Scale ×${sheet.meta.scaleFactor.toFixed(3)}`
+                : `倍率 ×${sheet.meta.scaleFactor.toFixed(3)}`}
+            </MetaChip>
+          ) : null}
         </View>
       </View>
 
       {/* 目标设定 */}
       <GlassCard className="gap-4">
         <View className="gap-1">
-          <Eyebrow>目标产量</Eyebrow>
+          <Eyebrow>{tr('目标产量', 'Target Yield')}</Eyebrow>
           <Text className="text-[11px] leading-5 text-muted">
-            支持按杯数、按总容量（ml）或按核心基酒整瓶数量（700/750ml 零剩酒）反推。
+            {tr(
+              '支持按杯数、按总容量（ml）或按核心基酒整瓶数量（700/750ml 零剩酒）反推。',
+              'Scale by servings, total volume (ml), or whole bottles of base spirit (700/750ml zero waste).',
+            )}
           </Text>
         </View>
 
         <View className="flex-row gap-2">
           <ModeButton
-            label="按杯数"
+            label={tr('按杯数', 'Servings')}
             active={mode === 'servings'}
             onPress={() => setMode('servings')}
           />
           <ModeButton
-            label="按容量"
+            label={tr('按容量', 'Volume')}
             active={mode === 'volume'}
             onPress={() => setMode('volume')}
           />
           <ModeButton
-            label="按整瓶"
+            label={tr('按整瓶', 'Bottles')}
             active={mode === 'bottle'}
             onPress={() => setMode('bottle')}
           />
@@ -379,20 +436,20 @@ export function BatchGenerator({
               {SERVING_PRESETS.map((n) => (
                 <Pill
                   key={n}
-                  label={`${n} 杯`}
+                  label={isEn ? `${n} srv` : `${n} 杯`}
                   active={servings === n}
                   onPress={() => setServings(n)}
                 />
               ))}
             </View>
             <NumericField
-              label="自定义目标杯数"
+              label={tr('自定义目标杯数', 'Custom Servings')}
               value={servings}
               onChange={(v) => setServings(Math.max(1, Math.round(v)))}
               min={1}
               max={5000}
               step={1}
-              unit="杯"
+              unit={tr('杯', 'srv')}
               testID="batch-custom-servings"
             />
           </>
@@ -409,7 +466,7 @@ export function BatchGenerator({
               ))}
             </View>
             <NumericField
-              label="自定义目标容量"
+              label={tr('自定义目标容量', 'Custom Volume')}
               value={volumeMl}
               onChange={(v) => setVolumeMl(Math.max(50, Math.round(v)))}
               min={50}
@@ -424,7 +481,7 @@ export function BatchGenerator({
             {bottleCandidates.length > 0 ? (
               <View className="gap-2">
                 <Text className="text-[10px] font-semibold uppercase tracking-[1.6px] text-dim">
-                  锚定核心基酒
+                  {tr('锚定核心基酒', 'Anchor Spirit')}
                 </Text>
                 <View className="flex-row flex-wrap gap-2">
                   {bottleCandidates.map((cand) => (
@@ -444,7 +501,7 @@ export function BatchGenerator({
 
             <View className="gap-2">
               <Text className="text-[10px] font-semibold uppercase tracking-[1.6px] text-dim">
-                整瓶规格
+                {tr('整瓶规格', 'Bottle Size')}
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {BOTTLE_SIZE_PRESETS.map((sz) => (
@@ -460,13 +517,13 @@ export function BatchGenerator({
 
             <View className="gap-2">
               <Text className="text-[10px] font-semibold uppercase tracking-[1.6px] text-dim">
-                整瓶数量
+                {tr('整瓶数量', 'Bottle Count')}
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 {BOTTLE_COUNT_PRESETS.map((n) => (
                   <Pill
                     key={n}
-                    label={`${n} 瓶`}
+                    label={isEn ? `${n} btl` : `${n} 瓶`}
                     active={bottleCount === n}
                     onPress={() => setBottleCount(n)}
                   />
@@ -475,26 +532,30 @@ export function BatchGenerator({
             </View>
 
             <NumericField
-              label="自定义整瓶数量"
+              label={tr('自定义整瓶数量', 'Custom Bottles')}
               value={bottleCount}
               onChange={(v) => setBottleCount(Math.max(0.5, v))}
               min={0.5}
               max={50}
               step={1}
-              unit="瓶"
+              unit={tr('瓶', 'btl')}
               testID="batch-custom-bottles"
             />
           </View>
         )}
 
         <View className="flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.03] px-3 py-2.5">
-          <Text className="text-[10px] text-muted">当前目标</Text>
+          <Text className="text-[10px] text-muted">{tr('当前目标', 'Target')}</Text>
           <Mono className="text-[13px] font-semibold text-accent">
             {mode === 'servings'
-              ? `${servings} 杯`
+              ? isEn
+                ? `${servings} servings`
+                : `${servings} 杯`
               : mode === 'volume'
                 ? `${volumeMl} ml`
-                : `${bottleCount} 瓶 × ${bottleSizeMl} ml`}
+                : isEn
+                  ? `${bottleCount} × ${bottleSizeMl} ml`
+                  : `${bottleCount} 瓶 × ${bottleSizeMl} ml`}
           </Mono>
         </View>
       </GlassCard>
@@ -502,18 +563,21 @@ export function BatchGenerator({
       {/* 损耗 + 水份处理 */}
       <GlassCard className="gap-4">
         <View className="gap-1">
-          <Eyebrow>工艺损耗率</Eyebrow>
+          <Eyebrow>{tr('工艺损耗率', 'Yield Loss Rate')}</Eyebrow>
           <Text className="text-[11px] leading-5 text-muted">
-            澄清 / 过滤会带走一部分液体，投料必须按 1/(1−损耗) 放大。
+            {tr(
+              '澄清 / 过滤会带走一部分液体，投料必须按 1/(1−损耗) 放大。',
+              'Clarification and filtration retain liquid; inputs scale up by 1 / (1 − loss).',
+            )}
           </Text>
         </View>
 
         <View className="flex-row flex-wrap gap-2">
           {LOSS_PRESETS.map((p) => (
             <Pill
-              key={p.label}
-              label={p.label}
-              hint={p.hint}
+              key={p.value}
+              label={isEn ? p.labelEn : p.labelZh}
+              hint={isEn ? p.hintEn : p.hintZh}
               active={Math.abs(lossRate - p.value) < 1e-6}
               onPress={() => setLossRate(p.value)}
             />
@@ -522,30 +586,40 @@ export function BatchGenerator({
 
         {sheet ? (
           <Text className="text-[10px] leading-4 text-dim">
-            投料倍率 ×{sheet.meta.scaleFactor.toFixed(3)} —— 本批料会比成品多{' '}
-            {((sheet.meta.scaleFactor - 1) * 100).toFixed(1)}%
+            {isEn
+              ? `Scale ×${sheet.meta.scaleFactor.toFixed(3)} — batch inputs are ${((sheet.meta.scaleFactor - 1) * 100).toFixed(1)}% above net yield`
+              : `投料倍率 ×${sheet.meta.scaleFactor.toFixed(3)} —— 本批料会比成品多 ${((sheet.meta.scaleFactor - 1) * 100).toFixed(1)}%`}
           </Text>
         ) : null}
 
         <DashedLine />
 
         <View className="gap-1">
-          <Eyebrow>水份处理</Eyebrow>
+          <Eyebrow>{tr('水份处理', 'Water Handling')}</Eyebrow>
           <Text className="text-[11px] leading-5 text-muted">
-            选错会毁掉一整桶，所以做成大按钮，并且把两种做法的后果写清楚。
+            {tr(
+              '选错会毁掉一整桶，所以做成大按钮，并且把两种做法的后果写清楚。',
+              'Choose carefully — pre-diluted batches pour straight from cold storage; concentrates require ice dilution to order.',
+            )}
           </Text>
         </View>
 
         <View className="gap-2">
           <WaterOption
-            title="A · 全预制（含融水）"
-            desc="稀释水直接计入备料单，出杯时冷藏直倒。"
+            title={tr('A · 全预制（含融水）', 'A · Pre-diluted (Water Included)')}
+            desc={tr(
+              '稀释水直接计入备料单，出杯时冷藏直倒。',
+              'Dilution water is weighed into the batch for chilled straight pours.',
+            )}
             active={waterHandling === 'premixed'}
             onPress={() => setWaterHandling('premixed')}
           />
           <WaterOption
-            title="B · 无水浓缩"
-            desc="不加水，出品时现场摇酒 / 加冰补足融水。"
+            title={tr('B · 无水浓缩', 'B · Concentrate (No Water)')}
+            desc={tr(
+              '不加水，出品时现场摇酒 / 加冰补足融水。',
+              'Omit water; shake or stir with ice to order at service.',
+            )}
             active={waterHandling === 'concentrate'}
             onPress={() => setWaterHandling('concentrate')}
           />
@@ -556,24 +630,28 @@ export function BatchGenerator({
       {isCustomTechnique ? (
         <GlassCard className="gap-4">
           <View className="gap-1">
-            <Eyebrow>自定义融水率</Eyebrow>
+            <Eyebrow>{tr('自定义融水率', 'Custom Dilution Rate')}</Eyebrow>
             <Text className="text-[11px] leading-5 text-muted">
-              这个配方用的是「自定义」技法，放大前必须指定融水率 —— 它同时决定成品的 ABV
-              和要补多少稀释水。
+              {tr(
+                '这个配方用的是「自定义」技法，放大前必须指定融水率 —— 它同时决定成品的 ABV 和要补多少稀释水。',
+                'This recipe uses a Custom technique. Set the dilution rate before batching — it determines finished ABV and dilution water.',
+              )}
             </Text>
           </View>
           <NumericField
-            label="融水率 D（%）"
+            label={tr('融水率 D（%）', 'Dilution D (%)')}
             value={Number.parseFloat((overrideDilution * 100).toFixed(2))}
             onChange={(percent) => setOverrideDilution(percent / 100)}
             min={0}
             max={60}
             step={1}
             unit="%"
-            hint="例如 28 表示 D = 0.28"
+            hint={tr('例如 28 表示 D = 0.28', 'e.g. 28 equals D = 0.28')}
             testID="batch-custom-dilution"
           />
-          <Mono className="text-[11px] text-balanced">当前 D = {overrideDilution.toFixed(4)}</Mono>
+          <Mono className="text-[11px] text-balanced">
+            {isEn ? `Current D = ${overrideDilution.toFixed(4)}` : `当前 D = ${overrideDilution.toFixed(4)}`}
+          </Mono>
         </GlassCard>
       ) : null}
 
@@ -592,9 +670,9 @@ export function BatchGenerator({
           <View className="gap-4 p-5">
             <View className="flex-row items-start justify-between gap-3">
               <View className="flex-1 gap-1">
-                <Eyebrow>Prep Receipt · 称重单</Eyebrow>
+                <Eyebrow>{tr('Prep Receipt · 称重单', 'Prep Receipt · Weigh Sheet')}</Eyebrow>
                 <Text className="text-[18px] font-bold text-ink">
-                  {sheet.meta.recipeName}
+                  {splitBilingualRecipeName(sheet.meta.recipeName, locale).primary}
                 </Text>
               </View>
               <View
@@ -612,7 +690,11 @@ export function BatchGenerator({
                     allChecked ? 'text-balanced' : 'text-muted',
                   )}
                 >
-                  {allChecked ? '已配齐' : `${checkedCount}/${sheet.lines.length} 已备`}
+                  {allChecked
+                    ? tr('已配齐', 'Complete')
+                    : isEn
+                      ? `${checkedCount}/${sheet.lines.length} weighed`
+                      : `${checkedCount}/${sheet.lines.length} 已备`}
                 </Text>
               </View>
             </View>
@@ -620,7 +702,9 @@ export function BatchGenerator({
             <View className="gap-1">
               <Text className="text-[11px] leading-5 text-muted">
                 {sheet.meta.targetDescription} ·{' '}
-                {sheet.meta.waterHandling === 'premixed' ? '含融水' : '无水浓缩'}
+                {sheet.meta.waterHandling === 'premixed'
+                  ? tr('含融水', 'Pre-diluted')
+                  : tr('无水浓缩', 'Concentrate')}
               </Text>
               <View className="flex-row items-center justify-between">
                 <Mono className="text-[10px] uppercase tracking-[1.2px] text-dim">
@@ -640,7 +724,7 @@ export function BatchGenerator({
               <PrepCheckRow
                 key={line.ingredientId}
                 name={line.name}
-                sub={`${line.scaledMl.toFixed(1)} ml × ρ ${line.density}${line.isWater ? ' · 饮用水' : ''}`}
+                sub={`${line.scaledMl.toFixed(1)} ml × ρ ${line.density}${line.isWater ? tr(' · 饮用水', ' · Drinking water') : ''}`}
                 weighG={line.weighG}
                 isWater={line.isWater}
                 checked={!!checked[line.ingredientId]}
@@ -654,20 +738,28 @@ export function BatchGenerator({
 
           <View className="gap-3 p-5">
             <View className="gap-1">
-              <TotalLine label="原料总重" value={`${sheet.totalIngredientG.toFixed(0)} g`} />
+              <TotalLine
+                label={tr('原料总重', 'Ingredients Weight')}
+                value={`${sheet.totalIngredientG.toFixed(0)} g`}
+              />
               {sheet.dilutionWaterG > 0 ? (
-                <TotalLine label="稀释水" value={`${sheet.dilutionWaterG.toFixed(0)} g`} />
+                <TotalLine
+                  label={tr('稀释水', 'Dilution Water')}
+                  value={`${sheet.dilutionWaterG.toFixed(0)} g`}
+                />
               ) : null}
             </View>
 
             <View className="mt-1 flex-row items-end justify-between border-t border-veil/10 pt-3">
               <View className="gap-0.5">
                 <Text className="text-[11px] font-semibold uppercase tracking-[1.4px] text-muted">
-                  备料总重
+                  {tr('备料总重', 'Total Batch Weight')}
                 </Text>
-                <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">
-                  Total batch weight
-                </Text>
+                {!isEn ? (
+                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">
+                    Total batch weight
+                  </Text>
+                ) : null}
               </View>
               <View className="flex-row items-baseline gap-1">
                 <Mono className="font-mono text-[36px] font-bold tracking-tight text-accent">
@@ -678,7 +770,10 @@ export function BatchGenerator({
             </View>
 
             <Text className="text-[10px] leading-4 text-dim">
-              按行称重：勾掉一行，秤归零，再下一行。生成的单子可直接打印或分享。
+              {tr(
+                '按行称重：勾掉一行，秤归零，再下一行。生成的单子可直接打印或分享。',
+                'Weigh line by line: check off each item, tare the scale, then pour the next.',
+              )}
             </Text>
           </View>
         </View>
@@ -687,17 +782,20 @@ export function BatchGenerator({
       {/* 成品指标 */}
       {sheet ? (
         <GlassCard className="gap-3">
-          <Eyebrow>成品指标</Eyebrow>
+          <Eyebrow>{tr('成品指标', 'Finished Spec')}</Eyebrow>
           <View className="flex-row gap-2">
             <StatBox label="ABV" value={`${sheet.finishedAbv.toFixed(2)}%`} accent />
             <StatBox label="Brix" value={`${sheet.finishedBrix.toFixed(2)}%`} />
           </View>
           <View className="flex-row gap-2">
             <StatBox label="TA" value={`${sheet.finishedTa.toFixed(3)}%`} />
-            <StatBox label="预计出杯" value={`${sheet.yieldServings.toFixed(1)} 杯`} />
+            <StatBox
+              label={tr('预计出杯', 'Est. Yield')}
+              value={isEn ? `${sheet.yieldServings.toFixed(1)} srv` : `${sheet.yieldServings.toFixed(1)} 杯`}
+            />
           </View>
           <View className="flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.03] px-3 py-2">
-            <Text className="text-[10px] text-muted">单杯体积</Text>
+            <Text className="text-[10px] text-muted">{tr('单杯体积', 'Serving Volume')}</Text>
             <Mono className="text-[12px] font-semibold text-ink">
               {sheet.meta.servingVolumeMl.toFixed(0)} ml
             </Mono>
@@ -714,7 +812,7 @@ export function BatchGenerator({
       {/* SOP */}
       {sheet ? (
         <GlassCard className="gap-3">
-          <Eyebrow>操作步骤</Eyebrow>
+          <Eyebrow>{tr('操作步骤', 'Procedure')}</Eyebrow>
           {sheet.instructions.map((step, i) => (
             <View key={i} className="flex-row gap-3">
               <View className="h-6 w-6 items-center justify-center rounded-lg border border-accent/30 bg-accent/10">
@@ -736,7 +834,9 @@ export function BatchGenerator({
             accessibilityRole="button"
             className="h-[52px] items-center justify-center rounded-2xl bg-accent"
           >
-            <Text className="text-[15px] font-bold text-on-accent">分享备料单</Text>
+            <Text className="text-[15px] font-bold text-on-accent">
+              {tr('分享备料单', 'Share Prep Sheet')}
+            </Text>
           </PressableRow>
         </View>
 
@@ -746,7 +846,7 @@ export function BatchGenerator({
           className="h-12 items-center justify-center rounded-2xl border border-balanced/40 bg-balanced/[0.10]"
         >
           <Text className="text-[13px] font-semibold text-balanced">
-            ↓ 导出 CSV 至 Downloads/LiquidEngine
+            {tr('↓ 导出 CSV 至 Downloads/LiquidEngine', '↓ Export CSV to Downloads/LiquidEngine')}
           </Text>
         </PressableRow>
 
@@ -755,7 +855,9 @@ export function BatchGenerator({
             onPress={handleSaveHistory}
             className="h-12 flex-1 items-center justify-center rounded-2xl border border-veil/10 bg-veil/[0.03]"
           >
-            <Text className="text-[12px] font-semibold text-muted">存档到历史</Text>
+            <Text className="text-[12px] font-semibold text-muted">
+              {tr('存档到历史', 'Save to History')}
+            </Text>
           </PressableRow>
           <PressableRow
             onPress={() => {
@@ -764,7 +866,9 @@ export function BatchGenerator({
             }}
             className="h-12 flex-1 items-center justify-center rounded-2xl border border-veil/10 bg-veil/[0.03]"
           >
-            <Text className="text-[12px] font-semibold text-muted">重置勾选</Text>
+            <Text className="text-[12px] font-semibold text-muted">
+              {tr('重置勾选', 'Reset Checks')}
+            </Text>
           </PressableRow>
         </View>
 
@@ -780,9 +884,13 @@ export function BatchGenerator({
             onPress={() => setShowHistory((v) => !v)}
             className="flex-row items-center justify-between"
           >
-            <Eyebrow>最近备料存档 · {history.length} 条</Eyebrow>
+            <Eyebrow>
+              {isEn
+                ? `Recent Batches · ${history.length}`
+                : `最近备料存档 · ${history.length} 条`}
+            </Eyebrow>
             <Text className="text-[11px] font-semibold text-accent">
-              {showHistory ? '收起' : '展开查看'}
+              {showHistory ? tr('收起', 'Hide') : tr('展开查看', 'Expand')}
             </Text>
           </PressableRow>
           {showHistory ? (
@@ -794,7 +902,7 @@ export function BatchGenerator({
                 >
                   <View className="flex-1 gap-0.5">
                     <Text className="text-[12px] font-semibold text-ink" numberOfLines={1}>
-                      {item.recipeName}
+                      {splitBilingualRecipeName(item.recipeName, locale).primary}
                     </Text>
                     <Text className="text-[10px] text-dim">
                       {item.sheet.meta.targetDescription} · {formatTime(item.createdAt)}
@@ -926,13 +1034,18 @@ function PrepCheckRow({
   onToggle: () => void;
   testID?: string;
 }): React.JSX.Element {
+  const { isEn } = useI18n();
   return (
     <PressableRow
       onPress={onToggle}
       testID={testID}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
-      accessibilityLabel={`${name}，称重 ${weighG.toFixed(0)} 克`}
+      accessibilityLabel={
+        isEn
+          ? `${name}, weigh ${weighG.toFixed(0)} g`
+          : `${name}，称重 ${weighG.toFixed(0)} 克`
+      }
       className={cx(
         'min-h-[56px] flex-row items-center gap-3 border-b border-veil/5 py-3',
         checked && 'opacity-50',

@@ -13,7 +13,7 @@
  * 用 `waterHandling: 'concentrate'` —— 此时目标就是浓缩液本身。
  */
 
-import type { Ingredient, IngredientIndex, Recipe, WaterHandling } from '@liquid/types';
+import type { Ingredient, IngredientIndex, Recipe, ResolvedLocale, WaterHandling } from '@liquid/types';
 import { applyDilution, resolveDilutionRate } from '../physics/dilution';
 import { computeAbv, computeEthanolWaterContraction } from '../physics/abv';
 import { computeBrix, computeTa } from '../physics/concentration';
@@ -33,6 +33,8 @@ export interface ScaleOptions {
   waterHandling?: WaterHandling;
   /** 覆盖稀释率（例如改用小冰块摇） */
   overrideDilution?: number;
+  /** 输出语言，默认 'zh' */
+  locale?: ResolvedLocale;
 }
 
 /** 放大后的中间量 */
@@ -87,7 +89,9 @@ export function scaleRecipe(
     yieldLossRate = 0,
     waterHandling = 'premixed',
     overrideDilution,
+    locale = 'zh',
   } = options;
+  const isEn = locale === 'en';
 
   if (!Number.isFinite(servings) || servings <= 0) {
     throw new RangeError(`servings 必须为正数，收到 ${servings}`);
@@ -102,7 +106,7 @@ export function scaleRecipe(
   });
 
   // 先按单杯算一遍，拿到基准体积 / 浓度
-  const base = calculateRecipe(recipe, index, { overrideRate: overrideDilution });
+  const base = calculateRecipe(recipe, index, { overrideRate: overrideDilution, locale });
   const perServingWaterMl = base.liquid.dilutionWaterMl;
 
   /**
@@ -125,7 +129,7 @@ export function scaleRecipe(
     const scaledG = scaledMl * ing.density;
     amounts.push({
       ingredientId: ing.id,
-      name: ing.name,
+      name: isEn ? (ing.nameEn?.trim() || ing.name) : ing.name,
       category: ing.category,
       perServingMl: line.volumeMl,
       scaledMl: round(scaledMl, 2),
@@ -148,7 +152,7 @@ export function scaleRecipe(
   if (waterHandling === 'premixed' && dilutionWaterG > 0) {
     amounts.push({
       ingredientId: '__dilution_water__',
-      name: '稀释水（预融水）',
+      name: isEn ? 'Dilution Water (Pre-diluted)' : '稀释水（预融水）',
       category: 'water',
       perServingMl: round(perServingWaterMl, 2),
       scaledMl: round(perServingWaterMl * servings * scaleFactor, 2),
@@ -156,7 +160,9 @@ export function scaleRecipe(
       weighG: dilutionWaterG,
       density: 1.0,
       isWater: true,
-      note: '冰融水当量，室温 / 冷藏纯水补足',
+      note: isEn
+        ? 'Ice-melt equivalent; top up with chilled or room-temp filtered water'
+        : '冰融水当量，室温 / 冷藏纯水补足',
     });
   }
 

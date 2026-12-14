@@ -5,11 +5,13 @@
  * 阶段四新增原料库两级分类 CSV 导出（formatIngredientsCsv）与向后兼容解析（parseIngredientsCsv）。
  */
 
-import type { Ingredient, IngredientIndex, PrepSheet, Recipe } from '@liquid/types';
+import type { Ingredient, IngredientIndex, PrepSheet, Recipe, ResolvedLocale } from '@liquid/types';
 import {
+  CATEGORY_LABELS_EN,
   CATEGORY_LABELS_ZH,
   isComponentCategory,
   SUBCATEGORY_LABELS_ZH,
+  TECHNIQUE_LABELS_EN,
   TECHNIQUE_LABELS_ZH,
 } from '@liquid/types';
 import { resolveIngredientTaxonomy } from '../taxonomy/ingredientTaxonomy';
@@ -27,36 +29,55 @@ function row(cells: Array<string | number | undefined>): string {
 }
 
 /** 将 Pre-batch 备料单格式化为带 UTF-8 BOM 的标准 CSV（Excel/WPS 直接打开不乱码） */
-export function formatPrepSheetCsv(sheet: PrepSheet): string {
+export function formatPrepSheetCsv(sheet: PrepSheet, locale: ResolvedLocale = 'zh'): string {
+  const isEn = locale === 'en';
+  const catLabels = isEn ? CATEGORY_LABELS_EN : CATEGORY_LABELS_ZH;
   const lines: string[] = [
-    row(['配方名称', sheet.meta.recipeName, '目标', sheet.meta.targetDescription]),
     row([
-      '水份模式',
-      sheet.meta.waterHandling === 'premixed' ? '全预制含融水' : '无水浓缩',
-      '损耗率(%)',
+      isEn ? 'Recipe' : '配方名称',
+      sheet.meta.recipeName,
+      isEn ? 'Target' : '目标',
+      sheet.meta.targetDescription,
+    ]),
+    row([
+      isEn ? 'Water Mode' : '水份模式',
+      sheet.meta.waterHandling === 'premixed'
+        ? isEn
+          ? 'Pre-diluted'
+          : '全预制含融水'
+        : isEn
+          ? 'Concentrate'
+          : '无水浓缩',
+      isEn ? 'Yield Loss (%)' : '损耗率(%)',
       (sheet.meta.yieldLossRate * 100).toFixed(1),
-      '投料倍率',
+      isEn ? 'Scale Factor' : '投料倍率',
       sheet.meta.scaleFactor.toFixed(4),
     ]),
     row([
-      '成品ABV(%)',
+      isEn ? 'Finished ABV (%)' : '成品ABV(%)',
       sheet.finishedAbv.toFixed(2),
-      '成品Brix(°Bx)',
+      isEn ? 'Finished Brix (°Bx)' : '成品Brix(°Bx)',
       sheet.finishedBrix.toFixed(2),
-      '成品TA(%)',
+      isEn ? 'Finished TA (%)' : '成品TA(%)',
       sheet.finishedTa.toFixed(3),
-      '预计出杯',
+      isEn ? 'Est. Servings' : '预计出杯',
       sheet.yieldServings.toFixed(1),
     ]),
     '',
-    row(['原料名称', '类别', '单杯用量(ml)', '放大体积(ml)', '密度(g/ml)', '称重值(g)', '备注']),
+    row(
+      isEn
+        ? ['Ingredient', 'Category', 'Per Drink (ml)', 'Scaled (ml)', 'Density (g/ml)', 'Weigh (g)', 'Notes']
+        : ['原料名称', '类别', '单杯用量(ml)', '放大体积(ml)', '密度(g/ml)', '称重值(g)', '备注'],
+    ),
     ...sheet.lines.map((l) =>
       row([
         l.name,
         l.isWater
-          ? '稀释水'
+          ? isEn
+            ? 'Dilution Water'
+            : '稀释水'
           : isComponentCategory(l.category)
-            ? CATEGORY_LABELS_ZH[l.category]
+            ? catLabels[l.category]
             : l.category,
         l.perServingMl.toFixed(2),
         l.scaledMl.toFixed(2),
@@ -66,35 +87,42 @@ export function formatPrepSheetCsv(sheet: PrepSheet): string {
       ]),
     ),
     '',
-    row(['原料总重(g)', sheet.totalIngredientG.toFixed(1)]),
-    row(['稀释水(g)', sheet.dilutionWaterG.toFixed(1)]),
-    row(['备料总重(g)', sheet.totalBatchWeightG.toFixed(1)]),
+    row([isEn ? 'Ingredients Total (g)' : '原料总重(g)', sheet.totalIngredientG.toFixed(1)]),
+    row([isEn ? 'Dilution Water (g)' : '稀释水(g)', sheet.dilutionWaterG.toFixed(1)]),
+    row([isEn ? 'Total Batch Weight (g)' : '备料总重(g)', sheet.totalBatchWeightG.toFixed(1)]),
   ];
   return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
 /** 将配方库导出为标准 CSV 备份表 */
-export function formatRecipesCsv(recipes: readonly Recipe[], index: IngredientIndex): string {
-  const header = row([
-    '配方ID',
-    '配方名称',
-    '类型',
-    '技法',
-    '澄清工艺',
-    '原料明细',
-    '备注',
-  ]);
+export function formatRecipesCsv(
+  recipes: readonly Recipe[],
+  index: IngredientIndex,
+  locale: ResolvedLocale = 'zh',
+): string {
+  const isEn = locale === 'en';
+  const techLabels = isEn ? TECHNIQUE_LABELS_EN : TECHNIQUE_LABELS_ZH;
+  const header = row(
+    isEn
+      ? ['Recipe ID', 'Recipe Name', 'Type', 'Technique', 'Clarification', 'Ingredients', 'Notes']
+      : ['配方ID', '配方名称', '类型', '技法', '澄清工艺', '原料明细', '备注'],
+  );
   const rows = recipes.map((r) => {
+    const pickName = (id: string): string => {
+      const ing = index.get(id);
+      if (!ing) return id;
+      return isEn ? (ing.nameEn?.trim() || ing.name) : ing.name;
+    };
     const detail = r.isHomemadeComponent
       ? (r.prepComponents ?? [])
           .map((c) => {
-            const name = index.get(c.ingredientId)?.name ?? c.ingredientId;
+            const name = pickName(c.ingredientId);
             return c.massG !== undefined ? `${name} ${c.massG}g` : `${name} ${c.volumeMl ?? 0}ml`;
           })
           .join(' / ')
       : r.lines
           .map((l) => {
-            const name = index.get(l.ingredientId)?.name ?? l.ingredientId;
+            const name = pickName(l.ingredientId);
             return `${name} ${l.volumeMl}ml`;
           })
           .join(' / ');
@@ -102,8 +130,8 @@ export function formatRecipesCsv(recipes: readonly Recipe[], index: IngredientIn
     return row([
       r.id,
       r.name,
-      r.isHomemadeComponent ? '自制SOP' : '成品酒',
-      TECHNIQUE_LABELS_ZH[r.technique] ?? r.technique,
+      r.isHomemadeComponent ? (isEn ? 'Homemade SOP' : '自制SOP') : isEn ? 'Cocktail' : '成品酒',
+      techLabels[r.technique] ?? r.technique,
       r.clarificationMethod ?? '',
       detail,
       r.notes ?? '',

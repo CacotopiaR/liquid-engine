@@ -12,8 +12,11 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { vars } from 'nativewind';
 import type { Recipe, RecipeCategory } from '@liquid/types';
-import { TECHNIQUE_LABELS_ZH } from '@liquid/types';
+import { harmonizeDotColor } from '../theme/palette';
+import { withAlpha } from '../theme/tokens';
 import { useTheme, useThemeColors } from '../theme/ThemeProvider';
+import { getCategoryDisplayName, getTechniqueLabel, useI18n } from '../i18n';
+import { splitBilingualRecipeName } from '../utils/recipeDisplay';
 import { useAppInsets } from './safeArea';
 import { cx, PressableRow } from './liquid';
 
@@ -44,8 +47,9 @@ export function RecipeActionSheet({
   onAssignCategory,
   onDelete,
 }: RecipeActionSheetProps): React.JSX.Element {
-  const { theme } = useTheme();
+  const { theme, mode: themeMode } = useTheme();
   const c = useThemeColors();
+  const { locale, tr } = useI18n();
   const insets = useAppInsets();
   const [mode, setMode] = useState<SheetMode>('actions');
   const [busy, setBusy] = useState(false);
@@ -63,8 +67,10 @@ export function RecipeActionSheet({
     return <></>;
   }
 
+  const recipeTitle = splitBilingualRecipeName(recipe.name, locale).primary;
   const isSop = recipe.isHomemadeComponent === true;
   const canBatch = !isSop && recipe.lines.length > 0 && onBatch !== undefined;
+  const assignedCat = categories.find((cat) => cat.id === recipe.categoryId);
 
   const handleRequestClose = (): void => {
     if (busy) return;
@@ -86,7 +92,7 @@ export function RecipeActionSheet({
         onClose();
       }
     } catch (err) {
-      setErrorText(err instanceof Error ? err.message : '操作失败，请重试');
+      setErrorText(err instanceof Error ? err.message : tr('操作失败，请重试', 'Action failed. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -103,41 +109,42 @@ export function RecipeActionSheet({
         <Pressable
           className="flex-1"
           onPress={handleRequestClose}
-          accessibilityLabel="关闭操作面板"
+          accessibilityLabel={tr('关闭操作面板', 'Close action sheet')}
         />
 
         {mode === 'confirm-delete' ? (
           <View className="px-5 pb-6" style={{ paddingBottom: Math.max(insets.bottom + 12, 24) }}>
-            <View className="gap-4 rounded-3xl border border-[#EF4444]/55 bg-surface p-5">
+            <View className="gap-4 rounded-3xl border border-too-sour/55 bg-surface p-5">
               <View className="flex-row items-center gap-2.5">
                 <View
-                  className="h-10 w-10 items-center justify-center rounded-xl border border-[#EF4444]/50"
-                  style={{ backgroundColor: 'rgba(220, 38, 38, 0.16)' }}
+                  className="h-10 w-10 items-center justify-center rounded-xl border border-too-sour/50"
+                  style={{ backgroundColor: withAlpha(c.tooSour, 0.14) }}
                 >
-                  <Text className="text-[18px] font-bold" style={{ color: '#F87171' }}>
-                    ⚠
-                  </Text>
+                  <Text className="text-[18px] font-bold text-too-sour">⚠</Text>
                 </View>
                 <View className="flex-1">
-                  <Text className="text-[18px] font-bold text-ink">确认删除配方？</Text>
+                  <Text className="text-[18px] font-bold text-ink">
+                    {tr('确认删除配方？', 'Delete recipe?')}
+                  </Text>
                   <Text className="mt-0.5 text-[11px] text-muted">
-                    {isSop ? '自制原料 SOP' : '出品配方'} · 不可恢复
+                    {isSop ? tr('自制原料 SOP', 'Homemade SOP') : tr('出品配方', 'Cocktail Recipe')} ·{' '}
+                    {tr('不可恢复', 'Cannot be undone')}
                   </Text>
                 </View>
               </View>
 
               <Text className="text-[13px] leading-5 text-soft">
-                确定要永久删除「{recipe.name}」吗？删除后将同步刷新配方库列表并清理本地缓存索引
-                {isSop ? '及关联原料引用' : ''}，无法撤销。
+                {tr(
+                  `确定要永久删除「${recipeTitle}」吗？删除后将同步刷新配方库列表并清理本地缓存索引${isSop ? '及关联原料引用' : ''}，无法撤销。`,
+                  `Permanently delete "${recipeTitle}"? This will update your recipe library${isSop ? ' and clear linked ingredient references' : ''} and cannot be undone.`,
+                )}
               </Text>
 
               {errorText ? (
-                <Text className="text-[12px] font-semibold" style={{ color: '#F87171' }}>
-                  {errorText}
-                </Text>
+                <Text className="text-[12px] font-semibold text-too-sour">{errorText}</Text>
               ) : null}
 
-              {/* 湿手防误触：双按钮均 >= 52dp，间距 16dp，确认删除使用高对比红底白字 */}
+              {/* 湿手防误触：双按钮均 >= 52dp，间距 16dp */}
               <View className="mt-1 flex-row gap-4">
                 <PressableRow
                   onPress={() => {
@@ -148,13 +155,13 @@ export function RecipeActionSheet({
                   disabled={busy}
                   testID="cancel-delete-recipe"
                   accessibilityRole="button"
-                  accessibilityLabel="取消删除"
+                  accessibilityLabel={tr('取消删除', 'Cancel delete')}
                   className={cx(
                     'min-h-[52px] flex-1 items-center justify-center rounded-2xl border border-veil/15 bg-veil/[0.06]',
                     busy && 'opacity-45',
                   )}
                 >
-                  <Text className="text-[15px] font-semibold text-ink">取消</Text>
+                  <Text className="text-[15px] font-semibold text-ink">{tr('取消', 'Cancel')}</Text>
                 </PressableRow>
 
                 <PressableRow
@@ -162,15 +169,15 @@ export function RecipeActionSheet({
                   disabled={busy}
                   testID="confirm-delete-recipe"
                   accessibilityRole="button"
-                  accessibilityLabel={`确认删除 ${recipe.name}`}
+                  accessibilityLabel={tr(`确认删除 ${recipeTitle}`, `Confirm delete ${recipeTitle}`)}
                   className={cx(
-                    'min-h-[52px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-[#F87171]/70 bg-[#DC2626]',
+                    'min-h-[52px] flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-too-sour/70 bg-too-sour',
                     busy && 'opacity-60',
                   )}
                 >
-                  {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
-                  <Text className="text-[15px] font-bold" style={{ color: '#FFFFFF' }}>
-                    {busy ? '删除中…' : '确认删除'}
+                  {busy ? <ActivityIndicator size="small" color={c.onAccent} /> : null}
+                  <Text className="text-[15px] font-bold text-on-accent">
+                    {busy ? tr('删除中…', 'Deleting…') : tr('确认删除', 'Delete')}
                   </Text>
                 </PressableRow>
               </View>
@@ -186,27 +193,28 @@ export function RecipeActionSheet({
             <View className="flex-row items-center justify-between gap-3 py-1">
               <View className="flex-1 gap-0.5">
                 <Text className="text-[18px] font-bold text-ink" numberOfLines={1}>
-                  {recipe.name}
+                  {recipeTitle}
                 </Text>
                 <Text className="text-[11px] text-muted">
                   {isSop
-                    ? '自制原料 SOP'
-                    : `${TECHNIQUE_LABELS_ZH[recipe.technique]} · ${recipe.lines.length} 行原料`}
+                    ? tr('自制原料 SOP', 'Homemade SOP')
+                    : tr(
+                        `${getTechniqueLabel(recipe.technique, locale)} · ${recipe.lines.length} 行原料`,
+                        `${getTechniqueLabel(recipe.technique, locale)} · ${recipe.lines.length} ingredients`,
+                      )}
                 </Text>
               </View>
               {busy ? <ActivityIndicator size="small" color={c.accent} /> : null}
             </View>
 
             {errorText ? (
-              <Text className="text-[12px] font-semibold" style={{ color: '#F87171' }}>
-                {errorText}
-              </Text>
+              <Text className="text-[12px] font-semibold text-too-sour">{errorText}</Text>
             ) : null}
 
             {mode === 'category' ? (
               <View className="gap-2.5">
                 <Text className="text-[11px] font-semibold uppercase tracking-[1.4px] text-dim">
-                  选择目标分类
+                  {tr('选择目标分类', 'Choose Target Category')}
                 </Text>
                 <ScrollView className="max-h-72" contentContainerStyle={{ gap: 8 }}>
                   <PressableRow
@@ -226,10 +234,10 @@ export function RecipeActionSheet({
                         recipe.categoryId === undefined ? 'text-accent' : 'text-ink',
                       )}
                     >
-                      未分类
+                      {tr('未分类', 'Uncategorized')}
                     </Text>
                     {recipe.categoryId === undefined ? (
-                      <Text className="text-[12px] font-bold text-accent">当前</Text>
+                      <Text className="text-[12px] font-bold text-accent">{tr('当前', 'Current')}</Text>
                     ) : null}
                   </PressableRow>
 
@@ -251,7 +259,7 @@ export function RecipeActionSheet({
                         <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
                           <View
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
-                            style={{ backgroundColor: cat.color ?? c.accent }}
+                            style={{ backgroundColor: harmonizeDotColor(cat.color, themeMode, c.accent) }}
                           />
                           <Text
                             numberOfLines={1}
@@ -260,11 +268,13 @@ export function RecipeActionSheet({
                               active ? 'text-accent' : 'text-ink',
                             )}
                           >
-                            {cat.name}
+                            {getCategoryDisplayName(cat, locale)}
                           </Text>
                         </View>
                         {active ? (
-                          <Text className="shrink-0 text-[12px] font-bold text-accent">当前</Text>
+                          <Text className="shrink-0 text-[12px] font-bold text-accent">
+                            {tr('当前', 'Current')}
+                          </Text>
                         ) : null}
                       </PressableRow>
                     );
@@ -277,7 +287,9 @@ export function RecipeActionSheet({
                   accessibilityRole="button"
                   className="mt-1 min-h-[52px] items-center justify-center rounded-2xl border border-veil/10 bg-veil/[0.03]"
                 >
-                  <Text className="text-[14px] font-semibold text-muted">返回操作菜单</Text>
+                  <Text className="text-[14px] font-semibold text-muted">
+                    {tr('返回操作菜单', 'Back to Actions')}
+                  </Text>
                 </PressableRow>
               </View>
             ) : (
@@ -293,7 +305,7 @@ export function RecipeActionSheet({
                   className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-accent/45 bg-accent/[0.10] px-4"
                 >
                   <Text className="text-[15px] font-bold text-accent">
-                    {isSop ? '✎ 编辑成分与工序' : '✎ 编辑配方'}
+                    {isSop ? tr('✎ 编辑成分与工序', '✎ Edit Prep & Steps') : tr('✎ 编辑配方', '✎ Edit Recipe')}
                   </Text>
                   <Text className="text-[12px] text-accent/80">→</Text>
                 </PressableRow>
@@ -314,10 +326,10 @@ export function RecipeActionSheet({
                     )}
                   >
                     <Text className="text-[15px] font-bold text-ink">
-                      ⊞ 进入备料 / Pre-batch 面板
+                      {tr('⊞ 进入备料 / Pre-batch 面板', '⊞ Open Pre-batch Calculator')}
                     </Text>
                     <Text className="text-[11px] text-muted">
-                      {recipe.lines.length === 0 ? '需先加原料' : '→'}
+                      {recipe.lines.length === 0 ? tr('需先加原料', 'Add ingredients first') : '→'}
                     </Text>
                   </PressableRow>
                 ) : null}
@@ -333,8 +345,12 @@ export function RecipeActionSheet({
                     accessibilityRole="button"
                     className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-too-sweet/45 bg-too-sweet/[0.10] px-4"
                   >
-                    <Text className="text-[14px] font-bold text-too-sweet">⑂ Fork 派生新版本</Text>
-                    <Text className="text-[11px] text-too-sweet/80">同家族子版本 →</Text>
+                    <Text className="text-[14px] font-bold text-too-sweet">
+                      {tr('⑂ Fork 派生新版本', '⑂ Fork New Variant')}
+                    </Text>
+                    <Text className="text-[11px] text-too-sweet/80">
+                      {tr('同家族子版本 →', 'Family variant →')}
+                    </Text>
                   </PressableRow>
                 ) : null}
 
@@ -345,7 +361,9 @@ export function RecipeActionSheet({
                   accessibilityRole="button"
                   className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-veil/10 bg-veil/[0.03] px-4"
                 >
-                  <Text className="text-[14px] font-semibold text-soft">❐ 另存为副本</Text>
+                  <Text className="text-[14px] font-semibold text-soft">
+                    {tr('❐ 另存为副本', '❐ Duplicate Recipe')}
+                  </Text>
                 </PressableRow>
 
                 <PressableRow
@@ -356,10 +374,10 @@ export function RecipeActionSheet({
                   className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-veil/10 bg-veil/[0.03] px-4"
                 >
                   <Text className="min-w-0 flex-1 text-[14px] font-semibold text-soft" numberOfLines={1}>
-                    ◈ 移动到分类
+                    {tr('◈ 移动到分类', '◈ Move to Category')}
                   </Text>
                   <Text className="max-w-[45%] shrink-0 text-[11px] text-dim" numberOfLines={1}>
-                    {categories.find((cat) => cat.id === recipe.categoryId)?.name ?? '未分类'}
+                    {assignedCat ? getCategoryDisplayName(assignedCat, locale) : tr('未分类', 'Uncategorized')}
                   </Text>
                 </PressableRow>
 
@@ -373,14 +391,14 @@ export function RecipeActionSheet({
                   disabled={busy}
                   testID="action-sheet-delete"
                   accessibilityRole="button"
-                  accessibilityLabel={`删除配方 ${recipe.name}`}
-                  className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-[#EF4444]/50 bg-[#DC2626]/[0.14] px-4"
+                  accessibilityLabel={tr(`删除配方 ${recipeTitle}`, `Delete recipe ${recipeTitle}`)}
+                  className="min-h-[52px] flex-row items-center justify-between rounded-2xl border border-too-sour/45 bg-too-sour/[0.10] px-4"
                 >
-                  <Text className="text-[15px] font-bold" style={{ color: '#F87171' }}>
-                    ✕ 删除配方
+                  <Text className="text-[15px] font-bold text-too-sour">
+                    {tr('✕ 删除配方', '✕ Delete Recipe')}
                   </Text>
-                  <Text className="text-[11px]" style={{ color: '#FCA5A5' }}>
-                    需二次确认
+                  <Text className="text-[11px] text-too-sour/80">
+                    {tr('需二次确认', 'Confirm required')}
                   </Text>
                 </PressableRow>
 
@@ -390,7 +408,7 @@ export function RecipeActionSheet({
                   accessibilityRole="button"
                   className="mt-0.5 min-h-[52px] items-center justify-center rounded-2xl border border-veil/10 bg-veil/[0.02]"
                 >
-                  <Text className="text-[14px] font-semibold text-muted">取消</Text>
+                  <Text className="text-[14px] font-semibold text-muted">{tr('取消', 'Cancel')}</Text>
                 </PressableRow>
               </View>
             )}

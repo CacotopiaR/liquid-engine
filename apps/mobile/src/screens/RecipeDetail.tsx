@@ -10,16 +10,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import type { BalanceVerdict, ForkRecipeInput, Recipe, SopStep } from '@liquid/types';
-import {
-  BALANCE_VERDICT_LABELS_EN,
-  BALANCE_VERDICT_LABELS_ZH,
-  CATEGORY_LABELS_ZH,
-  GLASSWARE_SHAPE_LABELS_ZH,
-  MODERN_TECHNIQUE_LABELS_ZH,
-  RECIPE_VARIANT_LABELS_ZH,
-  TECHNIQUE_LABELS_ZH,
-} from '@liquid/types';
+import type { BalanceVerdict, ForkRecipeInput, Recipe, ResolvedLocale, SopStep } from '@liquid/types';
+import { BALANCE_VERDICT_LABELS_EN, BALANCE_VERDICT_LABELS_ZH } from '@liquid/types';
 import {
   calculateRecipe,
   deriveCocktailVisualSpec,
@@ -56,15 +48,31 @@ import {
 } from '../ui/liquid';
 import { splitBilingualRecipeName } from '../utils/recipeDisplay';
 import { useThemeColors } from '../theme/ThemeProvider';
+import {
+  getCategoryDisplayName,
+  getCategoryLabel,
+  getGlasswareLabel,
+  getIngredientName,
+  getLineNoteDisplay,
+  getModernTechniqueLabel,
+  getRecipeNotesDisplay,
+  getSopStepDisplay,
+  getTechniqueLabel,
+  getVariantTypeLabel,
+  useI18n,
+} from '../i18n';
 
 function fmt(value: number, digits = 1): string {
   return Number.isFinite(value) ? value.toFixed(digits) : '—';
 }
 
-function formatDuration(totalSeconds: number): string {
+function formatDuration(totalSeconds: number, locale: ResolvedLocale): string {
   const s = Math.max(0, Math.floor(totalSeconds));
   const mins = Math.floor(s / 60);
   const secs = s % 60;
+  if (locale === 'en') {
+    return mins > 0 ? (secs > 0 ? `${mins}m ${secs}s` : `${mins} min`) : `${secs}s`;
+  }
   return mins > 0 ? (secs > 0 ? `${mins}分${secs}秒` : `${mins}分钟`) : `${secs}秒`;
 }
 
@@ -86,6 +94,7 @@ export function RecipeDetail({
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 }): React.JSX.Element {
   const c = useThemeColors();
+  const { locale, isEn, tr } = useI18n();
   const verdictColors = useVerdictColors();
   const familyColor = useFamilyColor();
 
@@ -121,11 +130,11 @@ export function RecipeDetail({
       return null;
     }
     try {
-      return calculateRecipe(recipe, ingredientIndex, { strictIngredients: false });
+      return calculateRecipe(recipe, ingredientIndex, { strictIngredients: false, locale });
     } catch {
       return null;
     }
-  }, [recipe, ingredientIndex]);
+  }, [recipe, ingredientIndex, locale]);
 
   const dilution = useMemo(() => {
     if (!recipe || recipe.isHomemadeComponent === true) return 0;
@@ -168,7 +177,11 @@ export function RecipeDetail({
     return (
       <View className="flex-1 gap-4 bg-bg px-5 pt-5">
         <BackBar label={backLabel} onBack={onBack} />
-        <ScreenEmpty title="配方不存在或已删除" hint="返回配方库重新选择。" icon="◈" />
+        <ScreenEmpty
+          title={tr('配方不存在或已删除', 'Recipe Not Found')}
+          hint={tr('返回配方库重新选择。', 'Return to the recipe library to select another.')}
+          icon="◈"
+        />
       </View>
     );
   }
@@ -235,10 +248,11 @@ export function RecipeDetail({
     onOpenCompare(siblingBase, recipe.id);
   };
 
-  const versionLabel = resolveVersionLabel(recipe);
+  const versionLabel = resolveVersionLabel(recipe, locale);
   const variantType = resolveVariantType(recipe);
   const isMultiVersion = familyVariants.length > 1;
-  const bilingualTitle = splitBilingualRecipeName(recipe.name);
+  const bilingualTitle = splitBilingualRecipeName(recipe.name, locale);
+  const displayNotes = getRecipeNotesDisplay(recipe.notes, locale);
 
   return (
     <View className="flex-1 bg-bg">
@@ -260,11 +274,11 @@ export function RecipeDetail({
               onPress={() => setSheetOpen(true)}
               testID="detail-actions-button"
               accessibilityRole="button"
-              accessibilityLabel="打开配方操作面板"
+              accessibilityLabel={tr('打开配方操作面板', 'Open recipe actions')}
               className="h-12 min-w-[48px] shrink-0 flex-row items-center justify-center rounded-xl border border-line bg-surface px-3"
             >
               <Text className="text-[13px] font-bold text-soft" numberOfLines={1}>
-                ⋯ 操作
+                {tr('⋯ 操作', '⋯ Actions')}
               </Text>
             </PressableRow>
           }
@@ -295,33 +309,39 @@ export function RecipeDetail({
             <View className="mt-1 flex-row flex-wrap items-center gap-1.5">
               <View className="max-w-full rounded-md border border-accent/45 bg-accent/12 px-2 py-0.5">
                 <Text className="text-[10px] font-bold text-accent" numberOfLines={1}>
-                  {versionLabel} · {RECIPE_VARIANT_LABELS_ZH[variantType].split(' ')[0]}
+                  {versionLabel} · {getVariantTypeLabel(variantType, locale, true)}
                 </Text>
               </View>
               {recipe.isCanonical === true && isMultiVersion ? (
                 <View className="shrink-0 rounded-md border border-too-sweet/45 bg-too-sweet/12 px-2 py-0.5">
-                  <Text className="text-[10px] font-bold text-too-sweet">主版本</Text>
+                  <Text className="text-[10px] font-bold text-too-sweet">{tr('主版本', 'Canonical')}</Text>
                 </View>
               ) : null}
-              {category ? <DetailChip>{category.name}</DetailChip> : null}
+              {category ? <DetailChip>{getCategoryDisplayName(category, locale)}</DetailChip> : null}
               {isSop ? (
                 <>
-                  <DetailChip>自制原料 SOP</DetailChip>
-                  <DetailChip>{sopComps.length} 项成分</DetailChip>
-                  <DetailChip>{sopSteps.length} 步工序</DetailChip>
+                  <DetailChip>{tr('自制原料 SOP', 'Homemade SOP')}</DetailChip>
+                  <DetailChip>{tr(`${sopComps.length} 项成分`, `${sopComps.length} items`)}</DetailChip>
+                  <DetailChip>{tr(`${sopSteps.length} 步工序`, `${sopSteps.length} steps`)}</DetailChip>
                 </>
               ) : (
                 <>
-                  <DetailChip>{TECHNIQUE_LABELS_ZH[recipe.technique]}</DetailChip>
-                  <DetailChip>融水 {(dilution * 100).toFixed(1)}%</DetailChip>
-                  <DetailChip>{liquid ? `成品 ${Math.round(liquid.finalVolumeMl)} ml` : '待投料'}</DetailChip>
+                  <DetailChip>{getTechniqueLabel(recipe.technique, locale)}</DetailChip>
+                  <DetailChip>
+                    {tr(`融水 ${(dilution * 100).toFixed(1)}%`, `Dilution ${(dilution * 100).toFixed(1)}%`)}
+                  </DetailChip>
+                  <DetailChip>
+                    {liquid
+                      ? tr(`成品 ${Math.round(liquid.finalVolumeMl)} ml`, `Yield ${Math.round(liquid.finalVolumeMl)} ml`)
+                      : tr('待投料', 'Empty')}
+                  </DetailChip>
                   {visualSpec ? (
                     <DetailChip>
-                      {recipe.glassware?.trim() || GLASSWARE_SHAPE_LABELS_ZH[visualSpec.glasswareShape]}
+                      {recipe.glassware?.trim() || getGlasswareLabel(visualSpec.glasswareShape, locale)}
                     </DetailChip>
                   ) : null}
                   {recipe.clarificationMethod ? (
-                    <DetailChip>{MODERN_TECHNIQUE_LABELS_ZH[recipe.clarificationMethod]}</DetailChip>
+                    <DetailChip>{getModernTechniqueLabel(recipe.clarificationMethod, locale)}</DetailChip>
                   ) : null}
                 </>
               )}
@@ -333,11 +353,17 @@ export function RecipeDetail({
         <GlassCard className="gap-3">
           <View className="flex-row items-center justify-between gap-2">
             <View className="min-w-0 flex-1 gap-0.5">
-              <Eyebrow>Version Lineage · 版本谱系</Eyebrow>
+              <Eyebrow>{tr('Version Lineage · 版本谱系', 'Version Lineage')}</Eyebrow>
               <Text className="text-[12px] text-muted" numberOfLines={2}>
                 {isMultiVersion
-                  ? `同家族共 ${familyVariants.length} 个版本，点选可快速切换`
-                  : '单版本酒款，可一键 Fork 派生店版 / 实验 / 预调版本'}
+                  ? tr(
+                      `同家族共 ${familyVariants.length} 个版本，点选可快速切换`,
+                      `${familyVariants.length} variants in this family — tap to switch`,
+                    )
+                  : tr(
+                      '单版本酒款，可一键 Fork 派生店版 / 实验 / 预调版本',
+                      'Single variant — fork to create House, Experiment, or Batch riffs',
+                    )}
               </Text>
             </View>
             {isMultiVersion && recipe.isCanonical !== true ? (
@@ -348,7 +374,7 @@ export function RecipeDetail({
                 className="min-h-[48px] shrink-0 items-center justify-center rounded-xl border border-too-sweet/40 bg-too-sweet/10 px-3"
               >
                 <Text className="text-[11px] font-semibold text-too-sweet" numberOfLines={1}>
-                  设为主版本
+                  {tr('设为主版本', 'Set Canonical')}
                 </Text>
               </PressableRow>
             ) : null}
@@ -361,9 +387,13 @@ export function RecipeDetail({
               className="min-h-[48px] flex-row items-center justify-between gap-2 rounded-xl border border-line bg-surface-2 px-3"
             >
               <Text className="min-w-0 flex-1 text-[11px] text-muted" numberOfLines={1}>
-                派生自：{parentRecipe.name} · {resolveVersionLabel(parentRecipe)}
+                {tr('派生自：', 'Forked from: ')}
+                {splitBilingualRecipeName(parentRecipe.name, locale).primary} ·{' '}
+                {resolveVersionLabel(parentRecipe, locale)}
               </Text>
-              <Text className="shrink-0 text-[11px] font-semibold text-accent">查看父版 →</Text>
+              <Text className="shrink-0 text-[11px] font-semibold text-accent">
+                {tr('查看父版 →', 'Parent →')}
+              </Text>
             </PressableRow>
           ) : null}
 
@@ -375,8 +405,8 @@ export function RecipeDetail({
             >
               {familyVariants.map((v) => {
                 const active = v.id === recipe.id;
-                const vLabel = resolveVersionLabel(v);
-                const vTypeShort = RECIPE_VARIANT_LABELS_ZH[resolveVariantType(v)].split(' ')[0];
+                const vLabel = resolveVersionLabel(v, locale);
+                const vTypeShort = getVariantTypeLabel(resolveVariantType(v), locale, true);
                 return (
                   <PressableRow
                     key={v.id}
@@ -412,11 +442,11 @@ export function RecipeDetail({
               onPress={() => setForkOpen(true)}
               testID="detail-fork-recipe"
               accessibilityRole="button"
-              accessibilityLabel="Fork 派生新版本"
+              accessibilityLabel={tr('Fork 派生新版本', 'Fork new variant')}
               className="min-h-[48px] min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-xl border border-too-sweet/45 bg-too-sweet/10 px-2.5"
             >
               <Text className="text-[12px] font-bold text-too-sweet" numberOfLines={1}>
-                ⑂ Fork 派生
+                {tr('⑂ Fork 派生', '⑂ Fork Variant')}
               </Text>
             </PressableRow>
 
@@ -425,11 +455,11 @@ export function RecipeDetail({
                 onPress={handleOpenCompare}
                 testID="detail-compare-recipe"
                 accessibilityRole="button"
-                accessibilityLabel="同家族版本对比 Diff"
+                accessibilityLabel={tr('同家族版本对比 Diff', 'Compare family variants')}
                 className="min-h-[48px] min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-xl border border-accent/45 bg-accent/10 px-2.5"
               >
                 <Text className="text-[12px] font-bold text-accent" numberOfLines={1}>
-                  ⇄ 版本对比 Diff
+                  {tr('⇄ 版本对比 Diff', '⇄ Compare Diff')}
                 </Text>
               </PressableRow>
             ) : null}
@@ -440,24 +470,32 @@ export function RecipeDetail({
           <>
             {/* 自制 SOP 工艺规格 */}
             <GlassCard className="gap-3">
-              <Eyebrow>工艺规格</Eyebrow>
+              <Eyebrow>{tr('工艺规格', 'Prep Specifications')}</Eyebrow>
               <View className="flex-row gap-3">
                 <View className="flex-1 rounded-xl border border-veil/10 bg-veil/[0.03] p-3">
-                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">产出量</Text>
+                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">
+                    {tr('产出量', 'Batch Yield')}
+                  </Text>
                   <Mono className="mt-1 text-[20px] font-semibold text-accent">
-                    {recipe.yieldMl ? `${recipe.yieldMl} ml` : '未设定'}
+                    {recipe.yieldMl ? `${recipe.yieldMl} ml` : tr('未设定', 'Unset')}
                   </Mono>
                 </View>
                 <View className="flex-1 rounded-xl border border-veil/10 bg-veil/[0.03] p-3">
-                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">保质期</Text>
+                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">
+                    {tr('保质期', 'Shelf Life')}
+                  </Text>
                   <Mono className="mt-1 text-[20px] font-semibold text-ink">
-                    {recipe.shelfLifeDays ? `${recipe.shelfLifeDays} 天` : '未设定'}
+                    {recipe.shelfLifeDays
+                      ? tr(`${recipe.shelfLifeDays} 天`, `${recipe.shelfLifeDays} days`)
+                      : tr('未设定', 'Unset')}
                   </Mono>
                 </View>
               </View>
               {recipe.storageCondition ? (
                 <View className="rounded-xl border border-veil/10 bg-veil/[0.03] px-3.5 py-2.5">
-                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">储存要求</Text>
+                  <Text className="text-[10px] uppercase tracking-[1.2px] text-dim">
+                    {tr('储存要求', 'Storage')}
+                  </Text>
                   <Text className="mt-1 text-[13px] text-soft">{recipe.storageCondition}</Text>
                 </View>
               ) : null}
@@ -465,15 +503,20 @@ export function RecipeDetail({
 
             {/* 自制 SOP 成分 */}
             <GlassCard className="gap-3">
-              <Eyebrow>成分 · {sopComps.length} 项</Eyebrow>
+              <Eyebrow>
+                {tr(`成分 · ${sopComps.length} 项`, `Prep Components · ${sopComps.length}`)}
+              </Eyebrow>
               <DashedLine />
               {sopComps.length === 0 ? (
-                <Text className="text-[12px] text-dim">暂无成分，点下方「编辑成分与工序」补充。</Text>
+                <Text className="text-[12px] text-dim">
+                  {tr('暂无成分，点下方「编辑成分与工序」补充。', 'No components yet — tap Edit below to add.')}
+                </Text>
               ) : (
                 sopComps.map((comp, idx) => {
                   const ing = ingredientIndex.get(comp.ingredientId);
                   const amountText =
                     comp.massG !== undefined ? `${comp.massG} g` : `${comp.volumeMl ?? 0} ml`;
+                  const compNote = getLineNoteDisplay(comp.note, locale);
                   return (
                     <View
                       key={`${comp.ingredientId}-${idx}`}
@@ -481,11 +524,13 @@ export function RecipeDetail({
                     >
                       <View className="flex-1 gap-0.5">
                         <Text className="text-[15px] font-semibold text-ink">
-                          {ing?.name ?? `缺失原料 (${comp.ingredientId})`}
+                          {ing
+                            ? getIngredientName(ing, locale)
+                            : tr(`缺失原料 (${comp.ingredientId})`, `Missing (${comp.ingredientId})`)}
                         </Text>
                         <Text className="text-[10px] text-dim">
-                          {ing ? CATEGORY_LABELS_ZH[ing.category] : '原料已删除'}
-                          {comp.note ? ` · ${comp.note}` : ''}
+                          {ing ? getCategoryLabel(ing.category, locale) : tr('原料已删除', 'Deleted')}
+                          {compNote ? ` · ${compNote}` : ''}
                         </Text>
                       </View>
                       <Mono className="text-[16px] font-bold text-accent">{amountText}</Mono>
@@ -497,10 +542,12 @@ export function RecipeDetail({
 
             {/* 自制 SOP 工序 */}
             <GlassCard className="gap-3">
-              <Eyebrow>制作工序 · {sopSteps.length} 步</Eyebrow>
+              <Eyebrow>
+                {tr(`制作工序 · ${sopSteps.length} 步`, `Procedure · ${sopSteps.length} Steps`)}
+              </Eyebrow>
               <DashedLine />
               {sopSteps.length === 0 ? (
-                <Text className="text-[12px] text-dim">暂无工序步骤。</Text>
+                <Text className="text-[12px] text-dim">{tr('暂无工序步骤。', 'No procedure steps.')}</Text>
               ) : (
                 sopSteps.map((st, idx) => (
                   <View
@@ -508,15 +555,17 @@ export function RecipeDetail({
                     className="gap-2 rounded-xl border border-veil/10 bg-veil/[0.02] p-3.5"
                   >
                     <View className="flex-row items-center justify-between gap-2">
-                      <Text className="text-[12px] font-bold text-accent">第 {idx + 1} 步</Text>
+                      <Text className="text-[12px] font-bold text-accent">
+                        {tr(`第 ${idx + 1} 步`, `Step ${idx + 1}`)}
+                      </Text>
                       {st.techniqueType ? (
                         <Text className="text-[11px] font-semibold text-spirit-forward">
-                          {MODERN_TECHNIQUE_LABELS_ZH[st.techniqueType]}
+                          {getModernTechniqueLabel(st.techniqueType, locale)}
                         </Text>
                       ) : null}
                     </View>
                     <Text className="text-[14px] leading-5 text-ink">
-                      {st.title || '（未填写步骤说明）'}
+                      {st.title ? getSopStepDisplay(st.title, locale) : tr('（未填写步骤说明）', '(No step description)')}
                     </Text>
                     {st.criticalParams ? (
                       <View className="flex-row flex-wrap gap-2">
@@ -524,7 +573,7 @@ export function RecipeDetail({
                           <DetailChip>{st.criticalParams.temperatureCelsius} ℃</DetailChip>
                         ) : null}
                         {st.criticalParams.durationSeconds !== undefined ? (
-                          <DetailChip>{formatDuration(st.criticalParams.durationSeconds)}</DetailChip>
+                          <DetailChip>{formatDuration(st.criticalParams.durationSeconds, locale)}</DetailChip>
                         ) : null}
                         {st.criticalParams.pressureBar !== undefined ? (
                           <DetailChip>{st.criticalParams.pressureBar} bar</DetailChip>
@@ -535,7 +584,10 @@ export function RecipeDetail({
                       </View>
                     ) : null}
                     {st.filtrationSpec ? (
-                      <Text className="text-[11px] text-muted">过滤标准：{st.filtrationSpec}</Text>
+                      <Text className="text-[11px] text-muted">
+                        {tr('过滤标准：', 'Filtration: ')}
+                        {st.filtrationSpec}
+                      </Text>
                     ) : null}
                   </View>
                 ))
@@ -546,7 +598,7 @@ export function RecipeDetail({
           <>
             {/* 成品配方理化指标 */}
             <GlassCard className="gap-4">
-              <Eyebrow>Liquid Balance · 理化平衡</Eyebrow>
+              <Eyebrow>{tr('Liquid Balance · 理化平衡', 'Liquid Balance')}</Eyebrow>
               <View className="flex-row items-stretch">
                 <MetricBlock label="ABV" value={fmt(liquid?.abv ?? 0, 1)} unit="%" accent />
                 <View className="mx-3 w-px bg-veil/10" />
@@ -568,9 +620,11 @@ export function RecipeDetail({
                     <Text className="text-[12px] font-bold" style={{ color: verdictColor }}>
                       {BALANCE_VERDICT_LABELS_EN[verdict]}
                     </Text>
-                    <Text className="text-[10px]" style={{ color: `${verdictColor}AA` }}>
-                      {BALANCE_VERDICT_LABELS_ZH[verdict].split(' ')[0] ?? ''}
-                    </Text>
+                    {!isEn ? (
+                      <Text className="text-[10px]" style={{ color: `${verdictColor}AA` }}>
+                        {BALANCE_VERDICT_LABELS_ZH[verdict].split(' ')[0] ?? ''}
+                      </Text>
+                    ) : null}
                   </View>
                   <Mono className="text-[14px] font-semibold" style={{ color: verdictColor }}>
                     {balance.balanceScore.toFixed(0)}/100
@@ -580,7 +634,9 @@ export function RecipeDetail({
 
               {sugarAcidRatio !== null ? (
                 <View className="flex-row items-center justify-between rounded-xl border border-veil/10 bg-veil/[0.03] px-3 py-2">
-                  <Text className="text-[11px] text-muted">糖酸比 Brix / TA</Text>
+                  <Text className="text-[11px] text-muted">
+                    {tr('糖酸比 Brix / TA', 'Sugar / Acid Ratio (Brix / TA)')}
+                  </Text>
                   <Mono className="text-[13px] font-semibold text-ink">
                     {fmt(sugarAcidRatio, 2)}
                   </Mono>
@@ -593,7 +649,9 @@ export function RecipeDetail({
 
               {liquid?.curdlingRisk ? (
                 <View className="gap-1.5 rounded-xl border border-too-sour/60 bg-too-sour/[0.12] p-3">
-                  <Text className="text-[12px] font-bold text-too-sour">⚠ 感官絮凝风险警报</Text>
+                  <Text className="text-[12px] font-bold text-too-sour">
+                    {tr('⚠ 感官絮凝风险警报', '⚠ Curdling Risk Alert')}
+                  </Text>
                   <Text className="text-[11px] leading-5 text-ink">{liquid.curdlingReason}</Text>
                 </View>
               ) : null}
@@ -608,16 +666,19 @@ export function RecipeDetail({
 
             {/* 投料明细 */}
             <GlassCard className="gap-3">
-              <Eyebrow>原料配比 · {recipe.lines.length} 行</Eyebrow>
+              <Eyebrow>
+                {tr(`原料配比 · ${recipe.lines.length} 行`, `Spec · ${recipe.lines.length} Ingredients`)}
+              </Eyebrow>
               <DashedLine />
               {recipe.lines.length === 0 ? (
                 <Text className="text-[12px] text-dim">
-                  还没有投料，点下方「编辑配方」添加原料。
+                  {tr('还没有投料，点下方「编辑配方」添加原料。', 'No ingredients yet — tap Edit Recipe below.')}
                 </Text>
               ) : (
                 recipe.lines.map((line, idx) => {
                   const ing = ingredientIndex.get(line.ingredientId);
                   const grams = ing ? line.volumeMl * ing.density : null;
+                  const lineNote = getLineNoteDisplay(line.note, locale);
                   return (
                     <View
                       key={`${line.ingredientId}-${idx}`}
@@ -625,11 +686,15 @@ export function RecipeDetail({
                     >
                       <View className="flex-1 gap-0.5">
                         <Text className="text-[15px] font-semibold text-ink">
-                          {ing?.name ?? `缺失原料 (${line.ingredientId})`}
+                          {ing
+                            ? getIngredientName(ing, locale)
+                            : tr(`缺失原料 (${line.ingredientId})`, `Missing (${line.ingredientId})`)}
                         </Text>
                         <Text className="text-[10px] text-dim">
-                          {ing ? `${CATEGORY_LABELS_ZH[ing.category]} · ${ing.abv}% ABV` : '原料已删除'}
-                          {line.note ? ` · ${line.note}` : ''}
+                          {ing
+                            ? `${getCategoryLabel(ing.category, locale)} · ${ing.abv}% ABV`
+                            : tr('原料已删除', 'Deleted')}
+                          {lineNote ? ` · ${lineNote}` : ''}
                         </Text>
                       </View>
                       <View className="items-end">
@@ -649,11 +714,11 @@ export function RecipeDetail({
                 <>
                   <DashedLine />
                   <View className="gap-1.5">
-                    <SummaryRow label="原液总量" value={`${liquid.rawVolumeMl.toFixed(1)} ml`} />
-                    <SummaryRow label="融水加入" value={`${liquid.dilutionWaterMl.toFixed(1)} ml`} />
-                    <SummaryRow label="成品总量" value={`${liquid.finalVolumeMl.toFixed(1)} ml`} />
+                    <SummaryRow label={tr('原液总量', 'Raw Volume')} value={`${liquid.rawVolumeMl.toFixed(1)} ml`} />
+                    <SummaryRow label={tr('融水加入', 'Dilution Water')} value={`${liquid.dilutionWaterMl.toFixed(1)} ml`} />
+                    <SummaryRow label={tr('成品总量', 'Final Volume')} value={`${liquid.finalVolumeMl.toFixed(1)} ml`} />
                     <SummaryRow
-                      label="成品重量"
+                      label={tr('成品重量', 'Final Weight')}
                       value={`${liquid.finalWeightG.toFixed(1)} g`}
                       highlight
                     />
@@ -667,7 +732,7 @@ export function RecipeDetail({
         {/* 风味标签 */}
         {tags.length > 0 ? (
           <GlassCard className="gap-3">
-            <Eyebrow>风味标签</Eyebrow>
+            <Eyebrow>{tr('风味标签', 'Aroma Tags')}</Eyebrow>
             <View className="flex-row flex-wrap gap-2">
               {tags.map((tag) => {
                 const def = registry.get(tag);
@@ -679,9 +744,9 @@ export function RecipeDetail({
                     style={{ borderColor: `${color}55`, backgroundColor: `${color}14` }}
                   >
                     <Text className="text-[11px] font-semibold" style={{ color }}>
-                      {def?.zh ?? tag}
+                      {isEn ? (def?.en ?? tag) : (def?.zh ?? tag)}
                     </Text>
-                    {def ? <Text className="text-[10px] text-dim">{def.en}</Text> : null}
+                    {!isEn && def ? <Text className="text-[10px] text-dim">{def.en}</Text> : null}
                   </View>
                 );
               })}
@@ -689,10 +754,10 @@ export function RecipeDetail({
           </GlassCard>
         ) : null}
 
-        {recipe.notes ? (
+        {displayNotes ? (
           <GlassCard className="gap-2">
-            <Eyebrow>备注</Eyebrow>
-            <Text className="text-[13px] leading-5 text-soft">{recipe.notes}</Text>
+            <Eyebrow>{tr('备注', 'Notes')}</Eyebrow>
+            <Text className="text-[13px] leading-5 text-soft">{displayNotes}</Text>
           </GlassCard>
         ) : null}
       </ScrollView>
@@ -708,18 +773,18 @@ export function RecipeDetail({
               className="min-h-[52px] min-w-0 flex-1 items-center justify-center rounded-xl bg-accent px-3"
             >
               <Text className="text-[14px] font-bold text-on-accent" numberOfLines={1}>
-                ✎ 编辑成分与工序
+                {tr('✎ 编辑成分与工序', '✎ Edit Prep & Steps')}
               </Text>
             </PressableRow>
             <PressableRow
               onPress={() => setSheetOpen(true)}
               testID="detail-more-actions"
               accessibilityRole="button"
-              accessibilityLabel="更多操作"
+              accessibilityLabel={tr('更多操作', 'More actions')}
               className="min-h-[52px] min-w-[96px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 px-3"
             >
               <Text className="text-[13px] font-semibold text-soft" numberOfLines={1}>
-                ⋯ 更多
+                {tr('⋯ 更多', '⋯ More')}
               </Text>
             </PressableRow>
           </>
@@ -739,7 +804,7 @@ export function RecipeDetail({
               )}
             >
               <Text className="text-[13px] font-bold text-on-accent" numberOfLines={1}>
-                ⊞ 备料预调
+                {tr('⊞ 备料预调', '⊞ Pre-batch')}
               </Text>
             </PressableRow>
 
@@ -750,7 +815,7 @@ export function RecipeDetail({
               className="min-h-[52px] min-w-0 flex-1 items-center justify-center rounded-xl border border-accent/45 bg-accent/10 px-2.5"
             >
               <Text className="text-[13px] font-bold text-accent" numberOfLines={1}>
-                ✎ 编辑配方
+                {tr('✎ 编辑配方', '✎ Edit Recipe')}
               </Text>
             </PressableRow>
 
@@ -758,7 +823,7 @@ export function RecipeDetail({
               onPress={() => setSheetOpen(true)}
               testID="detail-more-actions"
               accessibilityRole="button"
-              accessibilityLabel="更多操作"
+              accessibilityLabel={tr('更多操作', 'More actions')}
               className="min-h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2"
             >
               <Text className="text-[16px] font-bold text-soft">⋯</Text>

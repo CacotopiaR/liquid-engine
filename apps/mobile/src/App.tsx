@@ -26,9 +26,10 @@ import { RecipeList } from './screens/RecipeList';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { InsetsProvider, useAppInsets } from './ui/safeArea';
 import { cx, PressableRow } from './ui/liquid';
-import { TAB_LABELS, TAB_ORDER, useNavigation, type Tab } from './nav/useNavigation';
-import { palette, typography, warnWash } from './theme/tokens';
+import { getTabLabels, TAB_ORDER, useNavigation, type Tab } from './nav/useNavigation';
+import { palette, typography, withAlpha } from './theme/tokens';
 import { ThemeProvider, usePalette, useTheme } from './theme/ThemeProvider';
+import { I18nProvider, useI18n } from './i18n';
 
 // 非首屏页面按需加载并缓存组件引用，避免冷启动阶段同步求值图谱、编辑器、识酒与反馈等重依赖
 let cachedRecipeDetail: typeof import('./screens/RecipeDetail').RecipeDetail | null = null;
@@ -145,26 +146,32 @@ export default function App(): React.JSX.Element {
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <ThemeProvider>
-        <InsetsProvider>
-          <AppShell />
-        </InsetsProvider>
+        <I18nProvider>
+          <InsetsProvider>
+            <AppShell />
+          </InsetsProvider>
+        </I18nProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
 function AppShell(): React.JSX.Element {
-  const nav = useNavigation('list');
+  const { locale, tr } = useI18n();
+  const tabLabels = useMemo(() => getTabLabels(locale), [locale]);
+  const nav = useNavigation('list', locale);
   const insets = useAppInsets();
   const ready = useLiquidStore((s) => s.ready);
   const lastError = useLiquidStore((s) => s.lastError);
   const settingsHydrated = useSettingsStore((s) => s.hydrated);
   const keepScreenOnPolicy = useSettingsStore((s) => s.settings.hmi.keepScreenOn);
   const c = usePalette();
-  const { mode, toggle: toggleTheme } = useTheme();
+  const { mode } = useTheme();
   const lastBackPress = useRef(0);
   const navRef = useRef(nav);
   navRef.current = nav;
+  const trRef = useRef(tr);
+  trRef.current = tr;
   const screenBackRef = useRef<(() => boolean) | null>(null);
 
   // 当用户选择「始终常亮」时，前台全局持有 WakeLock（退后台自动释放）
@@ -211,7 +218,10 @@ function AppShell(): React.JSX.Element {
         return true;
       }
       lastBackPress.current = now;
-      ToastAndroid.show('再按一次返回键退出', ToastAndroid.SHORT);
+      ToastAndroid.show(
+        trRef.current('再按一次返回键退出', 'Press back again to exit'),
+        ToastAndroid.SHORT,
+      );
       return true;
     });
     return () => subscription.remove();
@@ -231,8 +241,8 @@ function AppShell(): React.JSX.Element {
       >
         <StatusBar style={Platform.OS === 'web' ? (mode === 'dark' ? 'light' : 'dark') : 'light'} />
         <ActivityIndicator color={palette.accent} size="large" />
-        <Text style={{ color: palette.muted, fontSize: typography.body }}>
-          正在载入工作台…
+        <Text style={{ color: Platform.OS === 'web' ? c.textMuted : palette.muted, fontSize: typography.body }}>
+          {tr('正在载入工作台…', 'Loading workbench…')}
         </Text>
       </View>
     );
@@ -380,21 +390,24 @@ function AppShell(): React.JSX.Element {
       {!persistentStorage ? (
         <View
           style={{
-            backgroundColor: warnWash,
+            backgroundColor: withAlpha(c.tooSweet, 0.12),
             paddingHorizontal: 16,
             paddingVertical: 8,
             borderBottomWidth: 1,
-            borderBottomColor: 'rgba(255, 176, 32, 0.35)',
+            borderBottomColor: withAlpha(c.tooSweet, 0.32),
           }}
         >
-          <Text style={{ color: palette.tooSweet, fontSize: typography.caption, lineHeight: 20 }}>
-            未安装持久化存储 —— 当前改动只存在内存里，刷新或重启就会丢失。
+          <Text style={{ color: c.tooSweet, fontSize: typography.caption, lineHeight: 20 }}>
+            {tr(
+              '未安装持久化存储 —— 当前改动只存在内存里，刷新或重启就会丢失。',
+              'Persistent storage is unavailable — changes are kept in memory only and will be lost on reload.',
+            )}
           </Text>
         </View>
       ) : null}
 
       <View className="flex-1">
-        <ErrorBoundary key={routeKey} resetKey={routeKey}>
+        <ErrorBoundary key={routeKey} resetKey={routeKey} locale={locale}>
           {renderActiveScreen()}
         </ErrorBoundary>
       </View>
@@ -403,7 +416,7 @@ function AppShell(): React.JSX.Element {
         <View className="max-h-[72px] border-t border-veil/10">
           <Text
             style={{
-              color: palette.tooSweet,
+              color: c.tooSweet,
               fontSize: typography.caption,
               paddingVertical: 8,
               paddingHorizontal: 24,
@@ -415,7 +428,7 @@ function AppShell(): React.JSX.Element {
         </View>
       ) : null}
 
-      {/* 底部主导航：收敛为「配方 / 图谱 / 原料」+ 一键主题切换 + 设置入口（全控件 >= 48dp，间距 8px） */}
+      {/* 底部主导航：收敛为「配方 / 图谱 / 原料」+ 设置入口（全控件 >= 48dp，间距 8px） */}
       <View
         className="flex-row items-center gap-2 border-t border-line bg-surface px-2 pt-1.5"
         style={{ paddingBottom: Math.max(insets.bottom, 6) }}
@@ -452,24 +465,11 @@ function AppShell(): React.JSX.Element {
                   active ? 'text-accent' : 'text-dim',
                 )}
               >
-                {TAB_LABELS[key]}
+                {tabLabels[key]}
               </Text>
             </PressableRow>
           );
         })}
-
-        <PressableRow
-          onPress={toggleTheme}
-          accessibilityRole="button"
-          accessibilityLabel={mode === 'dark' ? '切换到亮色主题' : '切换到暗色主题'}
-          testID="toggle-theme"
-          className="h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2"
-        >
-          <Text className="text-[14px] text-soft">{mode === 'dark' ? '☀' : '☾'}</Text>
-          <Text numberOfLines={1} className="text-[9px] font-medium text-dim">
-            {mode === 'dark' ? '亮色' : '暗色'}
-          </Text>
-        </PressableRow>
 
         <PressableRow
           onPress={() => {
@@ -481,7 +481,7 @@ function AppShell(): React.JSX.Element {
             nav.pushDetail('settings');
           }}
           accessibilityRole="button"
-          accessibilityLabel="打开设置"
+          accessibilityLabel={tr('打开设置', 'Open Settings')}
           accessibilityState={{
             selected:
               nav.detail === 'settings' ||
@@ -490,7 +490,7 @@ function AppShell(): React.JSX.Element {
           }}
           testID="open-settings"
           className={cx(
-            'h-12 w-12 shrink-0 items-center justify-center rounded-xl border',
+            'h-12 min-w-[54px] shrink-0 items-center justify-center rounded-xl border px-2',
             nav.detail === 'settings' ||
               nav.detail === 'legal' ||
               nav.detail === 'feedback'
@@ -521,7 +521,7 @@ function AppShell(): React.JSX.Element {
                 : 'text-dim',
             )}
           >
-            设置
+            {tr('设置', 'Settings')}
           </Text>
         </PressableRow>
       </View>

@@ -15,6 +15,7 @@
  *      若 `SecureStore` 写入失败则保留旧记录不删，避免用户丢 Key。
  */
 
+import type { ResolvedLocale } from '@liquid/types';
 import type { KeyValueStorageAdapter } from '@liquid/state';
 import { legacyAsyncStorageAdapter } from './LegacyAsyncStorageAdapter';
 import { getAppKeyValueStorage } from './localStorage';
@@ -39,6 +40,7 @@ export interface AiPresetMeta {
   id: AiProviderPreset;
   label: string;
   shortLabel: string;
+  shortLabelEn: string;
   baseUrl: string;
   defaultModel: string;
   /** 是否默认支持多模态图片输入（直接拍照识酒标） */
@@ -46,6 +48,7 @@ export interface AiPresetMeta {
   /** 是否需要填写 API Key（本地 Ollama 与免费公开库无需强制 Key） */
   requiresApiKey: boolean;
   hint: string;
+  hintEn: string;
 }
 
 export interface AiConfig {
@@ -96,91 +99,109 @@ export const AI_PRESETS: Readonly<Record<AiProviderPreset, AiPresetMeta>> = {
     id: 'zhipu',
     label: '智谱 GLM（推荐 · 支持拍照识图）',
     shortLabel: '智谱 GLM',
+    shortLabelEn: 'Zhipu GLM',
     baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
     defaultModel: 'glm-4v-flash',
     supportsVision: true,
     requiresApiKey: true,
     hint: 'glm-4v-flash 支持直接拍照识别酒标，自动提取品牌、ABV 并推算糖酸度与风味分子。',
+    hintEn: 'glm-4v-flash reads bottle labels from photos and estimates ABV, sugar, acid, and aroma notes.',
   },
   qwen: {
     id: 'qwen',
     label: '通义千问 Qwen（百炼 · 支持拍照识图）',
     shortLabel: '通义千问',
+    shortLabelEn: 'Qwen VL',
     baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     defaultModel: 'qwen-vl-plus',
     supportsVision: true,
     requiresApiKey: true,
     hint: '阿里云百炼 OpenAI 兼容接口，支持中英文酒标拍照识别与风味补全。',
+    hintEn: 'Alibaba DashScope OpenAI-compatible vision API for bilingual bottle recognition.',
   },
   gemini: {
     id: 'gemini',
     label: 'Google Gemini（支持拍照识图）',
     shortLabel: 'Gemini',
+    shortLabelEn: 'Gemini',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     defaultModel: 'gemini-2.5-flash',
     supportsVision: true,
     requiresApiKey: true,
     hint: 'Google Gemini OpenAI 兼容接口，具备高速多模态酒标识别与风味化学解构能力。',
+    hintEn: 'Google Gemini OpenAI-compatible endpoint for fast multimodal bottle label & flavor analysis.',
   },
   openai: {
     id: 'openai',
     label: 'OpenAI（GPT-4o mini · 支持拍照识图）',
     shortLabel: 'OpenAI',
+    shortLabelEn: 'OpenAI',
     baseUrl: 'https://api.openai.com/v1',
     defaultModel: 'gpt-4o-mini',
     supportsVision: true,
     requiresApiKey: true,
     hint: '支持多模态酒标图片识别与鸡尾酒风味分子映射。',
+    hintEn: 'Supports multimodal bottle label recognition and cocktail aroma mapping.',
   },
   deepseek: {
     id: 'deepseek',
     label: 'DeepSeek（默认文本检索补全）',
     shortLabel: 'DeepSeek',
+    shortLabelEn: 'DeepSeek',
     baseUrl: 'https://api.deepseek.com/v1',
     defaultModel: 'deepseek-chat',
     supportsVision: false,
     requiresApiKey: true,
     hint: '默认纯文本模型（输入酒名/条码联网推断度数、糖酸与风味）；若更换多模态模型可在高级设置开启识图。',
+    hintEn: 'Text-only by default (infers specs from bottle name/barcode); enable Vision in Advanced if using a multimodal model.',
   },
   openrouter: {
     id: 'openrouter',
     label: 'OpenRouter 聚合网关（支持多模型）',
     shortLabel: 'OpenRouter',
+    shortLabelEn: 'OpenRouter',
     baseUrl: 'https://openrouter.ai/api/v1',
     defaultModel: 'google/gemini-2.5-flash',
     supportsVision: true,
     requiresApiKey: true,
     hint: '统一网关可按需切换任意多模态或文本模型（如 google/gemini-2.5-flash、openai/gpt-4o-mini）。',
+    hintEn: 'Unified gateway supporting multimodal and text models (e.g. google/gemini-2.5-flash, openai/gpt-4o-mini).',
   },
   ollama: {
     id: 'ollama',
     label: '本地 Ollama / 局域网模型（免 Key）',
     shortLabel: '本地 Ollama',
+    shortLabelEn: 'Local Ollama',
     baseUrl: 'http://127.0.0.1:11434/v1',
     defaultModel: 'qwen2.5vl:7b',
     supportsVision: true,
     requiresApiKey: false,
     hint: '连接吧台局域网或本机 Ollama / LM Studio 的 OpenAI 兼容端口，无需外网与 API Key。',
+    hintEn: 'Connect to local or LAN Ollama / LM Studio OpenAI-compatible server without internet or API key.',
   },
   custom: {
     id: 'custom',
     label: '自定义 OpenAI 兼容接口',
     shortLabel: '自定义接口',
+    shortLabelEn: 'Custom API',
     baseUrl: '',
     defaultModel: '',
     supportsVision: true,
     requiresApiKey: true,
     hint: '可填写任意兼容 /chat/completions 的网关 Base URL、模型名称、超时与识图开关。',
+    hintEn: 'Enter any OpenAI-compatible /chat/completions base URL, model name, timeout, and vision toggle.',
   },
   free_only: {
     id: 'free_only',
     label: '仅免费公开库（免 Key · 条码/酒名检索）',
     shortLabel: '免费公开库',
+    shortLabelEn: 'Public DB Only',
     baseUrl: '',
     defaultModel: '',
     supportsVision: false,
     requiresApiKey: false,
     hint: '无需配置 API Key，直接查询 Open Food Facts 与维基百科公开词条并匹配本地风味词典。',
+    hintEn: 'No API key needed. Queries Open Food Facts & Wikipedia and matches the local flavor lexicon.',
   },
 };
 
@@ -258,7 +279,11 @@ function isLocalHostname(hostname: string): boolean {
  *   - 本地/局域网地址允许 HTTP（适配 Ollama / LM Studio）；
  *   - 外网 HTTP 发出明文传输安全警告，建议升级为 HTTPS。
  */
-export function validateAiBaseUrl(rawUrl: string): AiBaseUrlValidation {
+export function validateAiBaseUrl(
+  rawUrl: string,
+  locale: ResolvedLocale = 'zh',
+): AiBaseUrlValidation {
+  const isEn = locale === 'en';
   const trimmed = rawUrl.trim().replace(/\/+$/, '');
   if (trimmed.length === 0) {
     return {
@@ -266,7 +291,9 @@ export function validateAiBaseUrl(rawUrl: string): AiBaseUrlValidation {
       normalizedUrl: '',
       isLocalNetwork: false,
       insecureHttp: false,
-      error: '请填写接口地址（Base URL），例如 https://api.openai.com/v1',
+      error: isEn
+        ? 'Please enter an API Base URL, e.g. https://api.openai.com/v1'
+        : '请填写接口地址（Base URL），例如 https://api.openai.com/v1',
       warning: null,
     };
   }
@@ -280,7 +307,9 @@ export function validateAiBaseUrl(rawUrl: string): AiBaseUrlValidation {
       normalizedUrl: trimmed,
       isLocalNetwork: false,
       insecureHttp: false,
-      error: '接口地址格式不合法，必须以 https:// 或 http:// 开头。',
+      error: isEn
+        ? 'Invalid Base URL format. Must start with https:// or http://.'
+        : '接口地址格式不合法，必须以 https:// 或 http:// 开头。',
       warning: null,
     };
   }
@@ -291,7 +320,9 @@ export function validateAiBaseUrl(rawUrl: string): AiBaseUrlValidation {
       normalizedUrl: trimmed,
       isLocalNetwork: false,
       insecureHttp: false,
-      error: `不支持的协议「${parsed.protocol}」，仅允许 https:// 或局域网 http://。`,
+      error: isEn
+        ? `Unsupported protocol "${parsed.protocol}". Only https:// or LAN http:// is allowed.`
+        : `不支持的协议「${parsed.protocol}」，仅允许 https:// 或局域网 http://。`,
       warning: null,
     };
   }
@@ -302,7 +333,7 @@ export function validateAiBaseUrl(rawUrl: string): AiBaseUrlValidation {
       normalizedUrl: trimmed,
       isLocalNetwork: false,
       insecureHttp: false,
-      error: '接口地址缺少主机名。',
+      error: isEn ? 'Base URL is missing a hostname.' : '接口地址缺少主机名。',
       warning: null,
     };
   }
@@ -310,7 +341,9 @@ export function validateAiBaseUrl(rawUrl: string): AiBaseUrlValidation {
   const local = isLocalHostname(parsed.hostname);
   const insecureHttp = parsed.protocol === 'http:' && !local;
   const warning = insecureHttp
-    ? '当前外网接口使用明文 HTTP，API Key 存在被中间人窃听风险，强烈建议改为 https://。'
+    ? isEn
+      ? 'This remote endpoint uses plaintext HTTP, exposing your API key. Switching to https:// is strongly recommended.'
+      : '当前外网接口使用明文 HTTP，API Key 存在被中间人窃听风险，强烈建议改为 https://。'
     : null;
 
   return {

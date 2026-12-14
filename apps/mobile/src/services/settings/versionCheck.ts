@@ -13,6 +13,7 @@
 import type {
   AppVersionInfo,
   KeyValueStorageAdapter,
+  ResolvedLocale,
   VersionCheckCache,
   VersionCheckResult,
 } from '@liquid/types';
@@ -41,12 +42,14 @@ export interface CheckForUpdateOptions {
   forceRefresh?: boolean;
   /** 网络请求超时毫秒数（默认 6000ms） */
   timeoutMs?: number;
+  /** 返回提示语言，默认 'zh' */
+  locale?: ResolvedLocale;
 }
 
 export interface IVersionCheckService {
   getCurrentVersionInfo(): AppVersionInfo;
   checkForUpdate(options?: CheckForUpdateOptions): Promise<VersionCheckResult>;
-  getCachedCheckResult(): Promise<VersionCheckResult | null>;
+  getCachedCheckResult(locale?: ResolvedLocale): Promise<VersionCheckResult | null>;
   openReleasePage(url?: string | null): Promise<boolean>;
 }
 
@@ -94,7 +97,9 @@ function evaluateVersionComparison(
   currentVersion: string,
   cache: VersionCheckCache,
   fromCache: boolean,
+  locale: ResolvedLocale = 'zh',
 ): VersionCheckResult {
+  const isEn = locale === 'en';
   const latestVersion = cache.latestVersion;
   if (!latestVersion) {
     return {
@@ -107,7 +112,9 @@ function evaluateVersionComparison(
       publishedAt: cache.publishedAt,
       checkedAt: cache.checkedAt,
       fromCache,
-      message: `当前已是最新版本（v${currentVersion}），仓库暂未发布更高版本。`,
+      message: isEn
+        ? `You are up to date (v${currentVersion}). No newer release is published yet.`
+        : `当前已是最新版本（v${currentVersion}），仓库暂未发布更高版本。`,
     };
   }
 
@@ -123,7 +130,9 @@ function evaluateVersionComparison(
       publishedAt: cache.publishedAt,
       checkedAt: cache.checkedAt,
       fromCache,
-      message: `发现新版本 v${latestVersion}（当前 v${currentVersion}），可前往 GitHub Releases 获取安装包。`,
+      message: isEn
+        ? `New version v${latestVersion} available (current: v${currentVersion}). Download from GitHub Releases.`
+        : `发现新版本 v${latestVersion}（当前 v${currentVersion}），可前往 GitHub Releases 获取安装包。`,
     };
   }
 
@@ -138,7 +147,9 @@ function evaluateVersionComparison(
       publishedAt: cache.publishedAt,
       checkedAt: cache.checkedAt,
       fromCache,
-      message: `当前版本 v${currentVersion} 高于公开最新正式版 v${latestVersion}（研发/内测构建）。`,
+      message: isEn
+        ? `Current build v${currentVersion} is ahead of latest public release v${latestVersion} (dev/preview build).`
+        : `当前版本 v${currentVersion} 高于公开最新正式版 v${latestVersion}（研发/内测构建）。`,
     };
   }
 
@@ -153,7 +164,7 @@ function evaluateVersionComparison(
       publishedAt: cache.publishedAt,
       checkedAt: cache.checkedAt,
       fromCache,
-      message: `当前已是最新版本 v${currentVersion}。`,
+      message: isEn ? `Up to date on v${currentVersion}.` : `当前已是最新版本 v${currentVersion}。`,
     };
   }
 
@@ -167,7 +178,9 @@ function evaluateVersionComparison(
     publishedAt: cache.publishedAt,
     checkedAt: cache.checkedAt,
     fromCache,
-    message: `版本格式无法比对（当前 ${currentVersion} / 远端 ${latestVersion}）。`,
+    message: isEn
+      ? `Unable to compare version format (current ${currentVersion} / remote ${latestVersion}).`
+      : `版本格式无法比对（当前 ${currentVersion} / 远端 ${latestVersion}）。`,
   };
 }
 
@@ -216,14 +229,16 @@ export class VersionCheckService implements IVersionCheckService {
     }
   }
 
-  async getCachedCheckResult(): Promise<VersionCheckResult | null> {
+  async getCachedCheckResult(locale: ResolvedLocale = 'zh'): Promise<VersionCheckResult | null> {
     const cache = await this.readCache();
     if (!cache) return null;
     const { version } = this.getVersionInfo();
-    return evaluateVersionComparison(version, cache, true);
+    return evaluateVersionComparison(version, cache, true, locale);
   }
 
   async checkForUpdate(options: CheckForUpdateOptions = {}): Promise<VersionCheckResult> {
+    const locale: ResolvedLocale = options.locale ?? 'zh';
+    const isEn = locale === 'en';
     const nowDate = this.now();
     const nowIso = nowDate.toISOString();
     const { version: currentVersion } = this.getVersionInfo();
@@ -233,7 +248,7 @@ export class VersionCheckService implements IVersionCheckService {
     if (!options.forceRefresh && cached) {
       const ageMs = nowDate.getTime() - Date.parse(cached.checkedAt);
       if (Number.isFinite(ageMs) && ageMs >= 0 && ageMs < this.cacheTtlMs) {
-        return evaluateVersionComparison(currentVersion, cached, true);
+        return evaluateVersionComparison(currentVersion, cached, true, locale);
       }
     }
 
@@ -249,7 +264,9 @@ export class VersionCheckService implements IVersionCheckService {
         publishedAt: cached?.publishedAt ?? null,
         checkedAt: nowIso,
         fromCache: cached !== null,
-        message: '当前处于离线模式，无法连接 GitHub Releases。联网后再检测更新。',
+        message: isEn
+          ? 'You are offline and cannot reach GitHub Releases. Try again once connected.'
+          : '当前处于离线模式，无法连接 GitHub Releases。联网后再检测更新。',
       };
     }
 
@@ -264,7 +281,9 @@ export class VersionCheckService implements IVersionCheckService {
         publishedAt: cached?.publishedAt ?? null,
         checkedAt: nowIso,
         fromCache: cached !== null,
-        message: '当前运行环境不支持网络请求，请手动前往 GitHub Releases 查看版本。',
+        message: isEn
+          ? 'Network requests are unavailable in this runtime. Check GitHub Releases manually.'
+          : '当前运行环境不支持网络请求，请手动前往 GitHub Releases 查看版本。',
       };
     }
 
@@ -294,7 +313,7 @@ export class VersionCheckService implements IVersionCheckService {
           checkedAt: nowIso,
         };
         await this.writeCache(refreshed);
-        return evaluateVersionComparison(currentVersion, refreshed, true);
+        return evaluateVersionComparison(currentVersion, refreshed, true, locale);
       }
 
       if (response.status === 403 || response.status === 429) {
@@ -308,7 +327,9 @@ export class VersionCheckService implements IVersionCheckService {
           publishedAt: cached?.publishedAt ?? null,
           checkedAt: nowIso,
           fromCache: cached !== null,
-          message: 'GitHub API 匿名请求配额已达上限，请稍后再试或直接打开 Releases 页面查看。',
+          message: isEn
+            ? 'GitHub API anonymous rate limit reached. Try again later or open Releases directly.'
+            : 'GitHub API 匿名请求配额已达上限，请稍后再试或直接打开 Releases 页面查看。',
         };
       }
 
@@ -323,7 +344,7 @@ export class VersionCheckService implements IVersionCheckService {
           publishedAt: null,
         };
         await this.writeCache(emptyCache);
-        return evaluateVersionComparison(currentVersion, emptyCache, false);
+        return evaluateVersionComparison(currentVersion, emptyCache, false, locale);
       }
 
       if (!response.ok) {
@@ -337,7 +358,9 @@ export class VersionCheckService implements IVersionCheckService {
           publishedAt: cached?.publishedAt ?? null,
           checkedAt: nowIso,
           fromCache: cached !== null,
-          message: `版本检测服务返回状态码 ${response.status}，请稍后重试。`,
+          message: isEn
+            ? `Version check returned HTTP ${response.status}. Please try again later.`
+            : `版本检测服务返回状态码 ${response.status}，请稍后重试。`,
         };
       }
 
@@ -358,7 +381,9 @@ export class VersionCheckService implements IVersionCheckService {
           publishedAt: typeof data?.published_at === 'string' ? data.published_at : null,
           checkedAt: nowIso,
           fromCache: false,
-          message: `远端 Release 标签格式不受支持（${rawTag || '空'}）。`,
+          message: isEn
+            ? `Unsupported remote release tag format (${rawTag || 'empty'}).`
+            : `远端 Release 标签格式不受支持（${rawTag || '空'}）。`,
         };
       }
 
@@ -378,7 +403,7 @@ export class VersionCheckService implements IVersionCheckService {
       };
       await this.writeCache(nextCache);
 
-      return evaluateVersionComparison(currentVersion, nextCache, false);
+      return evaluateVersionComparison(currentVersion, nextCache, false, locale);
     } catch {
       return {
         status: 'offline',
@@ -390,7 +415,9 @@ export class VersionCheckService implements IVersionCheckService {
         publishedAt: cached?.publishedAt ?? null,
         checkedAt: nowIso,
         fromCache: cached !== null,
-        message: '网络不可用或请求超时，当前离线工作台不受影响，联网后再试。',
+        message: isEn
+          ? 'Network unavailable or timed out. Your offline workbench is unaffected — try again later.'
+          : '网络不可用或请求超时，当前离线工作台不受影响，联网后再试。',
       };
     } finally {
       clearTimeout(timer);
