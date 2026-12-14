@@ -289,4 +289,86 @@ describe('T3-2 滚动快照与备份提醒', () => {
     expect(urgent.shouldRemind).toBe(true);
     expect(urgent.level).toBe('urgent');
   });
+
+  it('SQLite listSnapshotSummaries 兼容新写入 summary_json 与旧行 NULL 回退且与全量解析一致', async () => {
+    const driver = createNodeSqliteDriver();
+    const sqlDb = new SqliteDocumentRepositoryAdapter(driver);
+    try {
+      await sqlDb.ensureReady();
+      const rec1 = {
+        id: 'snap-new',
+        reason: 'manual' as const,
+        createdAt: '2026-12-13T12:00:00.000Z',
+        note: '新版带 summary_json',
+        payload: {
+          ingredients: [
+            {
+              id: 'i1',
+              name: 'Gin',
+              category: 'spirit' as const,
+              abv: 40,
+              brix: 0,
+              ta: 0,
+              density: 0.94,
+              aromaTags: [],
+              isHomemade: false,
+            },
+          ],
+          recipes: [],
+          recipeCategories: [],
+          aromaTags: [],
+        },
+      };
+      const rec2 = {
+        id: 'snap-legacy',
+        reason: 'auto' as const,
+        createdAt: '2026-12-12T12:00:00.000Z',
+        note: '模拟老版本无 summary_json',
+        payload: {
+          ingredients: [],
+          recipes: [
+            {
+              id: 'r1',
+              name: 'Martini',
+              technique: 'stirred' as const,
+              lines: [],
+            },
+          ],
+          recipeCategories: [],
+          aromaTags: [],
+        },
+      };
+
+      await sqlDb.saveSnapshot(rec1);
+      await sqlDb.saveSnapshot(rec2);
+      // 模拟老版本写入的行：清空 summary_json 验证 JSON1 回退路径
+      await driver.run('UPDATE snapshots SET summary_json = NULL WHERE id = ?', ['snap-legacy']);
+
+      const summaries = await sqlDb.listSnapshotSummaries(10);
+      expect(summaries).toEqual([
+        {
+          id: 'snap-new',
+          reason: 'manual',
+          createdAt: '2026-12-13T12:00:00.000Z',
+          note: '新版带 summary_json',
+          recipeCount: 0,
+          ingredientCount: 1,
+          categoryCount: 0,
+          aromaTagCount: 0,
+        },
+        {
+          id: 'snap-legacy',
+          reason: 'auto',
+          createdAt: '2026-12-12T12:00:00.000Z',
+          note: '模拟老版本无 summary_json',
+          recipeCount: 1,
+          ingredientCount: 0,
+          categoryCount: 0,
+          aromaTagCount: 0,
+        },
+      ]);
+    } finally {
+      await sqlDb.close();
+    }
+  });
 });

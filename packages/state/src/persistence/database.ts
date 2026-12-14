@@ -28,7 +28,8 @@ import type {
 } from '@liquid/types';
 import { UNCATEGORIZED_ID } from '@liquid/types';
 import {
-  BRAND_INGREDIENTS,
+  getBrandIngredients,
+  getBrandSeedIds,
   normalizeIngredientTaxonomy,
   normalizeRecipeVariants,
   SEED_INGREDIENTS,
@@ -37,6 +38,7 @@ import {
 } from '@liquid/core';
 import {
   migrateDatabaseToLatest,
+  readStoredSchemaVersion,
   SCHEMA_VERSION,
   type DatabaseMigrationReport,
 } from './migrations';
@@ -589,19 +591,22 @@ export class KeyValueDatabase implements DocumentRepositoryAdapter, LiquidDataba
       return;
     }
 
-    const allBuiltIn: readonly Ingredient[] = [...SEED_INGREDIENTS, ...BRAND_INGREDIENTS];
+    const brandIngredients = getBrandIngredients();
+    const allBuiltInIds: readonly string[] = [
+      ...SEED_INGREDIENTS.map((i) => i.id),
+      ...brandIngredients.map((i) => i.id),
+    ];
     const { ingredients: normalizedBase } = normalizeIngredientTaxonomy(SEED_INGREDIENTS);
-    const { ingredients: normalizedBrands } = normalizeIngredientTaxonomy(BRAND_INGREDIENTS);
+    const { ingredients: normalizedBrands } = normalizeIngredientTaxonomy(brandIngredients);
     const { recipes: normalizedSeeds } = normalizeRecipeVariants(SEED_RECIPES);
-    await this.ingredients.upsertMany(normalizedBase);
-    await this.ingredients.upsertMany(normalizedBrands);
+    await this.ingredients.upsertMany([...normalizedBase, ...normalizedBrands]);
     await this.recipes.upsertMany(normalizedSeeds);
     await this.recipeCategories.set(SEED_RECIPE_CATEGORIES);
     await this.shelf.set(SEED_INGREDIENTS.map((i) => i.id));
     await writeJson(
       this.tracked,
       KEY.seededIngredientIds,
-      allBuiltIn.map((i) => i.id),
+      allBuiltInIds,
     );
     await writeJson(this.store, KEY.schemaVersion, SCHEMA_VERSION);
     await this.store.setItem(KEY.seeded, '1');
@@ -613,6 +618,16 @@ export class KeyValueDatabase implements DocumentRepositoryAdapter, LiquidDataba
    */
   async migrate(): Promise<DatabaseMigrationReport> {
     return this.tracked.operation(async () => {
+      const fromVersion = await readStoredSchemaVersion(this.store);
+      if (fromVersion >= SCHEMA_VERSION) {
+        return {
+          fromVersion,
+          toVersion: fromVersion,
+          migratedCount: 0,
+          migratedIngredientCount: 0,
+          performedWrite: false,
+        };
+      }
       const [recipes, ingredients] = await Promise.all([
         this.recipes.all(),
         this.ingredients.all(),
@@ -673,15 +688,20 @@ export class KeyValueDatabase implements DocumentRepositoryAdapter, LiquidDataba
    *   4. **无新增时零写入**：常规启动若没有新内置 id，直接短路返回，不读全表也不写盘。
    */
   private async backfillSeedIngredients(): Promise<void> {
-    const allBuiltIn: readonly Ingredient[] = [...SEED_INGREDIENTS, ...BRAND_INGREDIENTS];
-    const allBuiltInIds = allBuiltIn.map((i) => i.id);
+    const allBuiltInIds: readonly string[] = [
+      ...SEED_INGREDIENTS.map((i) => i.id),
+      ...getBrandSeedIds(),
+    ];
 
     const previouslySeeded = await readSeededIngredientIds(this.store);
     if (previouslySeeded !== null) {
       const prevSet = new Set(previouslySeeded);
-      const unseen = allBuiltIn.filter((i) => !prevSet.has(i.id));
-      if (unseen.length === 0) return;
+      const unseenIds = allBuiltInIds.filter((id) => !prevSet.has(id));
+      if (unseenIds.length === 0) return;
 
+      const unseenIdSet = new Set(unseenIds);
+      const allBuiltIn: readonly Ingredient[] = [...SEED_INGREDIENTS, ...getBrandIngredients()];
+      const unseen = allBuiltIn.filter((i) => unseenIdSet.has(i.id));
       await this.ingredients.insertMissing(unseen);
       const mergedIds = [...new Set([...previouslySeeded, ...allBuiltInIds])];
       await writeJson(this.tracked, KEY.seededIngredientIds, mergedIds);
@@ -690,6 +710,7 @@ export class KeyValueDatabase implements DocumentRepositoryAdapter, LiquidDataba
 
     // 0.2.6 及更早的老库：已有 seeded='1'，但当时尚未记录 seededIngredientIds。
     // 首轮升级把缺失的内置原料补入全局库（不覆盖已有 id、不动酒架），并建立已投递清单。
+    const allBuiltIn: readonly Ingredient[] = [...SEED_INGREDIENTS, ...getBrandIngredients()];
     await this.ingredients.insertMissing(allBuiltIn);
     await writeJson(this.tracked, KEY.seededIngredientIds, allBuiltInIds);
   }

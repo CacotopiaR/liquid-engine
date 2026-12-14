@@ -89,8 +89,15 @@ Push-Location $appDir
 try {
   $assets = Join-Path $androidDir 'app\src\main\assets'
   New-Item -ItemType Directory -Path $assets -Force | Out-Null
-  & $node (Join-Path $target 'node_modules\@expo\cli\build\bin\cli') export:embed --entry-file (Join-Path $appDir 'index.js') --platform android --dev false --reset-cache --bundle-output (Join-Path $assets 'index.android.bundle') --assets-dest $assets
+  $bundleJsTmp = Join-Path $target 'index.android.bundle.js'
+  $bundleOut = Join-Path $assets 'index.android.bundle'
+  & $node (Join-Path $target 'node_modules\@expo\cli\build\bin\cli') export:embed --entry-file (Join-Path $appDir 'index.js') --platform android --dev false --reset-cache --bundle-output $bundleJsTmp --assets-dest $assets
   if ($LASTEXITCODE -ne 0) { throw 'Android JS bundle failed' }
+  $hermescExe = Join-Path $target 'node_modules\react-native\sdks\hermesc\win64-bin\hermesc.exe'
+  if (-not (Test-Path -LiteralPath $hermescExe)) { throw "Missing hermesc compiler: $hermescExe" }
+  & $hermescExe -emit-binary -O -w -out $bundleOut $bundleJsTmp
+  if ($LASTEXITCODE -ne 0) { throw 'Hermes bytecode compilation failed' }
+  Remove-Item -LiteralPath $bundleJsTmp -Force -ErrorAction SilentlyContinue
 } finally { Pop-Location }
 Push-Location $androidDir
 try {

@@ -30,8 +30,8 @@ import {
   upsertAromaTagRow,
   upsertBatchRow,
   upsertCategoryRow,
-  upsertIngredientRow,
-  upsertRecipeRow,
+  upsertIngredientRowsBatch,
+  upsertRecipeRowsBatch,
   writeMetaRow,
 } from './SqliteDocumentRepositoryAdapter';
 
@@ -438,12 +438,8 @@ export async function migrateLegacyAsyncStorageToSqlite(
     for (const cat of recipeCategories) {
       await upsertCategoryRow(tx, cat, now);
     }
-    for (const ing of ingredients) {
-      await upsertIngredientRow(tx, ing, now, fts5Enabled, customTagMap);
-    }
-    for (const rec of recipes) {
-      await upsertRecipeRow(tx, rec, now, fts5Enabled, ingredientNames, customTagMap);
-    }
+    await upsertIngredientRowsBatch(tx, ingredients, now, fts5Enabled, customTagMap, false);
+    await upsertRecipeRowsBatch(tx, recipes, now, fts5Enabled, ingredientNames, customTagMap, false);
     await replaceShelfRows(tx, shelf, now);
     for (const batch of batches) {
       await upsertBatchRow(tx, batch, now);

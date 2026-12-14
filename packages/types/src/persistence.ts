@@ -266,6 +266,11 @@ export interface DocumentRepositoryAdapter extends LiquidDatabase {
   searchRecipes?(options: DocumentSearchQuery): Promise<Recipe[]>;
   /** 读取本地滚动快照列表（按 createdAt 倒序） */
   listSnapshots?(limit?: number): Promise<LibrarySnapshotRecord[]>;
+  /**
+   * 轻量读取本地滚动快照摘要（仅返回计数与元信息，不传输/反序列化整库大载荷）。
+   * 供启动与列表页快速渲染使用；未实现时上层自动回退至 `listSnapshots`。
+   */
+  listSnapshotSummaries?(limit?: number): Promise<LibrarySnapshotSummary[]>;
   /** 按 id 读取单条本地滚动快照 */
   getSnapshotById?(id: string): Promise<LibrarySnapshotRecord | null>;
   /** 写入一条本地滚动快照 */

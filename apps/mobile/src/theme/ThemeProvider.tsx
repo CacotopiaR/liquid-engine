@@ -21,6 +21,7 @@ import React, {
 } from 'react';
 import { Appearance, useColorScheme, View } from 'react-native';
 import { vars } from 'nativewind';
+import { useLiquidStore } from '@liquid/state';
 import { loadThemePreference, saveThemePreference } from '../storage/localStorage';
 import { THEMES, type Theme, type ThemeColors, type ThemeMode } from './palette';
 import { makePalette, type Palette } from './tokens';
@@ -68,17 +69,19 @@ export function usePalette(): Palette {
 
 export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const systemScheme = useColorScheme();
+  const storeReady = useLiquidStore((s) => s.ready);
   const [stored, setStored] = useState<ThemeMode | null>(null);
 
-  // 启动时读上次选择。读不到就跟随系统。
-  // 不额外引入「加载中」状态：读本地 KV 是一帧内的事，为它加一个 loading 屏反而多一次闪烁。
+  // 等本地存储适配器（SQLite KV / 降级 KV）挂载就绪后再读取主题偏好，
+  // 避免冷启动阶段在 SQLite 挂载前抢跑读旧 AsyncStorage 造成冗余桥接 I/O 或读到旧主题。
   useEffect(() => {
+    if (!storeReady) return;
     let alive = true;
     void loadThemePreference()
       .then((raw) => {
         if (!alive) return;
         if (raw === 'dark' || raw === 'light') {
-          setStored(raw);
+          setStored((prev) => (prev === null ? raw : prev));
           /*
            * 只在「启动」和「手动切换」两处调用 setColorScheme。
            *
@@ -98,7 +101,7 @@ export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.
     return () => {
       alive = false;
     };
-  }, []);
+  }, [storeReady]);
 
   const mode: ThemeMode = stored ?? (systemScheme === 'light' ? 'light' : 'dark');
   const theme = THEMES[mode];

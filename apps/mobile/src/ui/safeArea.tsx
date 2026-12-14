@@ -9,7 +9,7 @@
  * 这里再兜一层下限，保证没有任何 inset 时（比如 web）也有呼吸空间。
  */
 
-import React, { createContext, useContext, type ReactNode } from 'react';
+import React, { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export interface Insets {
@@ -30,9 +30,8 @@ export function useAppInsets(): Insets {
 /** 把 safe-area-context 的原始 inset 套上最小留白后向下传 */
 export function InsetsProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const insets = useSafeAreaInsets();
-  const value: Insets = {
-    top: Math.max(insets.top, TOP_MIN),
-    bottom: Math.max(insets.bottom, BOTTOM_MIN),
-  };
+  const top = Math.max(insets.top, TOP_MIN);
+  const bottom = Math.max(insets.bottom, BOTTOM_MIN);
+  const value = useMemo<Insets>(() => ({ top, bottom }), [top, bottom]);
   return <InsetsContext.Provider value={value}>{children}</InsetsContext.Provider>;
 }

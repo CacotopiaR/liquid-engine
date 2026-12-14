@@ -7,7 +7,7 @@
  *      App 外壳不直接引用底层存储适配器或数据库实现。
  */
 
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -18,23 +18,94 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useLiquidStore } from '@liquid/state';
 import { bootstrapLocalLibrary, hasPersistentStorage } from './storage/localStorage';
 import { RecipeList } from './screens/RecipeList';
-import { RecipeDetail } from './screens/RecipeDetail';
-import { RecipeEditor } from './screens/RecipeEditor';
-import { BatchGenerator } from './screens/BatchGenerator';
-import { RecipeCompareScreen } from './screens/RecipeCompareScreen';
-import { FlavorGraphScreen } from './screens/FlavorGraphScreen';
-import { IngredientLibrary } from './screens/IngredientLibrary';
-import { FeedbackScreen } from './screens/FeedbackScreen';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { InsetsProvider, useAppInsets } from './ui/safeArea';
 import { cx, PressableRow } from './ui/liquid';
 import { TAB_LABELS, TAB_ORDER, useNavigation, type Tab } from './nav/useNavigation';
 import { palette, typography, warnWash } from './theme/tokens';
 import { ThemeProvider, usePalette, useTheme } from './theme/ThemeProvider';
+
+// 非首屏页面按需加载并缓存组件引用，避免冷启动阶段同步求值图谱、编辑器、识酒与反馈等重依赖
+let cachedRecipeDetail: typeof import('./screens/RecipeDetail').RecipeDetail | null = null;
+let cachedRecipeEditor: typeof import('./screens/RecipeEditor').RecipeEditor | null = null;
+let cachedBatchGenerator: typeof import('./screens/BatchGenerator').BatchGenerator | null = null;
+let cachedRecipeCompareScreen:
+  | typeof import('./screens/RecipeCompareScreen').RecipeCompareScreen
+  | null = null;
+let cachedFlavorGraphScreen:
+  | typeof import('./screens/FlavorGraphScreen').FlavorGraphScreen
+  | null = null;
+let cachedIngredientLibrary:
+  | typeof import('./screens/IngredientLibrary').IngredientLibrary
+  | null = null;
+let cachedFeedbackScreen: typeof import('./screens/FeedbackScreen').FeedbackScreen | null = null;
+
+function getRecipeDetail() {
+  if (!cachedRecipeDetail) {
+    cachedRecipeDetail = (
+      require('./screens/RecipeDetail') as typeof import('./screens/RecipeDetail')
+    ).RecipeDetail;
+  }
+  return cachedRecipeDetail;
+}
+
+function getRecipeEditor() {
+  if (!cachedRecipeEditor) {
+    cachedRecipeEditor = (
+      require('./screens/RecipeEditor') as typeof import('./screens/RecipeEditor')
+    ).RecipeEditor;
+  }
+  return cachedRecipeEditor;
+}
+
+function getBatchGenerator() {
+  if (!cachedBatchGenerator) {
+    cachedBatchGenerator = (
+      require('./screens/BatchGenerator') as typeof import('./screens/BatchGenerator')
+    ).BatchGenerator;
+  }
+  return cachedBatchGenerator;
+}
+
+function getRecipeCompareScreen() {
+  if (!cachedRecipeCompareScreen) {
+    cachedRecipeCompareScreen = (
+      require('./screens/RecipeCompareScreen') as typeof import('./screens/RecipeCompareScreen')
+    ).RecipeCompareScreen;
+  }
+  return cachedRecipeCompareScreen;
+}
+
+function getFlavorGraphScreen() {
+  if (!cachedFlavorGraphScreen) {
+    cachedFlavorGraphScreen = (
+      require('./screens/FlavorGraphScreen') as typeof import('./screens/FlavorGraphScreen')
+    ).FlavorGraphScreen;
+  }
+  return cachedFlavorGraphScreen;
+}
+
+function getIngredientLibrary() {
+  if (!cachedIngredientLibrary) {
+    cachedIngredientLibrary = (
+      require('./screens/IngredientLibrary') as typeof import('./screens/IngredientLibrary')
+    ).IngredientLibrary;
+  }
+  return cachedIngredientLibrary;
+}
+
+function getFeedbackScreen() {
+  if (!cachedFeedbackScreen) {
+    cachedFeedbackScreen = (
+      require('./screens/FeedbackScreen') as typeof import('./screens/FeedbackScreen')
+    ).FeedbackScreen;
+  }
+  return cachedFeedbackScreen;
+}
 
 const TAB_ICONS: Readonly<Record<Tab, string>> = {
   list: '◈',
@@ -43,8 +114,13 @@ const TAB_ICONS: Readonly<Record<Tab, string>> = {
 };
 
 export default function App(): React.JSX.Element {
+  // 在根组件挂载第一刻即启动本地数据库初始化，避免等待 SafeAreaProvider 布局回调
+  useEffect(() => {
+    void bootstrapLocalLibrary().catch(() => undefined);
+  }, []);
+
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <ThemeProvider>
         <InsetsProvider>
           <AppShell />
@@ -113,9 +189,7 @@ function AppShell(): React.JSX.Element {
     return () => subscription.remove();
   }, []);
 
-  useEffect(() => {
-    void bootstrapLocalLibrary().catch(() => undefined);
-  }, []);
+  const persistentStorage = useMemo(() => (ready ? hasPersistentStorage() : true), [ready]);
 
   if (!ready) {
     return (
@@ -134,11 +208,122 @@ function AppShell(): React.JSX.Element {
 
   const routeKey = nav.detail ? `${nav.tab}:${nav.detail}` : nav.tab;
 
+  const renderActiveScreen = (): React.JSX.Element => {
+    if (nav.detail === 'detail') {
+      const RecipeDetail = getRecipeDetail();
+      return (
+        <RecipeDetail
+          backLabel={nav.backLabel}
+          onBack={nav.goBack}
+          onOpenEditor={() => nav.pushDetail('editor')}
+          onOpenBatch={() => nav.pushDetail('batch')}
+          onOpenCompare={(baseId, targetId) =>
+            nav.pushDetail('compare', {
+              ...(baseId ? { compareBaseId: baseId } : {}),
+              ...(targetId ? { compareTargetId: targetId } : {}),
+            })
+          }
+          onDeleted={nav.resetDetail}
+          onRegisterBack={registerBackHandler}
+        />
+      );
+    }
+    if (nav.detail === 'compare') {
+      const RecipeCompareScreen = getRecipeCompareScreen();
+      return (
+        <RecipeCompareScreen
+          backLabel={nav.backLabel}
+          onBack={nav.goBack}
+          initialBaseId={nav.compareBaseId}
+          initialTargetId={nav.compareTargetId}
+          onRegisterBack={registerBackHandler}
+        />
+      );
+    }
+    if (nav.detail === 'editor') {
+      const RecipeEditor = getRecipeEditor();
+      return (
+        <RecipeEditor
+          backLabel={nav.backLabel}
+          onBack={nav.goBack}
+          onOpenBatch={() => nav.pushDetail('batch')}
+          onRegisterBack={registerBackHandler}
+        />
+      );
+    }
+    if (nav.detail === 'batch') {
+      const BatchGenerator = getBatchGenerator();
+      return (
+        <BatchGenerator
+          backLabel={nav.backLabel}
+          onBack={nav.goBack}
+          onRegisterBack={registerBackHandler}
+        />
+      );
+    }
+    if (nav.detail === 'feedback') {
+      const FeedbackScreen = getFeedbackScreen();
+      return (
+        <FeedbackScreen
+          backLabel={nav.backLabel}
+          onBack={nav.goBack}
+          onRegisterBack={registerBackHandler}
+        />
+      );
+    }
+    if (nav.tab === 'list') {
+      return (
+        <RecipeList
+          onOpenDetail={() => nav.pushDetail('detail')}
+          onOpenEditor={() => nav.pushDetail('editor')}
+          onOpenBatch={() => nav.pushDetail('batch')}
+          onOpenCompare={(baseId, targetId) =>
+            nav.pushDetail('compare', {
+              ...(baseId ? { compareBaseId: baseId } : {}),
+              ...(targetId ? { compareTargetId: targetId } : {}),
+            })
+          }
+          onOpenFeedback={() => nav.pushDetail('feedback')}
+          onRegisterBack={registerBackHandler}
+        />
+      );
+    }
+    if (nav.tab === 'graph') {
+      const FlavorGraphScreen = getFlavorGraphScreen();
+      return <FlavorGraphScreen onRegisterBack={registerBackHandler} />;
+    }
+    const IngredientLibrary = getIngredientLibrary();
+    return (
+      <IngredientLibrary
+        onOpenRecipe={(ingredientId, returnMode = 'edit') =>
+          nav.pushDetail(
+            'editor',
+            ingredientId !== undefined
+              ? { returnIngredientId: ingredientId, returnIngredientMode: returnMode }
+              : undefined,
+          )
+        }
+        onOpenRecipeDetail={(ingredientId) =>
+          nav.pushDetail(
+            'detail',
+            ingredientId !== undefined
+              ? { returnIngredientId: ingredientId, returnIngredientMode: 'detail' }
+              : undefined,
+          )
+        }
+        initialReturnId={nav.returnIngredientId}
+        initialReturnMode={nav.returnIngredientMode}
+        onConsumeInitialReturn={nav.clearReturnIngredient}
+        onRegisterBack={registerBackHandler}
+      />
+    );
+  };
+
   return (
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
 
-      {!hasPersistentStorage() ? (
+      {!persistentStorage ? (
         <View
           style={{
             backgroundColor: warnWash,
@@ -156,88 +341,7 @@ function AppShell(): React.JSX.Element {
 
       <View className="flex-1">
         <ErrorBoundary key={routeKey} resetKey={routeKey}>
-          {nav.detail === 'detail' ? (
-            <RecipeDetail
-              backLabel={nav.backLabel}
-              onBack={nav.goBack}
-              onOpenEditor={() => nav.pushDetail('editor')}
-              onOpenBatch={() => nav.pushDetail('batch')}
-              onOpenCompare={(baseId, targetId) =>
-                nav.pushDetail('compare', {
-                  ...(baseId ? { compareBaseId: baseId } : {}),
-                  ...(targetId ? { compareTargetId: targetId } : {}),
-                })
-              }
-              onDeleted={nav.resetDetail}
-              onRegisterBack={registerBackHandler}
-            />
-          ) : nav.detail === 'compare' ? (
-            <RecipeCompareScreen
-              backLabel={nav.backLabel}
-              onBack={nav.goBack}
-              initialBaseId={nav.compareBaseId}
-              initialTargetId={nav.compareTargetId}
-              onRegisterBack={registerBackHandler}
-            />
-          ) : nav.detail === 'editor' ? (
-            <RecipeEditor
-              backLabel={nav.backLabel}
-              onBack={nav.goBack}
-              onOpenBatch={() => nav.pushDetail('batch')}
-              onRegisterBack={registerBackHandler}
-            />
-          ) : nav.detail === 'batch' ? (
-            <BatchGenerator
-              backLabel={nav.backLabel}
-              onBack={nav.goBack}
-              onRegisterBack={registerBackHandler}
-            />
-          ) : nav.detail === 'feedback' ? (
-            <FeedbackScreen
-              backLabel={nav.backLabel}
-              onBack={nav.goBack}
-              onRegisterBack={registerBackHandler}
-            />
-          ) : nav.tab === 'list' ? (
-            <RecipeList
-              onOpenDetail={() => nav.pushDetail('detail')}
-              onOpenEditor={() => nav.pushDetail('editor')}
-              onOpenBatch={() => nav.pushDetail('batch')}
-              onOpenCompare={(baseId, targetId) =>
-                nav.pushDetail('compare', {
-                  ...(baseId ? { compareBaseId: baseId } : {}),
-                  ...(targetId ? { compareTargetId: targetId } : {}),
-                })
-              }
-              onOpenFeedback={() => nav.pushDetail('feedback')}
-              onRegisterBack={registerBackHandler}
-            />
-          ) : nav.tab === 'graph' ? (
-            <FlavorGraphScreen onRegisterBack={registerBackHandler} />
-          ) : (
-            <IngredientLibrary
-              onOpenRecipe={(ingredientId, returnMode = 'edit') =>
-                nav.pushDetail(
-                  'editor',
-                  ingredientId !== undefined
-                    ? { returnIngredientId: ingredientId, returnIngredientMode: returnMode }
-                    : undefined,
-                )
-              }
-              onOpenRecipeDetail={(ingredientId) =>
-                nav.pushDetail(
-                  'detail',
-                  ingredientId !== undefined
-                    ? { returnIngredientId: ingredientId, returnIngredientMode: 'detail' }
-                    : undefined,
-                )
-              }
-              initialReturnId={nav.returnIngredientId}
-              initialReturnMode={nav.returnIngredientMode}
-              onConsumeInitialReturn={nav.clearReturnIngredient}
-              onRegisterBack={registerBackHandler}
-            />
-          )}
+          {renderActiveScreen()}
         </ErrorBoundary>
       </View>
 
