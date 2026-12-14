@@ -2,6 +2,27 @@
 
 All notable changes to Liquid Engine are documented in this file.
 
+## [v0.4.2] - 2026-12-14
+
+Android APK (`versionCode 16`, `versionName 0.4.2`)
+
+### Added
+- **工作台「设置（Settings）」模块 (`SettingsScreen` / `settingsStore` / `packages/types/src/settings.ts`)**：
+  - **三态显示模式切换**：支持「跟随系统 / 暗色工作台（OLED）/ 浅色日间」三态切换，底栏保留「配方 / 图谱 / 原料」3 主 Tab + 一键主题切换 + `⚙ 设置` 入口，并自动兼容迁移存量 `liquid.themeMode.v1` 偏好至 `liquid.settings.v1`。
+  - **人机交互（HMI）与吧台适配 (`hmiController` / `barNative`)**：支持屏幕常亮三策略（`auto` 仅 SOP/备料页常亮、`always` 前台全工作台常亮、`off` 省电关闭，退后台自动释放并补充 Web WakeLock 降级）、触觉震动总开关与试震预览、显示密度（紧凑 / 舒适 / 宽松）及四档字号缩放（92%–124%，严格保持触控热区 `>= 48dp` 与实时等宽数值校对条）。
+  - **程序版本检测接口 (`versionCheck` / `packages/core/src/settings/semver.ts`)**：动态统一读取当前版本，调用 GitHub Releases API 执行纯 TS SemVer 2.0.0 比对，内置 ETag / 30 分钟节流缓存（`liquid.version-check-cache.v1`）、仓库域名白名单校验及离线/超时/403 限流安全降级。
+  - **Bug 反馈与意见建议收敛复用 (`feedbackService` / `FeedbackScreen`)**：在设置页提供一键直达入口与离线草稿计数徽标，复用 6 字段严格白名单脱敏诊断、GitHub Issues 预填跳转与离线草稿/剪贴板兜底。
+  - **离线使用协议、隐私政策与开源许可页 (`LegalDocumentScreen` / `legalDocuments`)**：全离线内置使用协议、隐私政策、MIT 许可原文及核心第三方开源组件声明，支持三标签切换、全文一键复制与安全跳转 GitHub 仓库。
+
+### Changed
+- **消除启动主题闪烁（FOUC）闭环 (`localStorage` / `ThemeProvider` / `App`)**：将 `useSettingsStore.hydrate()` 并行前置至 `bootstrapLocalLibrary()`，以 `ready && settingsHydrated` 双重门控解锁主界面，并在 Web 端引入渲染前同步预读与 `:root` CSS 变量/配色同步。
+
+### Release Artifact
+- 文件名：`LiquidEngine-0.4.2.apk`
+- 大小：39.42 MB
+- SHA256：`174FA64E8FF4D88BEB67E4C27216C2418070B9B537D3AE97B9AB7C36B56AF5AB`
+- 签名：APK Signature Scheme v2 验签通过（证书 SHA-256 与 `v0.4.1` 一致，支持无损覆盖升级）
+
 ## [v0.4.1] - 2026-12-14
 
 Android APK (`versionCode 15`, `versionName 0.4.1`)

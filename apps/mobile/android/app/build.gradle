@@ -126,8 +126,8 @@ android {
         applicationId 'app.liquid.engine'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 15
-        versionName "0.4.1"
+        versionCode 16
+        versionName "0.4.2"
 
         // Ship only the two ABIs real Android phones use. The x86/x86_64 libs
         // that arrive via AARs add ~24 MB and only help emulators.

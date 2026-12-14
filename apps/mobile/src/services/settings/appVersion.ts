@@ -59,7 +59,7 @@ export function getAppVersionInfo(): AppVersionInfo {
 
   const rawVersion = appConfig?.expo?.version;
   const version =
-    typeof rawVersion === 'string' && rawVersion.trim().length > 0 ? rawVersion.trim() : '0.4.1';
+    typeof rawVersion === 'string' && rawVersion.trim().length > 0 ? rawVersion.trim() : '0.4.2';
 
   const rawBuildCode = appConfig?.expo?.android?.versionCode;
   const buildCode =
