@@ -21,7 +21,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import type { BalanceVerdict } from '@liquid/types';
-import { useTheme, useThemeColors } from '../theme/ThemeProvider';
+import { useSpacing, useTheme, useThemeColors } from '../theme/ThemeProvider';
 
 /** 轻量 className 拼接，不引 clsx */
 export function cx(...parts: Array<string | false | null | undefined>): string {
@@ -110,7 +110,7 @@ export function useVerdictColors(): Readonly<Record<BalanceVerdict, string>> {
 
 // ———————————————————— 容器 ————————————————————
 
-/** 工作台卡片：微浮起底色 + 低对比 1px 极细描边 */
+/** 工作台卡片：微浮起底色 + 低对比 1px 极细描边（内边距随 HMI 显示密度联动） */
 export function GlassCard({
   children,
   className,
@@ -122,11 +122,12 @@ export function GlassCard({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }): React.JSX.Element {
+  const sp = useSpacing();
   return (
     <View
       testID={testID}
-      className={cx('rounded-2xl border border-line bg-surface p-4', className)}
-      style={style}
+      className={cx('rounded-2xl border border-line bg-surface', className)}
+      style={[{ padding: sp.lg }, style]}
     >
       {children}
     </View>
@@ -156,18 +157,21 @@ export function Eyebrow({
 /** 带按压反馈的可点容器。className 负责外观，按下时统一降透明度。 */
 export function PressableRow({
   className,
+  style,
   children,
   onPressIn,
   onPressOut,
   ...rest
 }: Omit<PressableProps, 'style' | 'children'> & {
   className?: string;
+  style?: StyleProp<ViewStyle>;
   children?: ReactNode;
 }): React.JSX.Element {
   const [pressed, setPressed] = useState(false);
   return (
     <Pressable
       {...rest}
+      style={style}
       onPressIn={(e) => {
         setPressed(true);
         onPressIn?.(e);

@@ -1,13 +1,15 @@
 /**
- * ThemeProvider —— 在暗色 / 亮色之间切换，并把变量注入 NativeWind。
+ * ThemeProvider —— 三态显示模式（跟随系统 / 暗色工作台 / 浅色日间）+ HMI 视觉缩放注入。
  *
- * 两条注入路径，缺一不可：
- *   1. NativeWind 的 `vars()` → 让 className 里的 `bg-surface` 生效
- *   2. `useThemeColors()` 提供的 hex → 让使用 StyleSheet / inline style 的组件
- *      （screens 与 ui/* 各组件）也能跟着换色。RN 的 StyleSheet 不认识 CSS 变量。
+ * 两条颜色注入路径，缺一不可：
+ *   1. NativeWind 的 `vars()` → 让 className 里的 `bg-surface` / `text-ink` 生效
+ *   2. `useThemeColors()` / `usePalette()` → 让使用 StyleSheet / inline style 的组件同步换色
  *
- * 选择持久化：通过统一 `localStorage` KV 门面读写，重启后保持上次选的模式。
- * 首次启动跟随系统（`useColorScheme`），之后以用户选择为准。
+ * 防启动闪烁（FOUC）闭环：
+ *   1. Web 端在模块/首帧初始化前同步预读 `window.localStorage`（`loadSyncForWeb`），
+ *      并同步写入 `document.documentElement` CSS 变量与 `color-scheme`；
+ *   2. 原生端在 `bootstrapLocalLibrary()` 中与数据库并行完成 `useSettingsStore.hydrate()`，
+ *      `AppShell` 等待 `ready && settingsHydrated` 后才呈现主内容，确保首帧零闪烁。
  */
 
 import React, {
@@ -16,30 +18,90 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useState,
   type ReactNode,
 } from 'react';
-import { Appearance, useColorScheme, View } from 'react-native';
+import { Appearance, Platform, useColorScheme, View } from 'react-native';
 import { vars } from 'nativewind';
-import { useLiquidStore } from '@liquid/state';
-import { loadThemePreference, saveThemePreference } from '../storage/localStorage';
+import type { HmiVisualMetrics, ThemePreference } from '@liquid/types';
+import { resolveThemeMode } from '@liquid/core';
+import { useSettingsStore } from '@liquid/state';
+import { hmiControllerService, settingsStorageService } from '../services/settings';
 import { THEMES, type Theme, type ThemeColors, type ThemeMode } from './palette';
-import { makePalette, type Palette } from './tokens';
+import {
+  makePalette,
+  scaleSpacing,
+  scaleTypography,
+  type Palette,
+  type SpacingScale,
+  type TypographyScale,
+} from './tokens';
+
+// Web 端首帧渲染前同步预读，实现 0 帧 FOUC
+if (Platform.OS === 'web' && !useSettingsStore.getState().hydrated) {
+  const preloaded = settingsStorageService.loadSyncForWeb();
+  if (preloaded) {
+    useSettingsStore.getState().prehydrateSync(preloaded);
+  }
+}
+
+function syncWebRootTheme(theme: Theme): void {
+  if (Platform.OS !== 'web') return;
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  const root = document.documentElement;
+  for (const [varName, value] of Object.entries(theme.vars)) {
+    root.style.setProperty(varName, value);
+  }
+  root.style.colorScheme = theme.mode;
+}
+
+function syncNativeColorScheme(preference: ThemePreference): void {
+  if (Platform.OS === 'web') return;
+  if (typeof Appearance.setColorScheme !== 'function') return;
+  try {
+    if (preference === 'dark' || preference === 'light') {
+      Appearance.setColorScheme(preference);
+    } else {
+      // RN 0.76 支持传入 null 恢复跟随系统外观
+      Appearance.setColorScheme(null);
+    }
+  } catch {
+    // 忽略部分受限运行时不支持动态切换系统外观的异常
+  }
+}
 
 interface ThemeContextValue {
+  /** 当前最终生效的视觉模式（'dark' | 'light'） */
   mode: ThemeMode;
+  /** 用户选择的主题偏好（'system' | 'dark' | 'light'） */
+  preference: ThemePreference;
+  /** 设置水合是否完成 */
+  hydrated: boolean;
   theme: Theme;
   colors: ThemeColors;
-  /** 手动切换；写库失败不影响当次生效 */
+  /** HMI 显示密度与字号缩放派生指标 */
+  hmi: HmiVisualMetrics;
+  /** 兼容旧调用：切换为显式 dark/light */
   setMode: (next: ThemeMode) => void;
+  /** 设置三态主题偏好（跟随系统 / 暗色 / 浅色） */
+  setPreference: (next: ThemePreference) => void;
+  /** 快捷在暗色与浅色之间一键切换 */
   toggle: () => void;
 }
 
+const DEFAULT_HMI_METRICS: HmiVisualMetrics = hmiControllerService.resolveVisualMetrics({
+  density: 'comfortable',
+  fontScale: 'md',
+});
+
 const ThemeContext = createContext<ThemeContextValue>({
   mode: 'dark',
+  preference: 'dark',
+  hydrated: false,
   theme: THEMES.dark,
   colors: THEMES.dark.hex,
+  hmi: DEFAULT_HMI_METRICS,
   setMode: () => undefined,
+  setPreference: () => undefined,
   toggle: () => undefined,
 });
 
@@ -52,86 +114,102 @@ export function useThemeColors(): ThemeColors {
   return useContext(ThemeContext).colors;
 }
 
-/**
- * 主题色板的「组件友好版」：键名是旧 tokens 那套（text / textMuted / border …）。
- *
- * 为什么要这个而不是让组件直接用 ThemeColors：
- *   ThemeColors 的键名是语义化的（ink / line / surface2），
- *   而 200 多处老代码写的是 `palette.textMuted`。
- *   与其改两百处调用点，不如在边界上做一次映射，组件侧零改动。
- *
- * 返回值稳定：主题不变则引用不变，可以直接放进 useMemo 依赖。
- */
+/** 主题色板的「组件友好版」（兼容旧 tokens 键名） */
 export function usePalette(): Palette {
   const colors = useContext(ThemeContext).colors;
   return useMemo(() => makePalette(colors), [colors]);
 }
 
+/** 读取当前 HMI 显示密度与字号缩放派生指标 */
+export function useHmiMetrics(): HmiVisualMetrics {
+  return useContext(ThemeContext).hmi;
+}
+
+/** 读取随 HMI 字号缩放档位联动的动态字号表 */
+export function useTypography(): TypographyScale {
+  const fontMultiplier = useContext(ThemeContext).hmi.fontMultiplier;
+  return useMemo(() => scaleTypography(fontMultiplier), [fontMultiplier]);
+}
+
+/** 读取随 HMI 显示密度联动的动态间距表 */
+export function useSpacing(): SpacingScale {
+  const spacingMultiplier = useContext(ThemeContext).hmi.spacingMultiplier;
+  return useMemo(() => scaleSpacing(spacingMultiplier), [spacingMultiplier]);
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }): React.JSX.Element {
   const systemScheme = useColorScheme();
-  const storeReady = useLiquidStore((s) => s.ready);
-  const [stored, setStored] = useState<ThemeMode | null>(null);
+  const settings = useSettingsStore((s) => s.settings);
+  const hydrated = useSettingsStore((s) => s.hydrated);
+  const setThemePreferenceAction = useSettingsStore((s) => s.setThemePreference);
 
-  // 等本地存储适配器（SQLite KV / 降级 KV）挂载就绪后再读取主题偏好，
-  // 避免冷启动阶段在 SQLite 挂载前抢跑读旧 AsyncStorage 造成冗余桥接 I/O 或读到旧主题。
-  useEffect(() => {
-    if (!storeReady) return;
-    let alive = true;
-    void loadThemePreference()
-      .then((raw) => {
-        if (!alive) return;
-        if (raw === 'dark' || raw === 'light') {
-          setStored((prev) => (prev === null ? raw : prev));
-          /*
-           * 只在「启动」和「手动切换」两处调用 setColorScheme。
-           *
-           * 为什么不放在每次 mode 变化的 effect 里：
-           * 那会在跟随系统时把系统的值又写回系统，形成一次无意义的回环。
-           *
-           * 这一句解决的是：用户上次选了亮色 → 杀掉 App → 重开。
-           * 此时 App 内是亮的，但原生层（状态栏、键盘、Alert）还是暗的，
-           * 一直要等他手动点一次切换才对得上。这里补上。
-           */
-          Appearance.setColorScheme(raw);
-        }
-      })
-      .catch(() => {
-        /* 存储不可用时静默跟随系统 */
-      });
-    return () => {
-      alive = false;
-    };
-  }, [storeReady]);
-
-  const mode: ThemeMode = stored ?? (systemScheme === 'light' ? 'light' : 'dark');
+  const preference = settings.themePreference;
+  const mode: ThemeMode = resolveThemeMode(preference, systemScheme);
   const theme = THEMES[mode];
 
-  const setMode = useCallback((next: ThemeMode) => {
-    setStored(next);
-    // 让系统层面跟着变（状态栏、原生键盘），否则白底配深色键盘很割裂
-    Appearance.setColorScheme(next);
-    void saveThemePreference(next).catch(() => undefined);
-  }, []);
-
-  const toggle = useCallback(() => {
-    setMode(mode === 'dark' ? 'light' : 'dark');
-  }, [mode, setMode]);
-
-  const value = useMemo<ThemeContextValue>(
-    () => ({ mode, theme, colors: theme.hex, setMode, toggle }),
-    [mode, theme, setMode, toggle],
+  const hmi = useMemo(
+    () => hmiControllerService.resolveVisualMetrics(settings.hmi),
+    [settings.hmi],
   );
 
-  // ★ 关键一行：把当前主题的变量交给 NativeWind。
-  //   少了它，className 里的 bg-surface 会拿到 undefined，整屏变透明。
+  // Web 端同步 CSS 变量至 :root，原生端同步系统键盘/状态栏外观
+  useEffect(() => {
+    syncWebRootTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    syncNativeColorScheme(preference);
+  }, [hydrated, preference]);
+
+  // 同步 HMI 运行时能力（触觉反馈总开关 + 屏幕常亮策略）
+  useEffect(() => {
+    hmiControllerService.setHapticsEnabled(settings.hmi.hapticsEnabled);
+    hmiControllerService.syncKeepScreenOnPolicy(settings.hmi.keepScreenOn);
+  }, [settings.hmi.hapticsEnabled, settings.hmi.keepScreenOn]);
+
+  const setPreference = useCallback(
+    (next: ThemePreference) => {
+      syncNativeColorScheme(next);
+      void setThemePreferenceAction(next).then((updated) => {
+        // Web 镜像同步至 localStorage，保证刷新即 0 帧 FOUC
+        if (Platform.OS === 'web') {
+          void settingsStorageService.save(updated).catch(() => undefined);
+        }
+      });
+    },
+    [setThemePreferenceAction],
+  );
+
+  const setMode = useCallback(
+    (next: ThemeMode) => {
+      setPreference(next);
+    },
+    [setPreference],
+  );
+
+  const toggle = useCallback(() => {
+    setPreference(mode === 'dark' ? 'light' : 'dark');
+  }, [mode, setPreference]);
+
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      mode,
+      preference,
+      hydrated,
+      theme,
+      colors: theme.hex,
+      hmi,
+      setMode,
+      setPreference,
+      toggle,
+    }),
+    [mode, preference, hydrated, theme, hmi, setMode, setPreference, toggle],
+  );
+
+  // ★ 关键一行：把当前主题的变量交给 NativeWind，且外层容器常驻不重挂载
   const themeStyle = useMemo(() => vars(theme.vars), [theme]);
 
-  /**
-   * 变量注入层**必须始终挂载**。
-   *
-   * 如果写成 `{mode === 'dark' ? <Dark/> : <Light/>}`，切换主题时整棵子树会重挂载，
-   * 所有输入框内容、滚动位置全部丢失。这里只有 style 变，子树保持不动。
-   */
   return (
     <ThemeContext.Provider value={value}>
       <View style={themeStyle} className="flex-1">

@@ -59,7 +59,7 @@ import {
   SearchInput,
   useVerdictColors,
 } from '../ui/liquid';
-import { useThemeColors } from '../theme/ThemeProvider';
+import { useSpacing, useThemeColors, useTypography } from '../theme/ThemeProvider';
 import { LibraryTransferButtons } from '../ui/LibraryTransfer';
 import { useLibraryTransfer } from '../ui/useLibraryTransfer';
 import { ForkRecipeModal } from '../ui/ForkRecipeModal';
@@ -110,6 +110,8 @@ export function RecipeList({
   onRegisterBack?: (handler: (() => boolean) | null) => void;
 }): React.JSX.Element {
   const c = useThemeColors();
+  const sp = useSpacing();
+  const type = useTypography();
   const recipes = useLiquidStore((s) => s.recipes);
   const ingredientById = useLiquidStore(selectIngredientIndex);
   const recipeIndex = useLiquidStore(selectRecipeIndex);
@@ -378,7 +380,12 @@ export function RecipeList({
     <>
       <ScrollView
         className="flex-1 bg-bg"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 56, gap: 14 }}
+        contentContainerStyle={{
+          paddingHorizontal: sp.lg,
+          paddingTop: sp.lg,
+          paddingBottom: 56,
+          gap: sp.md + 2,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         {/* 顶部标题区 + 工作台统计条（360px 窄屏零挤压） */}
@@ -386,7 +393,11 @@ export function RecipeList({
           <View className="flex-row items-center justify-between gap-2">
             <View className="min-w-0 flex-1 gap-0.5">
               <Eyebrow>Liquid Engine · Workbench</Eyebrow>
-              <Text className="text-[24px] font-bold tracking-tight text-ink" numberOfLines={1}>
+              <Text
+                className="font-bold tracking-tight text-ink"
+                style={{ fontSize: type.title + 2 }}
+                numberOfLines={1}
+              >
                 配方库
               </Text>
             </View>

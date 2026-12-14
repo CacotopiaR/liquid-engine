@@ -38,6 +38,7 @@ import {
 /** 允许随存储升级迁入新 KV 层的非敏感应用偏好键 */
 export const DEFAULT_MIGRATABLE_KV_KEYS = [
   'liquid.themeMode.v1',
+  'liquid.settings.v1',
   'liquid.ai-config.v1',
   'liquid.feedback-drafts.v1',
 ] as const;

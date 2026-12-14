@@ -39,4 +39,6 @@ export * from './scan/bottleEnrichment';
 export * from './visual/cocktailVisual';
 export * from './variants/recipeVariants';
 export * from './diff/diffRecipes';
+export * from './settings/semver';
+export * from './settings/normalize';
 

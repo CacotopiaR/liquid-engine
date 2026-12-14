@@ -9,12 +9,7 @@
 import { Platform } from 'react-native';
 import { TRANSFER_VERSION } from '@liquid/core';
 import type { FeedbackDiagnostics } from '@liquid/types';
-import appConfig from '../../../app.json';
-
-const APP_VERSION: string =
-  typeof appConfig?.expo?.version === 'string' && appConfig.expo.version.trim().length > 0
-    ? appConfig.expo.version.trim()
-    : '0.4.1';
+import { getAppVersionInfo } from '../settings/appVersion';
 
 const SCHEMA_VERSION = `transfer-v${TRANSFER_VERSION}`;
 
@@ -34,7 +29,7 @@ function resolveSanitizedUserAgent(): string {
  */
 export function collectSanitizedDiagnostics(isOnline: boolean): FeedbackDiagnostics {
   return {
-    appVersion: APP_VERSION,
+    appVersion: getAppVersionInfo().version,
     schemaVersion: SCHEMA_VERSION,
     platform: Platform.OS,
     userAgent: resolveSanitizedUserAgent(),

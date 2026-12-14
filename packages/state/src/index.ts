@@ -4,6 +4,7 @@ export * from './persistence/migrations';
 export * from './persistence/snapshots';
 export * from './persistence/sqlite';
 export * from './store/liquidStore';
+export * from './store/settingsStore';
 export * from './dal/recipeDal';
 export * from './hooks/useMetrics';
 export * from './hooks/useFlavorGraph';

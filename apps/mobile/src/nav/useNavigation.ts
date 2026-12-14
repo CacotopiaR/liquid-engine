@@ -8,10 +8,18 @@
  */
 
 import { useCallback, useMemo, useState } from 'react';
+import type { LegalDocumentId } from '@liquid/types';
 
 export type Tab = 'list' | 'graph' | 'library';
 
-export type DetailScreen = 'detail' | 'editor' | 'batch' | 'compare' | 'feedback';
+export type DetailScreen =
+  | 'detail'
+  | 'editor'
+  | 'batch'
+  | 'compare'
+  | 'feedback'
+  | 'settings'
+  | 'legal';
 
 export const TAB_LABELS: Readonly<Record<Tab, string>> = {
   list: '配方',
@@ -27,6 +35,8 @@ const DETAIL_BACK_LABELS: Readonly<Record<DetailScreen, string>> = {
   batch: '返回备料单',
   compare: '返回版本对比',
   feedback: '返回反馈',
+  settings: '返回设置',
+  legal: '返回协议与许可',
 };
 
 export type ReturnIngredientMode = 'detail' | 'edit';
@@ -40,6 +50,8 @@ export interface DetailOptions {
   compareBaseId?: string;
   /** 进入版本对比页时预设的目标配方 ID */
   compareTargetId?: string;
+  /** 进入协议与开源许可页时默认打开的文档 ID */
+  legalDocId?: LegalDocumentId;
 }
 
 interface DetailEntry {
@@ -48,6 +60,7 @@ interface DetailEntry {
   returnIngredientMode?: ReturnIngredientMode;
   compareBaseId?: string;
   compareTargetId?: string;
+  legalDocId?: LegalDocumentId;
 }
 
 export interface NavState {
@@ -67,6 +80,8 @@ export interface NavState {
   compareBaseId: string | null;
   /** 当前对比页的目标版本 ID */
   compareTargetId: string | null;
+  /** 当前协议与许可页展示的文档 ID */
+  legalDocId: LegalDocumentId;
   /** 切换底部 Tab（清空详情栈） */
   go: (tab: Tab) => void;
   /** 压入详情页 */
@@ -110,6 +125,7 @@ export function useNavigation(initial: Tab = 'list'): NavState {
             : {}),
           ...(options?.compareBaseId ? { compareBaseId: options.compareBaseId } : {}),
           ...(options?.compareTargetId ? { compareTargetId: options.compareTargetId } : {}),
+          ...(options?.legalDocId ? { legalDocId: options.legalDocId } : {}),
         },
       ];
     });
@@ -133,6 +149,7 @@ export function useNavigation(initial: Tab = 'list'): NavState {
   const inDetail = detail !== null;
   const compareBaseId = topEntry?.compareBaseId ?? null;
   const compareTargetId = topEntry?.compareTargetId ?? null;
+  const legalDocId: LegalDocumentId = topEntry?.legalDocId ?? 'terms';
 
   const backLabel = useMemo(() => {
     if (stack.length === 0) return '';
@@ -157,6 +174,7 @@ export function useNavigation(initial: Tab = 'list'): NavState {
       returnIngredientMode,
       compareBaseId,
       compareTargetId,
+      legalDocId,
       go,
       pushDetail,
       goBack,
@@ -172,6 +190,7 @@ export function useNavigation(initial: Tab = 'list'): NavState {
       returnIngredientMode,
       compareBaseId,
       compareTargetId,
+      legalDocId,
       go,
       pushDetail,
       goBack,

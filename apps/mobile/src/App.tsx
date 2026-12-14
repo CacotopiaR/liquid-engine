@@ -19,7 +19,8 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
-import { useLiquidStore } from '@liquid/state';
+import { useLiquidStore, useSettingsStore } from '@liquid/state';
+import { useKeepScreenOn } from './native/barNative';
 import { bootstrapLocalLibrary, hasPersistentStorage } from './storage/localStorage';
 import { RecipeList } from './screens/RecipeList';
 import { ErrorBoundary } from './ui/ErrorBoundary';
@@ -43,6 +44,10 @@ let cachedIngredientLibrary:
   | typeof import('./screens/IngredientLibrary').IngredientLibrary
   | null = null;
 let cachedFeedbackScreen: typeof import('./screens/FeedbackScreen').FeedbackScreen | null = null;
+let cachedSettingsScreen: typeof import('./screens/SettingsScreen').SettingsScreen | null = null;
+let cachedLegalDocumentScreen:
+  | typeof import('./screens/LegalDocumentScreen').LegalDocumentScreen
+  | null = null;
 
 function getRecipeDetail() {
   if (!cachedRecipeDetail) {
@@ -107,6 +112,24 @@ function getFeedbackScreen() {
   return cachedFeedbackScreen;
 }
 
+function getSettingsScreen() {
+  if (!cachedSettingsScreen) {
+    cachedSettingsScreen = (
+      require('./screens/SettingsScreen') as typeof import('./screens/SettingsScreen')
+    ).SettingsScreen;
+  }
+  return cachedSettingsScreen;
+}
+
+function getLegalDocumentScreen() {
+  if (!cachedLegalDocumentScreen) {
+    cachedLegalDocumentScreen = (
+      require('./screens/LegalDocumentScreen') as typeof import('./screens/LegalDocumentScreen')
+    ).LegalDocumentScreen;
+  }
+  return cachedLegalDocumentScreen;
+}
+
 const TAB_ICONS: Readonly<Record<Tab, string>> = {
   list: '◈',
   graph: '◎',
@@ -135,12 +158,17 @@ function AppShell(): React.JSX.Element {
   const insets = useAppInsets();
   const ready = useLiquidStore((s) => s.ready);
   const lastError = useLiquidStore((s) => s.lastError);
+  const settingsHydrated = useSettingsStore((s) => s.hydrated);
+  const keepScreenOnPolicy = useSettingsStore((s) => s.settings.hmi.keepScreenOn);
   const c = usePalette();
   const { mode, toggle: toggleTheme } = useTheme();
   const lastBackPress = useRef(0);
   const navRef = useRef(nav);
   navRef.current = nav;
   const screenBackRef = useRef<(() => boolean) | null>(null);
+
+  // 当用户选择「始终常亮」时，前台全局持有 WakeLock（退后台自动释放）
+  useKeepScreenOn(keepScreenOnPolicy === 'always');
 
   const registerBackHandler = useCallback((handler: (() => boolean) | null) => {
     screenBackRef.current = handler;
@@ -191,16 +219,20 @@ function AppShell(): React.JSX.Element {
 
   const persistentStorage = useMemo(() => (ready ? hasPersistentStorage() : true), [ready]);
 
-  if (!ready) {
+  // 双重门控：等待本地库与设置水合均完成后再挂载主界面，彻底消除启动主题闪烁（FOUC）
+  if (!ready || !settingsHydrated) {
     return (
       <View
-        className="flex-1 items-center justify-center gap-3 bg-bg"
-        style={{ paddingTop: insets.top }}
+        className="flex-1 items-center justify-center gap-3"
+        style={{
+          paddingTop: insets.top,
+          backgroundColor: Platform.OS === 'web' ? c.bg : '#0B0E14',
+        }}
       >
-        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
-        <ActivityIndicator color={c.accent} size="large" />
-        <Text className="text-muted" style={{ fontSize: typography.body }}>
-          正在载入原料库…
+        <StatusBar style={Platform.OS === 'web' ? (mode === 'dark' ? 'light' : 'dark') : 'light'} />
+        <ActivityIndicator color={palette.accent} size="large" />
+        <Text style={{ color: palette.muted, fontSize: typography.body }}>
+          正在载入工作台…
         </Text>
       </View>
     );
@@ -271,6 +303,29 @@ function AppShell(): React.JSX.Element {
         />
       );
     }
+    if (nav.detail === 'settings') {
+      const SettingsScreen = getSettingsScreen();
+      return (
+        <SettingsScreen
+          backLabel={nav.backLabel}
+          onBack={nav.goBack}
+          onOpenFeedback={() => nav.pushDetail('feedback')}
+          onOpenLegal={(docId) => nav.pushDetail('legal', { legalDocId: docId })}
+          onRegisterBack={registerBackHandler}
+        />
+      );
+    }
+    if (nav.detail === 'legal') {
+      const LegalDocumentScreen = getLegalDocumentScreen();
+      return (
+        <LegalDocumentScreen
+          initialDocId={nav.legalDocId}
+          backLabel={nav.backLabel}
+          onBack={nav.goBack}
+          onRegisterBack={registerBackHandler}
+        />
+      );
+    }
     if (nav.tab === 'list') {
       return (
         <RecipeList
@@ -283,7 +338,6 @@ function AppShell(): React.JSX.Element {
               ...(targetId ? { compareTargetId: targetId } : {}),
             })
           }
-          onOpenFeedback={() => nav.pushDetail('feedback')}
           onRegisterBack={registerBackHandler}
         />
       );
@@ -361,13 +415,17 @@ function AppShell(): React.JSX.Element {
         </View>
       ) : null}
 
-      {/* 底部主导航：收敛为「配方 / 图谱 / 原料」+ 主题切换 */}
+      {/* 底部主导航：收敛为「配方 / 图谱 / 原料」+ 一键主题切换 + 设置入口（全控件 >= 48dp，间距 8px） */}
       <View
-        className="flex-row items-center border-t border-line bg-surface px-1.5 pt-1"
+        className="flex-row items-center gap-2 border-t border-line bg-surface px-2 pt-1.5"
         style={{ paddingBottom: Math.max(insets.bottom, 6) }}
       >
         {TAB_ORDER.map((key: Tab) => {
-          const active = nav.tab === key;
+          const active =
+            nav.tab === key &&
+            nav.detail !== 'settings' &&
+            nav.detail !== 'legal' &&
+            nav.detail !== 'feedback';
           return (
             <PressableRow
               key={key}
@@ -375,7 +433,7 @@ function AppShell(): React.JSX.Element {
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               className={cx(
-                'min-h-[54px] min-w-0 flex-1 items-center justify-center rounded-xl py-1',
+                'min-h-[52px] min-w-0 flex-1 items-center justify-center rounded-xl py-1',
                 active ? 'border border-accent/25 bg-accent/[0.10]' : 'border border-transparent bg-transparent',
               )}
             >
@@ -405,11 +463,65 @@ function AppShell(): React.JSX.Element {
           accessibilityRole="button"
           accessibilityLabel={mode === 'dark' ? '切换到亮色主题' : '切换到暗色主题'}
           testID="toggle-theme"
-          className="ml-1 h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2"
+          className="h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2"
         >
           <Text className="text-[14px] text-soft">{mode === 'dark' ? '☀' : '☾'}</Text>
           <Text numberOfLines={1} className="text-[9px] font-medium text-dim">
             {mode === 'dark' ? '亮色' : '暗色'}
+          </Text>
+        </PressableRow>
+
+        <PressableRow
+          onPress={() => {
+            if (nav.detail === 'settings') return;
+            if (nav.detail === 'legal' || nav.detail === 'feedback') {
+              nav.goBack();
+              return;
+            }
+            nav.pushDetail('settings');
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="打开设置"
+          accessibilityState={{
+            selected:
+              nav.detail === 'settings' ||
+              nav.detail === 'legal' ||
+              nav.detail === 'feedback',
+          }}
+          testID="open-settings"
+          className={cx(
+            'h-12 w-12 shrink-0 items-center justify-center rounded-xl border',
+            nav.detail === 'settings' ||
+              nav.detail === 'legal' ||
+              nav.detail === 'feedback'
+              ? 'border-accent/40 bg-accent/[0.12]'
+              : 'border-line bg-surface-2',
+          )}
+        >
+          <Text
+            className={cx(
+              'text-[14px]',
+              nav.detail === 'settings' ||
+                nav.detail === 'legal' ||
+                nav.detail === 'feedback'
+                ? 'text-accent'
+                : 'text-soft',
+            )}
+          >
+            ⚙
+          </Text>
+          <Text
+            numberOfLines={1}
+            className={cx(
+              'text-[9px] font-medium',
+              nav.detail === 'settings' ||
+                nav.detail === 'legal' ||
+                nav.detail === 'feedback'
+                ? 'text-accent'
+                : 'text-dim',
+            )}
+          >
+            设置
           </Text>
         </PressableRow>
       </View>

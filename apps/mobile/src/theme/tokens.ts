@@ -66,6 +66,28 @@ export const spacing = {
   xxl: 32,
 } as const;
 
+export type SpacingScale = {
+  readonly xs: number;
+  readonly sm: number;
+  readonly md: number;
+  readonly lg: number;
+  readonly xl: number;
+  readonly xxl: number;
+};
+
+/** 按 HMI 信息密度倍率缩放间距（保持最小 4px / 按钮间 >= 8px 红线） */
+export function scaleSpacing(multiplier: number): SpacingScale {
+  const safe = Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
+  return {
+    xs: Math.max(4, Math.round(spacing.xs * safe)),
+    sm: Math.max(8, Math.round(spacing.sm * safe)),
+    md: Math.max(10, Math.round(spacing.md * safe)),
+    lg: Math.max(12, Math.round(spacing.lg * safe)),
+    xl: Math.max(18, Math.round(spacing.xl * safe)),
+    xxl: Math.max(24, Math.round(spacing.xxl * safe)),
+  };
+}
+
 export const radius = {
   sm: 6,
   md: 10,
@@ -84,6 +106,28 @@ export const typography = {
   /** 吧台最小可读字号，不再往下 */
   caption: 14,
 } as const;
+
+export type TypographyScale = {
+  readonly metric: number;
+  readonly metricSm: number;
+  readonly title: number;
+  readonly subtitle: number;
+  readonly body: number;
+  readonly caption: number;
+};
+
+/** 按 HMI 字号缩放倍率生成动态字号表（保证正文 >= 14pt、说明 >= 13pt 吧台可读下限） */
+export function scaleTypography(multiplier: number): TypographyScale {
+  const safe = Number.isFinite(multiplier) && multiplier > 0 ? multiplier : 1;
+  return {
+    metric: Math.max(28, Math.round(typography.metric * safe)),
+    metricSm: Math.max(19, Math.round(typography.metricSm * safe)),
+    title: Math.max(19, Math.round(typography.title * safe)),
+    subtitle: Math.max(15, Math.round(typography.subtitle * safe)),
+    body: Math.max(14, Math.round(typography.body * safe)),
+    caption: Math.max(13, Math.round(typography.caption * safe)),
+  };
+}
 
 /** 平衡状态 → 颜色（跟着主题走，所以是函数） */
 export function makeVerdictColor(p: Palette) {

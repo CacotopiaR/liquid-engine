@@ -8,4 +8,5 @@ export * from './feedback';
 export * from './visual';
 export * from './diff';
 export * from './transfer';
+export * from './settings';
 

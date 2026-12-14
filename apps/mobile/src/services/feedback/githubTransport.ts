@@ -7,7 +7,6 @@
  *   - 二分安全截断超长 `body`，防止移动端浏览器因 URL 过长报 414 / 拉起失败
  */
 
-import { Linking } from 'react-native';
 import type {
   FeedbackPayload,
   FeedbackSubmitResult,
@@ -17,6 +16,7 @@ import {
   GITHUB_NEW_ISSUE_BASE_URL,
   MAX_GITHUB_ISSUE_URL_LENGTH,
 } from '../../config/feedbackConfig';
+import { openExternalUrl } from '../../native/barNative';
 import {
   buildShareableFeedbackMarkdown,
   FEEDBACK_CATEGORY_META,
@@ -39,31 +39,6 @@ export interface BuiltGitHubIssueUrl {
 
 const URL_TRUNCATION_NOTICE =
   '\n\n---\n> ⚠️ 反馈正文已因 URL 长度限制自动截断，请在 Liquid Engine 中点击「复制报告内容」后粘贴完整 Markdown。\n';
-
-async function defaultOpenExternalUrl(url: string): Promise<boolean> {
-  if (
-    typeof globalThis !== 'undefined' &&
-    'window' in globalThis &&
-    typeof (globalThis as { window?: { open?: (u: string, t: string, f: string) => unknown } }).window?.open === 'function'
-  ) {
-    try {
-      const win = (globalThis as { window: { open: (u: string, t: string, f: string) => unknown } }).window;
-      const opened = win.open(url, '_blank', 'noopener,noreferrer');
-      if (opened) return true;
-    } catch {
-      // 回退到 RN Linking
-    }
-  }
-
-  try {
-    const canOpen = await Linking.canOpenURL(url);
-    if (!canOpen) return false;
-    await Linking.openURL(url);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * 避免在 UTF-16 代理对中间切片导致 URL 编码出现非法字符。
@@ -88,7 +63,7 @@ export class GitHubIssueFeedbackTransport implements FeedbackTransport {
   constructor(options: GitHubIssueTransportOptions = {}) {
     this.baseUrl = (options.baseUrl ?? GITHUB_NEW_ISSUE_BASE_URL).replace(/\/+$/, '');
     this.maxUrlLength = Math.max(1024, options.maxUrlLength ?? MAX_GITHUB_ISSUE_URL_LENGTH);
-    this.openUrl = options.openUrl ?? defaultOpenExternalUrl;
+    this.openUrl = options.openUrl ?? openExternalUrl;
   }
 
   buildShareableMarkdown(payload: FeedbackPayload): string {

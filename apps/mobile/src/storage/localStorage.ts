@@ -24,6 +24,7 @@ import {
   SqliteDocumentRepositoryAdapter,
   SqliteKeyValueAdapter,
   useLiquidStore,
+  useSettingsStore,
   type DocumentRepositoryAdapter,
   type DocumentRepositoryCapabilities,
   type KeyValueStorageAdapter,
@@ -133,8 +134,11 @@ export async function bootstrapLocalLibrary(
     : ((options as BootstrapLocalLibraryOptions | undefined) ?? {});
 
   if (normalized.override) {
-    const { documents } = ensureMobileStorageAdapters(normalized.override);
-    await useLiquidStore.getState().bootstrap(documents);
+    const { kv, documents } = ensureMobileStorageAdapters(normalized.override);
+    await Promise.all([
+      useLiquidStore.getState().bootstrap(documents),
+      useSettingsStore.getState().hydrate(kv),
+    ]);
     return;
   }
 
@@ -155,7 +159,10 @@ export async function bootstrapLocalLibrary(
         sqliteDb,
       );
       registerStorageAdapters({ kv: sqliteKv, documents: sqliteDb });
-      await useLiquidStore.getState().bootstrap(sqliteDb);
+      await Promise.all([
+        useLiquidStore.getState().bootstrap(sqliteDb),
+        useSettingsStore.getState().hydrate(sqliteKv),
+      ]);
       return;
     } catch (err) {
       // 迁移失败时 SQLite 事务已回滚，旧 AsyncStorage 完整保留；回退旧适配器避免吧台无法开工
@@ -167,7 +174,10 @@ export async function bootstrapLocalLibrary(
   const fallbackKv = normalized.legacySource ?? legacyAsyncStorageAdapter;
   const fallbackDocs = new KeyValueDatabase(fallbackKv);
   registerStorageAdapters({ kv: fallbackKv, documents: fallbackDocs });
-  await useLiquidStore.getState().bootstrap(fallbackDocs);
+  await Promise.all([
+    useLiquidStore.getState().bootstrap(fallbackDocs),
+    useSettingsStore.getState().hydrate(fallbackKv),
+  ]);
 }
 
 /**
