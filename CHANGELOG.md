@@ -2,6 +2,27 @@
 
 All notable changes to Liquid Engine are documented in this file.
 
+## [v0.4.1] - 2026-12-14
+
+Android APK (`versionCode 15`, `versionName 0.4.1`)
+
+### Performance
+- **Android Release 启用 Hermes 字节码（HBC）预编译 (`scripts/build-apk.ps1` / `scripts/build-test-apk.ps1` / `scripts/verify-apk-content.py`)**：打包链路在 `expo export:embed` 后自动调用 `hermesc -emit-binary -O -w` 预编译 `index.android.bundle` 并校验 HBC 魔数头（`c61fbc03c103191f`），消除真机每次冷启动现场解析与编译数 MB 明文 JS 的主线程开销；同步升级 APK 内容校验脚本兼容 HBC UTF-16LE 字符串表。
+- **Metro `inlineRequires`、首屏立即挂载与非首屏按需加载 (`apps/mobile/metro.config.js` / `App.tsx` / `safeArea.tsx` / `ThemeProvider.tsx`)**：启用 Metro `inlineRequires: true`；为 `SafeAreaProvider` 注入 `initialWindowMetrics` 并在根组件挂载首刻启动本地库初始化；7 个非首屏页面改为带引用缓存的按需加载；主题偏好等待存储适配器就绪后读取，消除冷启动抢跑旧 AsyncStorage 的冗余桥接 I/O。
+- **核心风味抽取与品牌种子加载优化 (`packages/core/src/flavor/extractTags.ts` / `brandEntries.ts` / `brands.ts`)**：默认词典的英文短语索引、中文词条表与未覆盖词列表改为懒初始化复用（420 次调用耗时降低 ~90%）；拆分轻量 `getBrandSeedIds()`，常规冷启动仅比对 ID 差集，无新增内置品牌时跳过 420 条品牌对象构建与中文排序。
+- **SQLite 启动快路径、分块批量写入与轻量快照摘要 (`packages/state/src/persistence/sqlite/` / `database.ts` / `liquidStore.ts`)**：
+  - 按连接去重 schema 初始化并基于 `PRAGMA user_version` 跳过重复 DDL；
+  - 常规冷启动 `seed()` 合并元信息查询、`schema_version >= 3` 时零扫描短路跳过全表迁移；
+  - `snapshots` 表新增轻量 `summary_json` 列与 `listSnapshotSummaries()`（兼容老行自动回退 JSON1），冷启动不再跨桥读取并反序列化数 MB 全库快照载荷；
+  - 首次安装与全量提交改为分块多行 `INSERT`（跨桥写入调用减少 98%）；
+  - `useLiquidStore.bootstrap()` 合并为单次 `Promise.all` 并行拉取与单次原子 `set()` 提交，消除启动期级联重渲染。
+
+### Release Artifact
+- 文件名：`LiquidEngine-0.4.1.apk`
+- 大小：39.39 MB
+- SHA256：`D7CA8B40B6434595A3A0F21821C8A3D81AE7B2D11B5C39B11F543AD2969761A7`
+- 签名：APK Signature Scheme v2 验签通过（证书 SHA-256 与 `v0.4.0` 一致，支持无损覆盖升级）
+
 ## [v0.4.0] - 2026-12-13
 
 Android APK (`versionCode 14`, `versionName 0.4.0`)
