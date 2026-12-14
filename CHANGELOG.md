@@ -2,6 +2,25 @@
 
 All notable changes to Liquid Engine are documented in this file.
 
+## [v0.4.3] - 2026-12-15
+
+Android APK (`versionCode 17`, `versionName 0.4.3`)
+
+### Added
+- **全量英文版本与语言设置 (`apps/mobile/src/i18n/` / `packages/core/src/settings/normalize.ts` / `SettingsScreen`)**：
+  - 支持默认自动识别用户系统/浏览器环境语言（中文子标签解析为简体中文，其余环境默认英文），并可在「设置 → 语言 / Language」中即时切换「跟随系统 / 简体中文 / English」，持久化保存至 `liquid.settings.v1` 且向下兼容旧配置。
+  - 全链路覆盖配方库、配方详情、配方编辑器、自制 SOP 编辑器与执行模式、Pre-batch 称重单与 CSV 导出、版本对比 Diff、风味图谱、原料库与详情、拍照识酒弹窗、导入导出、反馈与离线法律文档的英文展示。
+
+### Changed
+- **简化底部导航栏 (`App.tsx`)**：移除底部「设置」旁的独立日夜模式切换按钮，底栏仅保留 3 个主 Tab 与「设置 / Settings」，显示模式统一收敛至设置页管理。
+- **日间模式护眼低眩光配色优化 (`apps/mobile/src/theme/palette.ts` 及全端组件)**：将原纯白高眩光亮色主题升级为暖纸白/亚麻低眩光色板（`bg #E8E3D9` / `surface #F3EFE7` / `accent #8B5610` / `ink #26231F`），所有文本与语义色均满足 WCAG AA `>= 4.5:1` 对比度，并清理全端组件中在日间模式偏亮或硬编码的暗色残留。
+
+### Release Artifact
+- 文件名：`LiquidEngine-0.4.3.apk`
+- 大小：39.48 MB
+- SHA256：`D5142ED5E4442CD2AC76E8856773A0BACC2BE4DD4AB37E149011DFDF6484E7F3`
+- 签名：APK Signature Scheme v2 验签通过（证书 SHA-256 与 `v0.4.2` 一致，支持无损覆盖升级）
+
 ## [v0.4.2] - 2026-12-14
 
 Android APK (`versionCode 16`, `versionName 0.4.2`)
